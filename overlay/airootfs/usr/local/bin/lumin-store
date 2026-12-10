@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Lumin Store — one app registry across every source, so an app is never installed twice.
+# Fixes the "it downloaded Zoom when it was already installed" bug: before installing anything,
+# the store asks the universal registry (pacman, AUR, Flatpak, AppImages, web apps, /usr/share/applications)
+# whether that app is already here. If it is, the store opens it instead of downloading it again.
+#   lumin-store installed                 the registry: every app, with its source
+#   lumin-store status <id>               installed | available  (+ where)
+#   lumin-store search <query>
+#   lumin-store install <id>              install once; if already present, just launch it
+#   lumin-store open <id>                 launch an installed app
+#   lumin-store buy <id>                  paid apps -> see note below
+set -euo pipefail
+MAP=${LUMIN_CATALOG:-/usr/share/luminos/store/catalog.tsv}
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# ---- is this id already installed, by ANY mechanism? prints "source:detail" or nothing ----
+resolve() {
+  local id=$1 name ref did src
+  IFS=$'\t' read -r _ name src ref did _ < <(awk -F'\t' -v i="$id" '$1==i{print;exit}' "$MAP" 2>/dev/null) || true
+  # 1. pacman (native + AUR share the local db)
+  if have pacman && pacman -Qq "${ref:-$id}" >/dev/null 2>&1; then echo "native:${ref:-$id}"; return; fi
+  # 2. Flatpak
+  if have flatpak && flatpak info "${ref:-$id}" >/dev/null 2>&1; then echo "flatpak:${ref:-$id}"; return; fi
+  # 3. a .desktop entry anywhere (covers AppImage, web apps from lumin-webapp, manual installs)
+  for d in ~/.local/share/applications /usr/share/applications /var/lib/flatpak/exports/share/applications; do
+    [[ -f "$d/${did:-$id}.desktop" ]] && { echo "app:$d/${did:-$id}.desktop"; return; }
+  done
+  # 4. a binary on PATH with that name
+  command -v "${ref:-$id}" >/dev/null 2>&1 && { echo "bin:$(command -v "${ref:-$id}")"; return; }
+  return 1
+}
+
+launch() { # open an already-installed app by id
+  local hit=$1 id=$2 did
+  did=$(awk -F'\t' -v i="$id" '$1==i{print $5;exit}' "$MAP" 2>/dev/null)
+  case $hit in
+    flatpak:*) setsid flatpak run "${hit#flatpak:}" >/dev/null 2>&1 & ;;
+    app:*)     setsid gio launch "${hit#app:}" >/dev/null 2>&1 || setsid gtk-launch "${did:-$id}" >/dev/null 2>&1 & ;;
+    bin:*)     setsid "${hit#bin:}" >/dev/null 2>&1 & ;;
+    native:*)  setsid gtk-launch "${did:-$id}" >/dev/null 2>&1 || setsid "${id}" >/dev/null 2>&1 & ;;
+  esac
+}
+
+case ${1:-} in
+  installed)
+    printf '%-22s %-26s %s\n' ID NAME INSTALLED
+    while IFS=$'\t' read -r id name src ref did price; do
+      [[ $id == \#* || -z $id ]] && continue
+      if hit=$(resolve "$id"); then printf '%-22s %-26s %s\n' "$id" "$name" "${hit%%:*}"; fi
+    done < "$MAP" ;;
+  status)
+    if hit=$(resolve "${2:?id}"); then echo "installed ($hit)"; else echo "available"; fi ;;
+  search)
+    q=${2:?query}; awk -F'\t' -v q="${q,,}" 'tolower($1 $2) ~ q && $1!~/^#/{printf "%-22s %-26s %s\n",$1,$2,$3}' "$MAP" ;;
+  open) hit=$(resolve "${2:?id}") && launch "$hit" "$2" || { echo "Not installed: $2"; exit 1; } ;;
+  install)
+    id=${2:?id}
+    if hit=$(resolve "$id"); then
+      name=$(awk -F'\t' -v i="$id" '$1==i{print $2;exit}' "$MAP"); name=${name:-$id}
+      notify-send -a "Lumin Store" -i "$id" "$name is already installed" "Opening it instead of downloading again." 2>/dev/null || true
+      echo "✓ $name is already installed (${hit}). Opening it."
+      launch "$hit" "$id"; exit 0
+    fi
+    IFS=$'\t' read -r _ name src ref did price < <(awk -F'\t' -v i="$id" '$1==i{print;exit}' "$MAP") || { echo "Unknown app id: $id"; exit 1; }
+    if [[ -n ${price:-} && $price != 0 && $price != free ]]; then exec "$0" buy "$id"; fi
+    echo "Installing $name from $src…"
+    case $src in
+      flatpak) pkexec flatpak install -y flathub "$ref" || flatpak install --user -y flathub "$ref" ;;
+      aur)     command -v paru >/dev/null && paru -S --noconfirm "$ref" || yay -S --noconfirm "$ref" ;;
+      native)  pkexec pacman -S --noconfirm "$ref" ;;
+      webapp)  lumin-webapp add "$ref" "$name" ;;
+      *) echo "No installer for source '$src'"; exit 1 ;;
+    esac
+    echo "✓ $name installed." ;;
+  buy)
+    id=${2:?id}; name=$(awk -F'\t' -v i="$id" '$1==i{print $2;exit}' "$MAP"); price=$(awk -F'\t' -v i="$id" '$1==i{print $6;exit}' "$MAP")
+    # Honest: LuminOS has no first-party payment processor. Paid apps open their vendor's real,
+    # licensed checkout (the only lawful way to sell someone else's software). We never fake a purchase.
+    url=$(awk -F'\t' -v i="$id" '$1==i{print $4;exit}' "$MAP")
+    echo "$name is a paid app (${price}). Opening the publisher's checkout so you buy a real licence."
+    xdg-open "$url" >/dev/null 2>&1 & ;;
+  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Lumin Cloud: your files everywhere, on storage you control.
+#   lumin-cloud                 status and help
+#   lumin-cloud sync            open device-to-device sync (Syncthing, no server, end-to-end encrypted)
+#   lumin-cloud connect NAME    connect Google Drive, Dropbox, OneDrive, iCloud Drive (via rclone), Mega, S3… and mount at ~/Cloud/NAME
+#   lumin-cloud host            run your own Nextcloud on this machine (files, photos, calendar, contacts) with Docker
+set -euo pipefail
+cmd=${1:-status}
+case "$cmd" in
+  status)
+    echo "Lumin Cloud"
+    systemctl --user is-active syncthing >/dev/null 2>&1 && echo "  ✓ Device sync is running   (lumin-cloud sync)" || echo "  · Device sync is off       (systemctl --user enable --now syncthing)"
+    for d in "$HOME"/Cloud/*/; do [[ -d "$d" ]] && echo "  ✓ Connected drive: $(basename "$d")"; done
+    docker ps --format '{{.Names}}' 2>/dev/null | grep -q lumin-cloud && echo "  ✓ Your Nextcloud server is running at http://localhost:8080"
+    echo; echo "  lumin-cloud sync | connect NAME | host" ;;
+  sync)
+    systemctl --user enable --now syncthing >/dev/null 2>&1 || true
+    xdg-open http://127.0.0.1:8384 ;;
+  connect)
+    name=${2:?usage: lumin-cloud connect NAME   (e.g. gdrive, dropbox, onedrive)}
+    [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "Use letters, numbers, - or _ for the name."; exit 1; }
+    rclone listremotes | grep -qx "$name:" || rclone config create "$name" "$( [[ $name == *drive* && $name != one* ]] && echo drive || echo "${3:-$name}")" || rclone config
+    mkdir -p "$HOME/Cloud/$name" "$HOME/.config/systemd/user"
+    cat > "$HOME/.config/systemd/user/lumin-cloud-$name.service" <<UNIT
+[Unit]
+Description=Lumin Cloud drive: $name
+After=network-online.target
+[Service]
+ExecStart=/usr/bin/rclone mount $name: %h/Cloud/$name --vfs-cache-mode full --vfs-cache-max-size 10G
+ExecStop=/usr/bin/fusermount3 -u %h/Cloud/$name
+Restart=on-failure
+[Install]
+WantedBy=default.target
+UNIT
+    systemctl --user daemon-reload && systemctl --user enable --now "lumin-cloud-$name"
+    echo "Connected. Your files are in ~/Cloud/$name and stay available offline after first use." ;;
+  host)
+    command -v docker >/dev/null || { echo "Installing Docker…"; sudo pacman -S --needed --noconfirm docker docker-compose; }
+    sudo systemctl enable --now docker
+    dir="$HOME/LuminCloud-server"; mkdir -p "$dir"
+    pw=$(head -c 18 /dev/urandom | base64 | tr -d '/+=')
+    [[ -f "$dir/.env" ]] || printf 'DB_PASSWORD=%s\nADMIN_PASSWORD=%s\n' "$pw" "$(head -c 12 /dev/urandom | base64 | tr -d '/+=')" > "$dir/.env"
+    chmod 600 "$dir/.env"
+    cat > "$dir/compose.yaml" <<'YAML'
+name: lumin-cloud
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_DB: nextcloud, POSTGRES_USER: nextcloud, POSTGRES_PASSWORD: "${DB_PASSWORD}" }
+    volumes: [ "db:/var/lib/postgresql/data" ]
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+  app:
+    image: nextcloud:stable
+    restart: unless-stopped
+    ports: [ "8080:80" ]
+    depends_on: [ db, redis ]
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
+      REDIS_HOST: redis
+      NEXTCLOUD_ADMIN_USER: admin
+      NEXTCLOUD_ADMIN_PASSWORD: "${ADMIN_PASSWORD}"
+      NEXTCLOUD_TRUSTED_DOMAINS: "localhost"
+    volumes: [ "files:/var/www/html" ]
+volumes: { db: {}, files: {} }
+YAML
+    (cd "$dir" && sudo docker compose up -d)
+    echo; echo "Your Lumin Cloud server is starting at http://localhost:8080"
+    echo "Admin user: admin   Password: $(grep ADMIN_PASSWORD "$dir/.env" | cut -d= -f2)   (saved in $dir/.env)"
+    echo "Connect the desktop app: open Nextcloud (in your apps) and enter that address."
+    echo "To reach it from anywhere, put it behind Tailscale or a Cloudflare Tunnel. Don't open the port to the internet directly." ;;
+  *) sed -n '2,8p' "$0" ;;
+esac

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# luminos-widget <link>   Pin any link to the desktop as a frosted-glass widget.
+set -euo pipefail
+[[ $# -ge 1 ]] || { echo "usage: luminos-widget <link>"; exit 1; }
+link=$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1")
+js="const d = desktops()[0]; const w = d.addWidget('org.luminos.webwidget', 120, 120, 420, 300); w.currentConfigGroup = ['General']; w.writeConfig('Url', $link);"
+qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" >/dev/null
+echo "Widget added to your desktop."

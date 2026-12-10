@@ -1,0 +1,13 @@
+[Unit]
+Description=LuminOS: install drivers and tune for this PC (first boot and after hardware changes)
+Wants=network-online.target
+After=network-online.target luminos-firstboot.service
+
+[Service]
+Type=oneshot
+ExecCondition=/bin/bash -c '[ ! -f /var/lib/luminos/hardware.last ] || ! cmp -s /var/lib/luminos/hardware.last <(lspci -nn)'
+ExecStart=/usr/local/bin/luminos-optimize
+TimeoutStartSec=30min
+
+[Install]
+WantedBy=multi-user.target

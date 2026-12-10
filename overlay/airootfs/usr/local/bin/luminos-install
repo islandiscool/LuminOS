@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# LuminOS installer, run from the live USB.
+#
+#   sudo luminos-install                 install to an internal disk
+#   sudo luminos-install --to-go         make a "LuminOS To Go" USB: a full, portable system
+#                                        that boots on any PC (UEFI and BIOS) and keeps your files
+#
+# What To Go changes: no hardware-specific initramfs (boots anywhere), bootloader in the
+# removable-media path, logs kept in RAM and fewer disk writes to spare the USB stick.
+set -euo pipefail
+
+TOGO=0; [[ "${1:-}" == "--to-go" ]] && { TOGO=1; shift; }
+MNT=/mnt/luminos
+bold=$(tput bold 2>/dev/null || true); norm=$(tput sgr0 2>/dev/null || true)
+say() { echo -e "\n${bold}==> $*${norm}"; }
+die() { echo -e "\n${bold}!! $*${norm}" >&2; exit 1; }
+
+[[ $EUID -eq 0 ]] || die "Run with sudo."
+SFS=$(find /run/archiso/bootmnt -name airootfs.sfs 2>/dev/null | head -1)
+[[ -n "$SFS" ]] || die "Run this from the LuminOS live USB."
+LIVEDEV=$(lsblk -no PKNAME "$(findmnt -no SOURCE /run/archiso/bootmnt)" 2>/dev/null || true)
+
+if [[ $TOGO == 1 ]]; then say "LuminOS To Go: build a portable LuminOS on a USB drive"; else say "Install LuminOS"; fi
+echo "Disks found:"
+lsblk -dpno NAME,SIZE,TRAN,MODEL | grep -v "/dev/loop" | sed 's/^/   /'
+DISK=${1:-}
+[[ -n "$DISK" ]] || read -rp $'\nDisk to use (for example /dev/sdb): ' DISK
+[[ -b "$DISK" && "$(lsblk -dno TYPE "$DISK")" == "disk" ]] || die "$DISK isn't a whole disk."
+[[ "$(basename "$DISK")" != "$LIVEDEV" ]] || die "$DISK is the USB you're running from. Pick another one."
+SIZE_GB=$(( $(lsblk -bdno SIZE "$DISK") / 1000000000 ))
+(( SIZE_GB >= 32 )) || die "$DISK is ${SIZE_GB} GB. LuminOS needs at least 32 GB (64 GB+ recommended for To Go)."
+if [[ $TOGO == 1 && "$(lsblk -dno TRAN "$DISK")" != "usb" ]]; then
+  echo "Note: $DISK isn't connected over USB. To Go works on any disk, but it's meant for USB drives."
+fi
+
+echo -e "\n${bold}EVERYTHING on $DISK ($(lsblk -dno SIZE,MODEL "$DISK" | xargs)) will be erased.${norm}"
+read -rp "Type the disk name again to confirm ($DISK): " again
+[[ "$again" == "$DISK" ]] || die "Didn't match. Nothing was changed."
+
+read -rp "Your name: " FULLNAME
+read -rp "Username (lowercase): " USERNAME
+[[ "$USERNAME" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "Use lowercase letters, digits, - or _."
+while :; do
+  read -rsp "Password: " PW1; echo; read -rsp "Password again: " PW2; echo
+  [[ -n "$PW1" && "$PW1" == "$PW2" ]] && break; echo "They didn't match, try again."
+done
+read -rp "Computer name [luminos]: " HOST; HOST=${HOST:-luminos}
+TZ_NOW=$(timedatectl show -p Timezone --value 2>/dev/null || echo UTC)
+
+say "Partitioning $DISK"
+umount -R "$MNT" 2>/dev/null || true
+wipefs -af "$DISK" >/dev/null
+sgdisk -Z "$DISK" >/dev/null
+sgdisk -n1:0:+1M -t1:EF02 -c1:"BIOS boot" \
+       -n2:0:+1G -t2:EF00 -c2:"LuminOS EFI" \
+       -n3:0:0   -t3:8300 -c3:"LuminOS" "$DISK" >/dev/null
+partprobe "$DISK"; udevadm settle
+P=$DISK; [[ "$DISK" =~ (nvme|mmcblk|loop) ]] && P="${DISK}p"
+ESP=${P}2; ROOT=${P}3
+
+say "Creating file systems"
+mkfs.fat -F32 -n LUMIN_EFI "$ESP" >/dev/null
+mkfs.btrfs -f -L LuminOS "$ROOT" >/dev/null
+mount "$ROOT" "$MNT" --mkdir
+for sv in @ @home @snapshots @var_log @var_cache; do btrfs subvolume create "$MNT/$sv" >/dev/null; done
+umount "$MNT"
+OPTS="noatime,compress=zstd:3,space_cache=v2"; [[ $TOGO == 1 ]] && OPTS="$OPTS,commit=120"
+mount -o "$OPTS,subvol=@" "$ROOT" "$MNT"
+mkdir -p "$MNT"/{home,.snapshots,var/log,var/cache,boot/efi}
+mount -o "$OPTS,subvol=@home" "$ROOT" "$MNT/home"
+mount -o "$OPTS,subvol=@var_log" "$ROOT" "$MNT/var/log"
+mount -o "$OPTS,subvol=@var_cache" "$ROOT" "$MNT/var/cache"
+mount "$ESP" "$MNT/boot/efi"
+
+say "Copying LuminOS (this takes a few minutes)"
+unsquashfs -f -d "$MNT" "$SFS"
+cp "$MNT"/usr/lib/modules/*/vmlinuz "$MNT/boot/vmlinuz-linux"
+
+say "Turning the live system into your system"
+rm -f "$MNT"/etc/mkinitcpio.conf.d/archiso.conf "$MNT"/etc/sudoers.d/liveuser "$MNT"/etc/machine-id \
+      "$MNT"/etc/systemd/system/multi-user.target.wants/luminos-live-setup.service \
+      "$MNT"/etc/systemd/system/multi-user.target.wants/{pacman-init,choose-mirror}.service \
+      "$MNT"/etc/systemd/system/getty@tty1.service.d/autologin.conf \
+      "$MNT"/etc/systemd/logind.conf.d/do-not-suspend.conf "$MNT"/root/.automated_script.sh \
+      "$MNT"/etc/xdg/autostart/luminos-installer.desktop 2>/dev/null || true
+rm -f "$MNT"/etc/systemd/system/*/livecd-*.service 2>/dev/null || true
+rm -f "$MNT"/home/liveuser/Desktop/luminos-*.desktop "$MNT"/etc/skel/Desktop/luminos-*.desktop 2>/dev/null || true
+# keep the theme, drop auto-login
+printf '[Theme]\nCurrent=breeze\nCursorTheme=breeze_cursors\n\n[General]\nDisplayServer=wayland\n' > "$MNT/etc/sddm.conf.d/luminos.conf"
+if [[ $TOGO == 0 ]]; then
+  rm -f "$MNT"/etc/systemd/journald.conf.d/volatile-storage.conf
+else
+  mkdir -p "$MNT/etc/systemd/journald.conf.d"
+  printf '[Journal]\nStorage=volatile\nRuntimeMaxUse=64M\n' > "$MNT/etc/systemd/journald.conf.d/luminos-to-go.conf"
+fi
+HOOKS="base udev autodetect microcode modconf kms keyboard keymap consolefont block plymouth filesystems fsck"
+[[ $TOGO == 1 ]] && HOOKS="${HOOKS/autodetect /}"     # include every driver, so it boots on any PC
+printf 'MODULES=(btrfs)\nHOOKS=(%s)\nCOMPRESSION="zstd"\n' "$HOOKS" > "$MNT/etc/mkinitcpio.conf"
+cat > "$MNT/etc/mkinitcpio.d/linux.preset" <<'EOF'
+ALL_kver="/boot/vmlinuz-linux"
+PRESETS=('default' 'fallback')
+default_image="/boot/initramfs-linux.img"
+fallback_image="/boot/initramfs-linux-fallback.img"
+fallback_options="-S autodetect"
+EOF
+echo "$HOST" > "$MNT/etc/hostname"
+ln -sf "/usr/share/zoneinfo/$TZ_NOW" "$MNT/etc/localtime"
+genfstab -U "$MNT" > "$MNT/etc/fstab"
+echo "UUID=$(blkid -s UUID -o value "$ROOT")  /.snapshots  btrfs  $OPTS,subvol=@snapshots  0 0" >> "$MNT/etc/fstab"
+printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$MNT/etc/sudoers.d/wheel"; chmod 440 "$MNT/etc/sudoers.d/wheel"
+sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3"/; s/^#\?GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="LuminOS"/' "$MNT/etc/default/grub"
+
+say "Setting up your account, boot loader and snapshots"
+export USERNAME FULLNAME TOGO DISK
+arch-chroot "$MNT" /bin/bash -e <<'CHROOT'
+systemd-machine-id-setup >/dev/null
+pacman-key --init >/dev/null 2>&1; pacman-key --populate archlinux >/dev/null 2>&1
+groups=wheel; for g in audio video network storage realtime gamemode docker libvirt; do getent group "$g" >/dev/null && groups+=",$g"; done
+useradd -m -G "$groups" -s /bin/bash -c "$FULLNAME" "$USERNAME"
+mkinitcpio -P >/dev/null
+grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=LuminOS --removable >/dev/null
+[[ "$TOGO" == 1 ]] || grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=LuminOS >/dev/null 2>&1 || true
+grub-install --target=i386-pc "$DISK" >/dev/null
+grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
+systemctl enable fstrim.timer snapper-timeline.timer snapper-cleanup.timer luminos-update.timer >/dev/null 2>&1 || true
+systemctl enable grub-btrfsd >/dev/null 2>&1 || true
+CHROOT
+echo "$USERNAME:$PW1" | arch-chroot "$MNT" chpasswd
+unset PW1 PW2
+
+# snapper config for / using the @snapshots subvolume
+arch-chroot "$MNT" snapper --no-dbus -c root create-config / >/dev/null 2>&1 || true
+btrfs subvolume delete "$MNT/.snapshots" >/dev/null 2>&1 || true
+mkdir -p "$MNT/.snapshots"; mount -o "$OPTS,subvol=@snapshots" "$ROOT" "$MNT/.snapshots"
+chmod 750 "$MNT/.snapshots"
+arch-chroot "$MNT" snapper --no-dbus -c root create -d "Fresh install" >/dev/null 2>&1 || true
+
+say "Finishing up"
+sync; umount -R "$MNT"
+if [[ $TOGO == 1 ]]; then
+  echo -e "\n${bold}Your LuminOS To Go USB is ready.${norm}\nPlug it into any PC, open the boot menu (usually F12, F11, F8 or Esc at power-on) and pick the USB.\nOn PCs with Secure Boot, turn Secure Boot off in the firmware settings first."
+else
+  echo -e "\n${bold}LuminOS is installed.${norm} Remove the live USB and restart."
+fi

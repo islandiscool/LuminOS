@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# luminos-harden — apply LuminOS privacy & security hardening. Idempotent.
+#   luminos-harden            apply everything
+#   luminos-harden --status   show what's on
+set -uo pipefail
+on(){ command -v "$1" >/dev/null 2>&1; }
+need_root(){ [[ $EUID -eq 0 ]] || { echo "run with sudo"; exit 1; }; }
+
+if [[ "${1:-}" == --status ]]; then
+  echo "LuminOS security status"
+  echo "  firewall (ufw):      $(ufw status 2>/dev/null | head -1 || echo n/a)"
+  echo "  AppArmor:            $(aa-enabled 2>/dev/null || echo n/a)"
+  echo "  USBGuard:            $(systemctl is-active usbguard 2>/dev/null || echo n/a)"
+  echo "  OpenSnitch:          $(systemctl is-active opensnitchd 2>/dev/null || echo n/a)"
+  echo "  Luma Guard (AV):     $(systemctl is-active clamav-daemon clamav-clamonacc 2>/dev/null | tr '\n' ' ')"
+  echo "  Secure DNS:          $(resolvectl status 2>/dev/null | grep -m1 'DNS Servers' || echo n/a)"
+  echo "  MAC randomization:   $(grep -rl 'wifi.cloned-mac-address=random' /etc/NetworkManager 2>/dev/null | head -1 || echo off)"
+  echo "  Microcode:           $(grep -m1 -o 'microcode' /proc/cpuinfo >/dev/null 2>&1 && echo loaded || echo check)"
+  exit 0
+fi
+
+need_root
+echo "==> Applying LuminOS hardening"
+
+# 1. sysctl + module blacklist (files already in overlay)
+sysctl --system >/dev/null 2>&1 || true
+
+# 2. Firewall: deny inbound, allow outbound, keep KDE Connect
+if on ufw; then
+  ufw --force default deny incoming; ufw --force default allow outgoing
+  ufw allow 1714:1764/udp; ufw allow 1714:1764/tcp
+  ufw --force enable
+fi
+
+# 3. Services that protect the machine
+for s in apparmor usbguard opensnitchd clamav-daemon clamav-clamonacc systemd-resolved auditd nftables fail2ban; do
+  systemctl enable --now "$s" >/dev/null 2>&1 || true
+done
+
+# 4. Encrypted DNS (DNS-over-TLS via systemd-resolved, Quad9) — see resolved.conf.d
+ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf 2>/dev/null || true
+
+# 5. Randomize Wi-Fi MAC per network (anti-tracking)
+install -d /etc/NetworkManager/conf.d
+cat >/etc/NetworkManager/conf.d/00-luminos-privacy.conf <<'NM'
+[device]
+wifi.scan-rand-mac-address=yes
+[connection]
+wifi.cloned-mac-address=random
+ethernet.cloned-mac-address=random
+connection.stable-id=${CONNECTION}/${BOOT}
+NM
+
+# 6. Lock down login & accounts
+command -v faillock >/dev/null 2>&1 && install -d /etc/security
+# disable root password login over SSH if sshd present
+[[ -f /etc/ssh/sshd_config ]] && sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+
+# 7. Kernel command-line hardening (GRUB/systemd-boot) — slab/page protections, IOMMU
+KP="slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1 randomize_kstack_offset=on iommu=force iommu.passthrough=0 lockdown=confidentiality mce=0 vsyscall=none"
+if [[ -f /etc/default/grub ]]; then
+  grep -q "$KP" /etc/default/grub || sed -i "s#GRUB_CMDLINE_LINUX_DEFAULT=\"#&$KP #" /etc/default/grub
+  command -v grub-mkconfig >/dev/null && grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || true
+fi
+
+# 8. Restrict permissions on sensitive paths
+chmod 700 /boot /root 2>/dev/null || true
+chmod 600 /etc/ssh/ssh_host_* 2>/dev/null || true
+
+# 9. Disable core dumps system-wide
+echo '* hard core 0' >/etc/security/limits.d/00-luminos-nocore.conf
+install -d /etc/sysctl.d  # (fs.suid_dumpable already set)
+
+echo "==> Done. Run 'luminos-harden --status' to review. A reboot applies kernel-line changes."

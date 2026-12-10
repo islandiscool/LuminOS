@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Lumix
+GenericName=LuminOS Assistant
+Comment=Your system-deep AI assistant
+Icon=/usr/share/pixmaps/luminos-logo.svg
+Exec=lumix
+Categories=Utility;System;
+Keywords=assistant;ai;voice;jarvis;lumix;

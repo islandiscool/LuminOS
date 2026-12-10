@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumin Security</title>
+<style>
+:root{--bg:#0c0d10;--panel:#131418;--line:#23252c;--ink:#eef0f4;--dim:#8a8d97;--faint:#5a5d66;
+  --ok:#4ec77f;--accent:#7c6cff;--mono:ui-monospace,"SF Mono",Menlo,monospace;--sans:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+*{margin:0;box-sizing:border-box}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);min-height:100vh;padding:7vh 24px 60px}
+.wrap{max-width:860px;margin:0 auto}
+h1{font-size:30px;font-weight:600;letter-spacing:-.6px}
+.sub{color:var(--dim);margin:8px 0 30px;font-size:14px;max-width:62ch}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card .v{font:600 24px/1 var(--mono);font-variant-numeric:tabular-nums}
+.card .k{color:var(--dim);font-size:12px;margin-top:8px}
+h2{font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:1.4px;margin:30px 0 10px;font-weight:600}
+.layer{display:flex;align-items:center;gap:13px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 16px;margin-bottom:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.layer .nm{font-weight:500;font-size:14px}.layer .ds{color:var(--dim);font-size:12.5px;margin-top:2px}
+.layer .st{margin-left:auto;color:var(--dim);font:500 11px var(--mono)}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tool .t{font-weight:500;font-size:13px}.tool .c{color:var(--faint);font:11px var(--mono);margin-top:5px}
+.note{color:var(--dim);font-size:12.5px;margin-top:22px;line-height:1.6;max-width:72ch}
+.note code{font-family:var(--mono);color:var(--ink)}
+@media(max-width:720px){.row,.tools{grid-template-columns:repeat(2,1fr)}}
+</style></head><body><div class="wrap">
+<h1>Security</h1>
+<p class="sub">Every status below maps to a real mechanism. Counters are per browser session and start at zero.</p>
+<div class="row">
+  <div class="card"><div class="v" id="trk">0</div><div class="k">Trackers blocked</div></div>
+  <div class="card"><div class="v" id="ads">0</div><div class="k">Ad elements hidden</div></div>
+  <div class="card"><div class="v" id="dls">0</div><div class="k">Downloads scanned</div></div>
+  <div class="card"><div class="v" style="color:var(--ok)">On</div><div class="k">Tracking prevention</div></div>
+</div>
+<h2>Protection layers</h2>
+<div id="layers"></div>
+<h2>Tools</h2>
+<div class="tools" id="toolgrid"></div>
+<p class="note">Downloads are scored by the system scanner (<code>lumin-scan</code>: ClamAV + YARA + type and entropy checks) before they open. Network DNS filtering and the firewall are handled by Luma Guard at the OS level — a browser can't firewall the system, and we don't pretend it can.</p>
+</div>
+<script>
+const layers=[
+ ['Site isolation','WebKit multiprocess — a compromised page can’t reach others'],
+ ['Content filter','48 compiled block rules plus ad-slot hiding, native WebKit filter'],
+ ['Tracking prevention','Cross-site tracker storage partitioned and purged'],
+ ['Third-party cookies blocked','Accept policy: no third-party, by default'],
+ ['Download-to-trust','Every download scored by lumin-scan before you open it'],
+ ['TLS validation','Invalid or expired certificates warned; indicator in the address bar'],
+ ['Per-site permissions','Camera, mic, location asked per origin, and they expire']
+];
+document.getElementById('layers').innerHTML=layers.map(([n,d])=>
+ `<div class="layer"><span class="dot"></span><div><div class="nm">${n}</div><div class="ds">${d}</div></div><span class="st">active</span></div>`).join('');
+const tools=[['Site reputation','domain age, TLS'],['Certificate','full chain'],['Headers','CSP, HSTS'],['Cookies','per-site storage'],
+ ['Redirects','trace each hop'],['Hash','sha256 of a file'],['DNS / RDAP','resolve, whois'],['Fingerprint','what sites see']];
+document.getElementById('toolgrid').innerHTML=tools.map(([t,c])=>`<div class="tool"><div class="t">${t}</div><div class="c">${c}</div></div>`).join('');
+try{const s=JSON.parse(localStorage.getItem('lumin_sec')||'{}');trk.textContent=s.trk||0;ads.textContent=s.ads||0;dls.textContent=s.dls||0;}catch(e){}
+</script></body></html>

@@ -1,0 +1,18 @@
+[
+ {"name":"Associated Press","feed":"https://feedx.net/rss/ap.xml","lean":"center","kind":"wire","note":"AP has no official public RSS; feedx mirror. Replace with your preferred AP feed."},
+ {"name":"Reuters","feed":"https://www.reutersagency.com/feed/?best-topics=top-news&post_type=best","lean":"center","kind":"wire"},
+ {"name":"BBC News","feed":"https://feeds.bbci.co.uk/news/world/rss.xml","lean":"center"},
+ {"name":"NPR","feed":"https://feeds.npr.org/1001/rss.xml","lean":"left"},
+ {"name":"The Guardian","feed":"https://www.theguardian.com/world/rss","lean":"left"},
+ {"name":"CNN","feed":"http://rss.cnn.com/rss/cnn_topstories.rss","lean":"left"},
+ {"name":"The Hill","feed":"https://thehill.com/news/feed/","lean":"center"},
+ {"name":"Wall Street Journal","feed":"https://feeds.a.dj.com/rss/RSSWorldNews.xml","lean":"center"},
+ {"name":"Fox News","feed":"https://moxie.foxnews.com/google-publisher/latest.xml","lean":"right"},
+ {"name":"New York Post","feed":"https://nypost.com/feed/","lean":"right"},
+ {"name":"Washington Examiner","feed":"https://www.washingtonexaminer.com/feed","lean":"right"},
+ {"name":"Al Jazeera","feed":"https://www.aljazeera.com/xml/rss/all.xml","lean":"left"},
+ {"name":"Euronews","feed":"https://www.euronews.com/rss","lean":"center"},
+ {"name":"Deutsche Welle","feed":"https://rss.dw.com/rdf/rss-en-all","lean":"center"},
+ {"name":"NASA","feed":"https://www.nasa.gov/news-release/feed/","lean":"unrated","kind":"primary"},
+ {"name":"Wikinews","feed":"https://en.wikinews.org/w/index.php?title=Special:NewsFeed&feed=atom&categories=Published&notcategories=No%20publish|Archived|AutoArchived|disputed&namespace=0&count=30&hourcount=124&ordermethod=categoryadd&stablepages=only","lean":"unrated","kind":"open"}
+]

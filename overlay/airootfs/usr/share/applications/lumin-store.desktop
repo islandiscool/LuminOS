@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Lumin Store
+Comment=Install apps for LuminOS
+Icon=/usr/share/luminos/icons/store.svg
+Exec=lumin-store
+Categories=System;PackageManager;

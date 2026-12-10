@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# luminos-wallpaper <link>   Set any link (web page, video, YouTube, image, file) as the live wallpaper on every screen.
+# luminos-wallpaper --reset  Go back to the Halo wallpaper.
+set -euo pipefail
+[[ $# -ge 1 ]] || { echo "usage: luminos-wallpaper <link> | --reset"; exit 1; }
+if [[ "$1" == "--reset" ]]; then
+  js='for (const d of desktops()) { d.wallpaperPlugin = "org.kde.image"; d.currentConfigGroup = ["Wallpaper","org.kde.image","General"]; d.writeConfig("Image","file:///usr/share/wallpapers/LuminOS/"); }'
+else
+  link=$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1")
+  js="for (const d of desktops()) { d.wallpaperPlugin = 'org.luminos.livewallpaper'; d.currentConfigGroup = ['Wallpaper','org.luminos.livewallpaper','General']; d.writeConfig('Url', $link); }"
+fi
+qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" >/dev/null
+echo "Wallpaper updated."

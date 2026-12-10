@@ -1,0 +1,133 @@
+## LuminOS Security & OSINT toolkit (official Arch repositories)
+## Any package that isn't available when you build is skipped automatically.
+## For authorized testing and research only: use these on systems you own or have written permission to test.
+
+## --- Network scanning & recon ---
+nmap
+masscan
+arp-scan
+netdiscover
+whois
+bind
+traceroute
+mtr
+iperf3
+nethogs
+iftop
+bandwhich
+
+## --- Traffic analysis & MITM ---
+wireshark-qt
+tcpdump
+termshark
+bettercap
+mitmproxy
+ettercap
+
+## --- Web app testing ---
+sqlmap
+nikto
+gobuster
+ffuf
+feroxbuster
+wfuzz
+whatweb
+nuclei
+httpie
+zaproxy
+
+## --- Exploitation ---
+metasploit
+exploitdb
+
+## --- Password & hash cracking ---
+john
+hashcat
+hydra
+medusa
+crunch
+cewl
+
+## --- Wireless & radio ---
+aircrack-ng
+kismet
+reaver
+hcxtools
+hcxdumptool
+wavemon
+gnuradio
+rtl-sdr
+
+## --- Reverse engineering & binaries ---
+ghidra
+radare2
+rizin
+cutter
+gdb
+lldb
+strace
+ltrace
+binwalk
+hexyl
+upx
+yara
+
+## --- Forensics & recovery ---
+sleuthkit
+testdisk
+perl-image-exiftool
+mat2
+dc3dd
+ddrescue
+foremost
+volatility3
+
+## --- OSINT ---
+theharvester
+recon-ng
+spiderfoot
+sherlock
+maigret
+holehe
+amass
+subfinder
+photon
+
+## --- Privacy & anonymity ---
+tor
+torbrowser-launcher
+proxychains-ng
+openvpn
+wireguard-tools
+macchanger
+torsocks
+onionshare
+
+## --- Defense & hardening ---
+lynis
+rkhunter
+clamav
+ufw
+fail2ban
+aide
+openscap
+
+## --- Crypto & secrets ---
+gnupg
+keepassxc
+veracrypt
+age
+openssl
+
+## --- Handy extras ---
+socat
+openbsd-netcat
+curl
+wget
+jq
+python-pwntools
+python-scapy
+python-impacket
+ruby
+go
+rustup

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Creates the passwordless "liveuser" account on the live ISO before the login screen starts.
+set -e
+if ! id liveuser &>/dev/null; then
+  groups=wheel
+  for g in audio video network storage realtime gamemode docker libvirt; do getent group "$g" >/dev/null && groups+=",$g"; done
+  useradd -m -G "$groups" -s /bin/bash -c "LuminOS Live" liveuser
+  passwd -d liveuser
+fi
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true

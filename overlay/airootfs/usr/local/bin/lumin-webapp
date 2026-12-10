@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# lumin-webapp — turn any website into a real app: its own window (no tabs, no address bar),
+# its own icon in the launcher and dock, and its own separate cookie jar.
+#   lumin-webapp add <url> [name]     e.g. lumin-webapp add https://www.figma.com Figma
+#   lumin-webapp list
+#   lumin-webapp remove <name>
+set -euo pipefail
+APPS=~/.local/share/applications; ICONS=~/.local/share/icons/hicolor/256x256/apps; DATA=~/.local/share/lumin-webapps
+mkdir -p "$APPS" "$ICONS" "$DATA"
+browser() { for b in brave chromium google-chrome-stable; do command -v $b >/dev/null && { echo $b; return; }; done
+            command -v flatpak >/dev/null && flatpak info com.brave.Browser >/dev/null 2>&1 && { echo "flatpak run com.brave.Browser"; return; }
+            echo "Halo Browser / Chromium not found" >&2; exit 1; }
+case ${1:-} in
+  add)
+    url=${2:?url}; [[ $url =~ ^https?:// ]] || url=https://$url
+    host=$(sed -E 's#^https?://([^/]+).*#\1#' <<<"$url"); name=${3:-$(sed -E 's/^www\.//; s/\..*//; s/.*/\u&/' <<<"$host")}
+    id=lumin-webapp-$(tr -cd '[:alnum:]' <<<"${name,,}")
+    # best icon the site offers: apple-touch-icon → manifest → favicon
+    icon=$ICONS/$id.png
+    curl -fsSL --max-time 8 "https://$host/apple-touch-icon.png" -o "$icon" 2>/dev/null ||
+      curl -fsSL --max-time 8 "https://icons.duckduckgo.com/ip3/$host.ico" -o "$icon.ico" 2>/dev/null && { magick "$icon.ico[0]" -resize 256x256 "$icon" 2>/dev/null || mv "$icon.ico" "$icon"; rm -f "$icon.ico"; } || icon=applications-internet
+    cat > "$APPS/$id.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=$name
+Comment=Web app · $host
+Exec=$(browser) --app=$url --class=$id --user-data-dir=$DATA/$id --no-first-run
+Icon=$icon
+StartupWMClass=$id
+Categories=Network;WebApp;
+X-Lumin-WebApp=$url
+EOF
+    update-desktop-database "$APPS" 2>/dev/null || true
+    echo "✓ $name is now an app — find it in the launcher or pin it to the dock." ;;
+  list) grep -l '^X-Lumin-WebApp' "$APPS"/lumin-webapp-*.desktop 2>/dev/null | while read -r f; do printf '%-20s %s\n' "$(grep -m1 ^Name= "$f" | cut -d= -f2)" "$(grep -m1 ^X-Lumin-WebApp= "$f" | cut -d= -f2)"; done ;;
+  remove) id=lumin-webapp-$(tr -cd '[:alnum:]' <<<"${2,,}"); rm -rf "$APPS/$id.desktop" "$ICONS/$id.png" "$DATA/$id"; echo "✓ removed" ;;
+  *) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

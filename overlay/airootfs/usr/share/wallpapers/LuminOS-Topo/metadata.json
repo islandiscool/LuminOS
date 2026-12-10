@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "LuminOS-Topo",
+    "Name": "LuminOS Topographic",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "LuminOS"
+      }
+    ]
+  }
+}

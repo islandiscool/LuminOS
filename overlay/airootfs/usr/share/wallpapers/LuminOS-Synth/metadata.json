@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "LuminOS-Synth",
+    "Name": "LuminOS Synthwave",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "LuminOS"
+      }
+    ]
+  }
+}

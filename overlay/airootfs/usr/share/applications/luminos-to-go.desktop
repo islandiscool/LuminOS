@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Make LuminOS To Go USB
+Comment=Put a portable LuminOS on a USB drive that boots on any PC
+Icon=drive-removable-media-usb
+Exec=konsole --hold -e sudo /usr/local/bin/luminos-install --to-go
+Categories=System;

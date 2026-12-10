@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Copy any files or folders onto your LuminOS To Go USB, at any time.
+#  - Running LuminOS To Go: files go into ~/From-PC, which is saved on the USB.
+#  - Running from a PC with the To Go USB plugged in: files go onto the stick, into the To Go user's From-PC folder.
+set -uo pipefail
+[[ $# -ge 1 ]] || { echo "usage: luminos-copy-to-usb FILE..."; exit 1; }
+note() { notify-send -a "LuminOS To Go" -i drive-removable-media "$1" "$2" 2>/dev/null || echo "$1: $2"; }
+if findmnt -no SOURCE /run/archiso/cowspace 2>/dev/null | grep -q .; then
+  dest="$HOME/From-PC"
+else
+  dev=$(readlink -f /dev/disk/by-label/LUMINOS_TOGO 2>/dev/null || true)
+  [[ -b "$dev" ]] || { note "No LuminOS To Go USB found" "Plug in your To Go stick and try again."; exit 1; }
+  mnt=$(findmnt -no TARGET "$dev" || true)
+  [[ -n "$mnt" ]] || mnt=$(udisksctl mount -b "$dev" 2>/dev/null | sed -n 's/.* at \(.*\)\.*$/\1/p' | sed 's/\.$//')
+  upper=$(ls -d "$mnt"/persistent_*/x86_64/upperdir 2>/dev/null | head -1)
+  [[ -n "$upper" ]] || upper="$mnt/persistent_LUMINOS/x86_64/upperdir"
+  dest="$upper/home/liveuser/From-PC"
+  sudo -n true 2>/dev/null && SUDO="sudo" || SUDO="pkexec"
+  $SUDO mkdir -p "$dest" && $SUDO chown -R 1000:1000 "$upper/home/liveuser" 2>/dev/null
+fi
+mkdir -p "$dest" 2>/dev/null || true
+if cp -a -- "$@" "$dest"/ 2>/dev/null || ${SUDO:-} cp -a -- "$@" "$dest"/; then
+  [[ -n "${SUDO:-}" ]] && $SUDO chown -R 1000:1000 "$dest"
+  note "Copied to your LuminOS USB" "$# item(s) are in From-PC."
+else
+  note "Couldn't copy" "Check the USB has enough free space."
+fi

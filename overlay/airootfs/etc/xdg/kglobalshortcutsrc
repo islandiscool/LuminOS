@@ -1,0 +1,3 @@
+# Luma Search (KRunner) on Meta+Space, like Spotlight's Cmd+Space
+[services][org.kde.krunner.desktop]
+_launch=Meta+Space\tAlt+Space\tSearch

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Plays the LuminOS boot chime once per boot when the desktop session starts.
+# Turn it off: Settings → Sound → Boot chime, or: touch ~/.config/luminos/no-boot-chime
+[[ -e ${XDG_CONFIG_HOME:-$HOME/.config}/luminos/no-boot-chime ]] && exit 0
+stamp=${XDG_RUNTIME_DIR:-/tmp}/luminos-chimed; [[ -e $stamp ]] && exit 0; touch "$stamp"
+f=/usr/share/sounds/luminos/stereo/luminos-boot.oga; [[ -f $f ]] || f=/usr/share/sounds/luminos/luminos-boot.oga
+exec pw-play --volume 0.8 "$f" 2>/dev/null || exec paplay "$f"

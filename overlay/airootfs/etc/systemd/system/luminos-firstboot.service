@@ -1,0 +1,14 @@
+[Unit]
+Description=LuminOS first-boot system setup (secure DNS link, antivirus config, firewall)
+DefaultDependencies=no
+After=local-fs.target
+Before=network-pre.target clamav-daemon.service clamav-clamonacc.service ufw.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/luminos-firstboot
+
+[Install]
+WantedBy=multi-user.target

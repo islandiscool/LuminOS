@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# lumin-vpn: connect through a VPN and appear to be in another country.
+#
+#   lumin-vpn import <file-or-folder>   add VPN configs (WireGuard .conf or OpenVPN .ovpn)
+#   lumin-vpn list                      list the countries you can connect to
+#   lumin-vpn connect <country>         connect through that country
+#   lumin-vpn status                    show whether you're connected and where you appear to be
+#   lumin-vpn off                       disconnect
+#   lumin-vpn                           pick a country from a menu
+#
+# LuminOS doesn't run VPN servers. Bring configs from a provider you trust
+# (Mullvad, Proton VPN, IVPN, your workplace, your own WireGuard server, ...).
+# Name the files by country or city and lumin-vpn will group them for you.
+set -uo pipefail
+D=kdialog; command -v "$D" >/dev/null || D=""
+note() { notify-send -a "Lumin VPN" -i network-vpn "$1" "${2:-}" 2>/dev/null || echo "$1 ${2:-}"; }
+
+vpn_cons() { nmcli -t -f NAME,TYPE con show 2>/dev/null | awk -F: '$2 ~ /vpn|wireguard/ {print $1}'; }
+
+cmd=${1:-menu}
+case "$cmd" in
+  import)
+    src=${2:-}; [[ -e "$src" ]] || { echo "usage: lumin-vpn import <file-or-folder>"; exit 1; }
+    mapfile -t files < <(find "$src" -maxdepth 2 -type f \( -iname '*.conf' -o -iname '*.ovpn' \) 2>/dev/null; [[ -f "$src" ]] && echo "$src")
+    n=0
+    for f in "${files[@]}"; do
+      name=$(basename "$f"); name=${name%.*}
+      if [[ "$f" == *.ovpn ]]; then
+        nmcli con import type openvpn file "$f" >/dev/null 2>&1 && n=$((n+1))
+      else
+        nmcli con import type wireguard file "$f" >/dev/null 2>&1 && n=$((n+1))
+      fi
+    done
+    note "Imported $n VPN location(s)" "Use: lumin-vpn list"
+    ;;
+  list)
+    cons=$(vpn_cons)
+    [[ -z "$cons" ]] && { echo "No VPN locations yet. Add some with: lumin-vpn import <folder>"; exit 0; }
+    echo "Available VPN locations:"; echo "$cons" | sed 's/^/  • /'
+    ;;
+  connect)
+    want=${2:-}; [[ -n "$want" ]] || { echo "usage: lumin-vpn connect <country>"; exit 1; }
+    match=$(vpn_cons | grep -i -m1 "$want" || true)
+    [[ -z "$match" ]] && { note "No VPN location matches '$want'" "Try: lumin-vpn list"; exit 1; }
+    nmcli con up "$match" >/dev/null 2>&1 && note "Connected via $match" "You now appear to be there." || note "Couldn't connect to $match" "Check the config and try again."
+    ;;
+  status)
+    act=$(nmcli -t -f NAME,TYPE con show --active 2>/dev/null | awk -F: '$2 ~ /vpn|wireguard/ {print $1}')
+    if [[ -n "$act" ]]; then echo "VPN: ON  ($act)"; else echo "VPN: off"; fi
+    # best effort: where do we appear to be? (needs network; silent if offline)
+    loc=$(curl -s --max-time 5 https://ipinfo.io/json 2>/dev/null)
+    [[ -n "$loc" ]] && echo "Appearing from: $(echo "$loc" | grep -oE '"(city|region|country)": *"[^"]*"' | cut -d'"' -f4 | paste -sd', ')"
+    ;;
+  off)
+    for c in $(nmcli -t -f NAME,TYPE con show --active 2>/dev/null | awk -F: '$2 ~ /vpn|wireguard/ {print $1}'); do
+      nmcli con down "$c" >/dev/null 2>&1; done
+    note "VPN off" "You're back on your normal connection."
+    ;;
+  menu|"")
+    cons=$(vpn_cons)
+    if [[ -z "$cons" ]]; then
+      if [[ -n "$D" ]]; then
+        $D --title "Lumin VPN" --yesno "No VPN locations yet.\n\nLumin VPN works with configs from a provider you trust (Mullvad, Proton VPN, IVPN, your own server...). Pick the folder you downloaded them to?" || exit 0
+        dir=$($D --title "Lumin VPN" --getexistingdirectory "$HOME/Downloads"); [[ -n "$dir" ]] && exec "$0" import "$dir"
+      else echo "No VPN locations. Add some: lumin-vpn import <folder>"; fi
+      exit 0
+    fi
+    if [[ -n "$D" ]]; then
+      args=(); while read -r c; do [[ -n "$c" ]] && args+=("$c" "$c" off); done <<<"$cons"
+      args+=("__off__" "Disconnect" off)
+      pick=$($D --title "Lumin VPN" --radiolist "Connect through:" "${args[@]}") || exit 0
+      [[ "$pick" == "__off__" ]] && exec "$0" off
+      [[ -n "$pick" ]] && exec "$0" connect "$pick"
+    else "$0" list; fi
+    ;;
+  *) echo "lumin-vpn: unknown command '$cmd'. Try: import list connect status off"; exit 1;;
+esac

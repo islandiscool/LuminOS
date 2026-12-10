@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Service
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/vnd.microsoft.portable-executable;
+Actions=runWine;runBottles
+
+[Desktop Action runWine]
+Name=Run Windows app
+Icon=wine
+Exec=wine start /unix %f
+
+[Desktop Action runBottles]
+Name=Install in Bottles (best for games and tricky apps)
+Icon=com.usebottles.bottles
+Exec=flatpak run com.usebottles.bottles %f

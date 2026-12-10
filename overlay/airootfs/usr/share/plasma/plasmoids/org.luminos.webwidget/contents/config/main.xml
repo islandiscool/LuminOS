@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="Url" type="String"><default>https://wttr.in/?format=4</default></entry>
+    <entry name="Zoom" type="Double"><default>1.0</default></entry>
+    <entry name="RefreshMinutes" type="Int"><default>0</default></entry>
+    <entry name="Glass" type="Bool"><default>true</default></entry>
+  </group>
+</kcfg>

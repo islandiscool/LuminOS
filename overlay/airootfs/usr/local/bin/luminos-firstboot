@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Idempotent system setup that must not be shipped as overlay files (they belong to packages).
+set -u
+# Secure DNS: route everything through systemd-resolved (Quad9 over TLS, see resolved.conf.d)
+ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+# Firewall: block incoming, allow outgoing, keep KDE Connect working
+if command -v ufw >/dev/null && ! grep -q '^ENABLED=yes' /etc/ufw/ufw.conf 2>/dev/null; then
+  ufw default deny incoming; ufw default allow outgoing
+  ufw allow 1714:1764/udp; ufw allow 1714:1764/tcp
+  sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+fi
+# Luma Guard: real-time antivirus on Downloads, Desktop, temp and USB drives
+c=/etc/clamav/clamd.conf
+if [[ -f $c ]] && ! grep -q 'Luma Guard' $c; then
+  cat >> $c <<'CONF'
+# --- Luma Guard ---
+LocalSocket /run/clamav/clamd.ctl
+User clamav
+OnAccessIncludePath /home
+OnAccessIncludePath /tmp
+OnAccessIncludePath /run/media
+OnAccessExcludeUname clamav
+OnAccessExcludeRootUID no
+OnAccessPrevention yes
+OnAccessExtraScanning yes
+OnAccessMaxFileSize 200M
+DetectPUA yes
+HeuristicAlerts yes
+AlertBrokenExecutables yes
+CONF
+fi
+mkdir -p /var/lib/luma-guard/quarantine /var/lib/luma-guard/incoming /var/log/clamav && chmod 700 /var/lib/luma-guard/quarantine /var/lib/luma-guard/incoming && touch /var/log/clamav/clamonacc.log
+# Performance: sched-ext desktop scheduler (lower latency under load), if the kernel supports it
+if [[ -f /etc/default/scx ]] && grep -q sched_ext /proc/kallsyms 2>/dev/null; then
+  sed -i 's/^SCX_SCHEDULER=.*/SCX_SCHEDULER=scx_bpfland/' /etc/default/scx && systemctl enable --now scx.service 2>/dev/null
+fi
+exit 0
+
+# Apply security hardening once
+command -v luminos-harden >/dev/null && luminos-harden >/dev/null 2>&1 || true
+
+command -v lumin-turbo >/dev/null && sudo -u "$(logname 2>/dev/null||echo root)" lumin-turbo auto >/dev/null 2>&1 || true

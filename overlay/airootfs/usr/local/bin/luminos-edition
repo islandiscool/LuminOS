@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Switch LuminOS editions without touching your files, settings or home folder.
+#   luminos-edition                 show the current edition
+#   luminos-edition pro|gaming|standard
+# A snapshot is taken first. Only apps are added or removed; /home is never modified.
+set -euo pipefail
+SETS=/usr/share/luminos/editions
+STATE=/etc/luminos-edition
+cur=$(cat "$STATE" 2>/dev/null || echo standard)
+[[ $# -eq 0 ]] && { echo "Current edition: $cur"; echo "Switch with: sudo luminos-edition pro | gaming | standard"; exit 0; }
+new=$1
+[[ "$new" =~ ^(standard|pro|gaming)$ ]] || { echo "Editions: standard, pro, gaming"; exit 1; }
+[[ $EUID -eq 0 ]] || exec sudo "$0" "$@"
+[[ "$new" == "$cur" ]] && { echo "Already on $cur."; exit 0; }
+pkgs() { grep -vE '^\s*(#|$)' "$SETS/$1.txt" 2>/dev/null || true; }
+snapper -c root create --description "Before switching to $new edition" 2>/dev/null || true
+if [[ "$new" == gaming ]] && ! grep -q '^\[multilib\]' /etc/pacman.conf; then
+  sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
+fi
+add=$(comm -13 <(pkgs "$cur" | sort -u) <(pkgs "$new" | sort -u))
+del=$(comm -23 <(pkgs "$cur" | sort -u) <(pkgs "$new" | sort -u))
+[[ -n "$add" ]] && pacman -Syu --needed --noconfirm $add
+if [[ -n "$del" ]]; then
+  echo "Removing apps that belong only to the $cur edition (your files stay):"; echo "$del" | tr '\n' ' '; echo
+  pacman -Rns --noconfirm $(pacman -Qq $del 2>/dev/null) || true
+fi
+echo "$new" > "$STATE"
+echo "You're on LuminOS $new. Your files and settings were not touched."

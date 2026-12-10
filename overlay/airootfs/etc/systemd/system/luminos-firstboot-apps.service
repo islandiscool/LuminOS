@@ -1,0 +1,11 @@
+[Unit]
+Description=LuminOS first-boot apps (Bottles for Windows apps, Flatseal)
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/var/lib/luminos/firstboot-apps-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+ExecStart=/usr/bin/flatpak install -y --noninteractive flathub com.usebottles.bottles com.github.tchx84.Flatseal
+ExecStartPost=/usr/bin/touch /var/lib/luminos/firstboot-apps-done

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# lumin-rewind — snapshots and one-click rollback / OS downgrade (Btrfs + snapper; snap-pac snapshots every update).
+#   lumin-rewind list                 every restore point, newest first, with what changed
+#   lumin-rewind now "<note>"         make a restore point
+#   lumin-rewind back <id>            roll the whole system back to that point (takes effect after restart)
+#   lumin-rewind undo-update          go back to just before the last update — the "downgrade" button
+#   lumin-rewind file <path> [id]     bring back one file or folder from a snapshot
+#   lumin-rewind settings [id]        restore only your settings (~/.config) from a snapshot
+set -euo pipefail
+as_root() { [[ $EUID -eq 0 ]] && "$@" || pkexec "$@"; }
+command -v snapper >/dev/null || { echo "Rewind needs Btrfs + snapper (installed by default on LuminOS)."; exit 1; }
+case ${1:-list} in
+  list) snapper -c root list --columns number,date,description,userdata | sed '1,2d' | tac ;;
+  now) as_root snapper -c root create -c number -d "${2:-Manual restore point}" && echo "✓ restore point made" ;;
+  back) id=${2:?snapshot id (see: lumin-rewind list)}; as_root snapper -c root rollback "$id"
+        echo "✓ Restart to finish. Your files in /home are untouched."; ;;
+  undo-update)
+    id=$(snapper -c root list --columns number,description | awk -F'|' '/pacman -S[yu]|pacman -Syu|luminos-update/{gsub(/ /,"",$1);n=$1} END{print n}')
+    [[ -n $id ]] || { echo "No pre-update snapshot found."; exit 1; }
+    pre=$(snapper -c root list --columns number,type,pre-number | awk -F'|' -v p="$id" '{gsub(/ /,"",$1);gsub(/ /,"",$3)} $1==p && $3!=""{print $3} $1==p && $3==""{print $1}')
+    echo "Rolling back to snapshot $pre (before the last update)…"; as_root snapper -c root rollback "$pre"; echo "✓ Restart to finish." ;;
+  file) p=$(realpath "${2:?path}"); cfg=root; [[ $p == /home/* ]] && cfg=home
+        id=${3:-$(snapper -c $cfg list --columns number | tail -1 | tr -d ' ')}
+        mp=$(snapper -c $cfg get-config | awk -F'|' '/SUBVOLUME/{gsub(/ /,"",$2);print $2}')
+        rel=${p#"$mp"}; src="$mp/.snapshots/$id/snapshot$rel"; [[ -e $src ]] || { echo "Not in snapshot $id"; exit 1; }
+        cp -a --backup=numbered "$src" "$p" && echo "✓ restored $p from snapshot $id (old copy kept as $p.~1~)" ;;
+  settings) id=${2:-}; exec "$0" file "$HOME/.config" $id ;;
+  *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

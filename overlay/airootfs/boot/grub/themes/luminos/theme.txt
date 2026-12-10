@@ -1,0 +1,63 @@
+# LuminOS GRUB theme — calm dark menu, centered boot picker.
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#0a0a0e"
+terminal-font: "Unifont Regular 16"
+terminal-box: "terminal_box_*.png"
+
+# brand mark
++ image {
+    file = "logo.png"
+    top = 24%
+    left = 50%-60
+    width = 120
+    height = 120
+}
+
++ label {
+    text = "LuminOS"
+    font = "DejaVu Sans Bold 28"
+    color = "#f4f4fb"
+    top = 40%
+    left = 0
+    width = 100%
+    align = "center"
+}
+
+# boot menu
++ boot_menu {
+    left = 50%-260
+    width = 520
+    top = 50%
+    height = 40%
+    item_font = "DejaVu Sans Regular 18"
+    item_color = "#a9a9c2"
+    selected_item_color = "#ffffff"
+    item_height = 42
+    item_padding = 8
+    item_spacing = 6
+    selected_item_pixmap_style = "select_*.png"
+    scrollbar = false
+}
+
++ label {
+    text = "↑↓ choose · Enter boot · e edit · c console"
+    font = "DejaVu Sans Regular 13"
+    color = "#6a6a85"
+    top = 92%
+    left = 0
+    width = 100%
+    align = "center"
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 50%-200
+    width = 400
+    top = 86%
+    height = 4
+    fg_color = "#8b5cf6"
+    bg_color = "#1c1c28"
+    border_color = "#1c1c28"
+    text = ""
+}

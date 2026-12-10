@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Settings > About > This device — real hardware facts, not guesses.
+# Device age (from firmware/BIOS date + disk power-on hours), a health score, and battery health.
+set -uo pipefail
+j=${1:-}                       # --json for the Settings panel
+root() { [[ $EUID -eq 0 ]] && "$@" || pkexec "$@" 2>/dev/null || sudo "$@" 2>/dev/null; }
+now=$(date +%s)
+# --- manufacture / BIOS date -> approximate device age
+bios=$(cat /sys/class/dmi/id/bios_date 2>/dev/null)                      # e.g. 05/18/2019
+model="$(cat /sys/class/dmi/id/product_name 2>/dev/null) $(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)"
+age_years=""
+if [[ -n $bios ]]; then bsec=$(date -d "$bios" +%s 2>/dev/null) && age_years=$(awk -v a=$now -v b=$bsec 'BEGIN{printf "%.1f",(a-b)/31557600}'); fi
+# --- disk power-on hours (truer age-in-use) via SMART
+poh=""; disk=$(lsblk -ndo NAME,TYPE 2>/dev/null | awk '$2=="disk"{print $1;exit}')
+if command -v smartctl >/dev/null && [[ -n ${disk:-} ]]; then
+  poh=$(root smartctl -A /dev/$disk 2>/dev/null | awk '/Power_On_Hours/{print $10;exit} /Power On Hours/{gsub(/[^0-9]/,"",$NF);print $NF;exit}')
+fi
+poh_years=""; [[ -n $poh ]] && poh_years=$(awk -v h=$poh 'BEGIN{printf "%.1f",h/8760}')
+# --- SMART health
+smart="unknown"; [[ -n ${disk:-} ]] && command -v smartctl >/dev/null && { root smartctl -H /dev/$disk 2>/dev/null | grep -qi "PASSED\|OK" && smart="good" || smart="check"; }
+# --- battery health = full charge capacity / design capacity
+bh=""; cyc=""; for bp in /sys/class/power_supply/BAT*; do [[ -d $bp ]] || continue
+  full=$(cat $bp/charge_full 2>/dev/null || cat $bp/energy_full 2>/dev/null)
+  des=$(cat $bp/charge_full_design 2>/dev/null || cat $bp/energy_full_design 2>/dev/null)
+  cyc=$(cat $bp/cycle_count 2>/dev/null)
+  [[ -n $full && -n $des && $des -gt 0 ]] && bh=$(awk -v f=$full -v d=$des 'BEGIN{printf "%d",f*100/d}'); break; done
+# --- health score (0-100): start 100, subtract for age, wear, SMART
+score=100
+[[ -n $poh_years ]] && score=$(awk -v s=$score -v y=$poh_years 'BEGIN{printf "%d",s-(y>3?(y-3)*6:0)}')
+[[ -n $bh ]] && score=$(awk -v s=$score -v b=$bh 'BEGIN{printf "%d",s-(b<100?(100-b)*0.4:0)}')
+[[ $smart == check ]] && score=$((score-25))
+((score<1))&&score=1;((score>100))&&score=100
+grade=$([[ $score -ge 85 ]]&&echo Excellent||([[ $score -ge 70 ]]&&echo Good||([[ $score -ge 50 ]]&&echo Fair||echo "Aging")))
+if [[ $j == --json ]]; then
+  printf '{"model":"%s","bios_date":"%s","age_years":"%s","power_on_years":"%s","power_on_hours":"%s","disk_smart":"%s","battery_health_pct":"%s","battery_cycles":"%s","health_score":%d,"grade":"%s"}\n' \
+    "${model# }" "$bios" "$age_years" "$poh_years" "$poh" "$smart" "$bh" "$cyc" "$score" "$grade"
+else
+  echo "  $model"; echo "  Firmware date   ${bios:-unknown}   (~${age_years:-?} yrs old)"
+  echo "  Disk in use     ${poh_years:-?} yrs (${poh:-?} power-on hours) · SMART: $smart"
+  echo "  Battery health  ${bh:-n/a}%${cyc:+ · $cyc cycles}"
+  echo "  Health score    $score/100 — $grade"
+fi

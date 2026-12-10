@@ -1,0 +1,14 @@
+{
+  "ExtensionInstallForcelist": [
+    "ddkjiahejlhfcafbddmgiahcphecmpfh;https://clients2.google.com/service/update2/crx"
+  ],
+  "SafeBrowsingProtectionLevel": 1,
+  "HttpsOnlyMode": "force_enabled",
+  "BlockThirdPartyCookies": true,
+  "MetricsReportingEnabled": false,
+  "DnsOverHttpsMode": "off",
+  "PrivacySandboxAdTopicsEnabled": false,
+  "PrivacySandboxSiteEnabledAdsEnabled": false,
+  "PrivacySandboxAdMeasurementEnabled": false,
+  "PrivacySandboxPromptEnabled": false
+}

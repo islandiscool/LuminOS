@@ -1,0 +1,242 @@
+## --- Luma desktop (KDE Plasma 6, Wayland) ---
+plasma-desktop
+plasma-workspace
+plasma-nm
+plasma-pa
+plasma-vault
+plasma-systemmonitor
+plasma-firewall
+powerdevil
+bluedevil
+kscreen
+kwin
+kde-gtk-config
+breeze
+breeze-gtk
+xdg-desktop-portal-kde
+appmenu-gtk-module
+sddm
+sddm-kcm
+
+## --- Core apps (Finder, Terminal, Text, Photos, Preview, Screenshot) ---
+dolphin
+konsole
+kate
+gwenview
+okular
+spectacle
+ark
+kcalc
+firefox
+
+## --- Luma Store + per-app permissions ---
+discover
+flatpak
+flatpak-kcm
+packagekit-qt6
+fwupd
+
+## --- Hardware, sound, network ---
+networkmanager
+networkmanager-openvpn
+openvpn
+wireguard-tools
+linssid
+apparmor
+nftables
+bluez
+bluez-utils
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+power-profiles-daemon
+profile-sync-daemon
+irqbalance
+cups
+system-config-printer
+
+## --- Creative & paint ---
+krita
+gimp
+inkscape
+mypaint
+
+## --- Fonts + icons ---
+inter-font
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+ttf-jetbrains-mono
+papirus-icon-theme
+
+## --- Time Machine-style snapshots ---
+btrfs-progs
+snapper
+
+## --- Developer mode basics ---
+git
+base-devel
+python
+
+## --- Premium feel: boot animation, splash sound ---
+plymouth
+qt6-multimedia
+qt6-multimedia-ffmpeg
+
+## --- Live wallpapers + web widgets from any link ---
+qt6-webengine
+kdeplasma-addons
+
+## --- Browsers ---
+chromium
+
+## --- Continuity: phone + other computers (Lumin Continuity) ---
+kdeconnect
+scrcpy
+krdc
+krfb
+
+## --- Lumin Intelligence: offline AI ---
+ollama
+python-dbus
+playerctl
+brightnessctl
+
+## --- System care: health, cleanup, recovery ---
+smartmontools
+plasma-disks
+filelight
+partitionmanager
+gnome-disk-utility
+kinfocenter
+drkonqi
+earlyoom
+thermald
+fwupd
+kcharselect
+kcolorchooser
+keepassxc
+
+## --- Weekly updates ---
+libnotify
+
+## --- Windows apps (double-click a .exe/.msi) ---
+wine
+wine-mono
+wine-gecko
+winetricks
+p7zip
+
+## --- Installer + LuminOS To Go ---
+grub
+grub-btrfs
+efibootmgr
+arch-install-scripts
+squashfs-tools
+gptfdisk
+dosfstools
+parted
+
+## --- Weekly updates with automatic snapshots ---
+snap-pac
+
+## --- Windows apps: double-click a .exe ---
+wine
+wine-mono
+wine-gecko
+winetricks
+
+## --- Lumin Cloud ---
+syncthing
+rclone
+nextcloud-client
+kio-gdrive
+kaccounts-providers
+fuse3
+
+## --- Virtual machines (Windows 11 ready: TPM + UEFI) ---
+qemu-desktop
+libvirt
+virt-manager
+gnome-boxes
+edk2-ovmf
+swtpm
+dnsmasq
+virt-viewer
+
+## --- Luma Guard: antivirus + protection suite ---
+clamav
+yara
+inotify-tools
+opensnitch
+usbguard
+firejail
+ufw
+arch-audit
+rkhunter
+
+## --- Why people switch: answered out of the box ---
+# Performance (CachyOS-style): compressed RAM swap, sched-ext CPU schedulers, game mode
+zram-generator
+scx-scheds
+gamemode
+# Media codecs, DVDs, fonts so everything just plays
+gst-plugins-good
+gst-plugins-bad
+gst-plugins-ugly
+gst-libav
+ffmpeg
+libdvdcss
+ttf-liberation
+# Printers and scanners
+hplip
+gutenprint
+foomatic-db
+sane
+skanpage
+# Hardware support
+sof-firmware
+alsa-firmware
+ntfs-3g
+exfatprogs
+# Apps from anywhere: other distros' packages, Android apps
+distrobox
+podman
+waydroid
+# First-login wizard
+kdialog
+rsync
+
+## --- Every driver, out of the box (graphics, Wi-Fi, audio, firmware for any PC) ---
+linux-firmware
+linux-firmware-marvell
+linux-firmware-qlogic
+linux-firmware-bnx2x
+linux-firmware-liquidio
+linux-firmware-mellanox
+linux-firmware-nfp
+intel-ucode
+amd-ucode
+mesa
+vulkan-radeon
+vulkan-intel
+vulkan-nouveau
+intel-media-driver
+libva-intel-driver
+libva-mesa-driver
+xf86-input-wacom
+iio-sensor-proxy
+maliit-keyboard
+fprintd
+bolt
+switcheroo-control
+osslsigncode
+torsocks
+imagemagick
+pipewire-audio
+qrencode
+gammastep
+dmidecode
+element-desktop
+v4l-utils

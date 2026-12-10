@@ -1,0 +1,1 @@
+ACTION=="add|remove", SUBSYSTEM=="input", KERNEL=="event*", RUN+="/usr/bin/systemd-run --no-block --collect /usr/local/bin/luminos-fold refresh"

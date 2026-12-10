@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=LuminOS
+Description=LuminOS animated boot — pulsing spark held in light
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/luminos
+ScriptFile=/usr/share/plymouth/themes/luminos/luminos.script

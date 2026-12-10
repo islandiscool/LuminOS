@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="Url" type="String"><default>file:///usr/share/wallpapers/LuminOS/contents/images/3840x2160.jpg</default></entry>
+    <entry name="Muted" type="Bool"><default>true</default></entry>
+    <entry name="Zoom" type="Double"><default>1.0</default></entry>
+    <entry name="PauseWhenCovered" type="Bool"><default>true</default></entry>
+  </group>
+</kcfg>

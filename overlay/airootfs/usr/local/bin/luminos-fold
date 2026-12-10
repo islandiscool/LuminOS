@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# luminos-fold: posture changes for dual-screen and foldable laptops.
+#   luminos-fold refresh   check for a docked keyboard and switch the lower screen off or on
+#   luminos-fold status    show screens and the current posture
+# Window continuity itself is handled live by the "Lumin Fold" KWin script.
+set -uo pipefail
+source /etc/luminos/fold.conf 2>/dev/null || exit 0
+for u in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $2}'); do
+  uid=$(id -u "$u"); export XDG_RUNTIME_DIR=/run/user/$uid
+  run(){ sudo -u "$u" XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR WAYLAND_DISPLAY=wayland-0 "$@"; }
+  case "${1:-refresh}" in
+    status) run kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g'; grep -Eq "$KEYBOARD_PATTERN" /proc/bus/input/devices && echo "Posture: keyboard docked on the lower screen" || echo "Posture: open" ;;
+    refresh)
+      if grep -Eq "$KEYBOARD_PATTERN" /proc/bus/input/devices; then run kscreen-doctor "output.$LOWER_SCREEN.disable" >/dev/null 2>&1
+      else run kscreen-doctor "output.$LOWER_SCREEN.enable" >/dev/null 2>&1; fi ;;
+  esac
+done

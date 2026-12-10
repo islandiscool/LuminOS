@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# lumin-scan — "download-to-trust": check a file before it is opened and give it a risk score (0 = safe, 100 = dangerous).
+#   lumin-scan <file>            scan and print a plain-language report
+#   lumin-scan --json <file>     machine-readable result (used by Files, Halo Browser and luminos-run-windows)
+#   lumin-scan --quiet <file>    exit code only: 0 safe/low, 10 medium, 20 high/quarantined
+# Signals: ClamAV signatures, YARA rules (if installed), file type vs. extension mismatch, Authenticode
+# signature on Windows programs, packed/high-entropy payloads, risky script content, and archive bombs.
+# Nothing leaves this PC unless LUMIN_SCAN_CLOUD=1 (then only the SHA-256 is looked up).
+set -uo pipefail
+mode=text; [[ ${1:-} == --json ]] && { mode=json; shift; }; [[ ${1:-} == --quiet ]] && { mode=quiet; shift; }
+f=${1:?usage: lumin-scan [--json|--quiet] <file>}
+[[ -f $f ]] || { echo "lumin-scan: no such file: $f" >&2; exit 2; }
+QDIR=${XDG_DATA_HOME:-$HOME/.local/share}/luma-guard/quarantine; mkdir -p "$QDIR"
+score=0; notes=(); good=()
+add() { score=$((score + $1)); notes+=("$2"); }
+
+name=$(basename -- "$f"); ext=${name##*.}; ext=${ext,,}
+mime=$(file -b --mime-type -- "$f" 2>/dev/null || echo unknown)
+sha=$(sha256sum -- "$f" | cut -d' ' -f1)
+size=$(stat -c %s -- "$f")
+
+# 1. ClamAV
+if command -v clamdscan >/dev/null && clamdscan --fdpass --no-summary -- "$f" >/tmp/.lscan.$$ 2>&1; then good+=("No known malware (ClamAV)")
+elif grep -q FOUND /tmp/.lscan.$$ 2>/dev/null; then add 90 "Known malware: $(grep -o '[^ ]* FOUND' /tmp/.lscan.$$ | head -1)"
+elif command -v clamscan >/dev/null; then
+  if clamscan --no-summary -- "$f" >/tmp/.lscan.$$ 2>&1; then good+=("No known malware (ClamAV)"); else grep -q FOUND /tmp/.lscan.$$ && add 90 "Known malware: $(grep -o '[^ ]* FOUND' /tmp/.lscan.$$ | head -1)"; fi
+else add 5 "Antivirus engine not installed — signature check skipped"; fi
+rm -f /tmp/.lscan.$$
+
+# 2. YARA (community + LuminOS rules)
+if command -v yara >/dev/null && [[ -d /usr/share/luma-guard/yara ]]; then
+  hits=$(yara -r /usr/share/luma-guard/yara -- "$f" 2>/dev/null | awk '{print $1}' | sort -u | paste -sd, -)
+  [[ -n $hits ]] && add 40 "Suspicious patterns: $hits" || good+=("No suspicious patterns (YARA)")
+fi
+
+# 3. Type vs. extension
+case $mime in
+  application/x-dosexec|application/vnd.microsoft.portable-executable)
+    [[ $ext =~ ^(exe|msi|dll|scr|com)$ ]] || add 35 "Windows program disguised as .$ext"
+    if command -v osslsigncode >/dev/null; then
+      if osslsigncode verify -in "$f" >/tmp/.lsig.$$ 2>&1; then good+=("Signed by: $(grep -m1 -o 'Subject:.*CN=[^/,]*' /tmp/.lsig.$$ | sed 's/.*CN=//')")
+      else add 15 "Not digitally signed"; fi; rm -f /tmp/.lsig.$$
+    fi ;;
+  application/x-executable|application/x-pie-executable|application/x-sharedlib) add 10 "Linux program — only run it if you trust where it came from" ;;
+  text/x-shellscript|text/x-python|application/x-msdos-batch|text/x-msdos-batch)
+    grep -qiE 'curl[^|]*\|\s*(ba)?sh|wget[^|]*\|\s*(ba)?sh|base64 -d|rm -rf /|chmod \+s|/etc/sudoers|powershell .*-enc' -- "$f" && add 45 "Script downloads and runs code or touches system files" ;;
+  application/zip|application/x-7z-compressed|application/x-rar|application/gzip|application/x-xz)
+    if command -v bsdtar >/dev/null; then
+      ratio=$(( $(bsdtar -tvf "$f" 2>/dev/null | awk '{s+=$5} END{print s+0}') / (size + 1) ))
+      ((ratio > 200)) && add 60 "Archive expands ${ratio}× — possible zip bomb"
+      bsdtar -tf "$f" 2>/dev/null | grep -qiE '\.(exe|scr|bat|cmd|js|vbs|lnk)$' && add 15 "Archive contains programs or scripts"
+    fi ;;
+  application/pdf) grep -aqE '/JavaScript|/Launch|/EmbeddedFile' -- "$f" && add 30 "PDF contains scripts or embedded files" ;;
+esac
+[[ $name =~ \.(pdf|docx?|jpe?g|png|txt|mp4)\.(exe|scr|bat|js|vbs)$ ]] && add 40 "Double extension trick ($name)"
+
+# 4. Packed / encrypted payload (high entropy executables)
+if [[ $mime == application/x-dosexec ]] && command -v python3 >/dev/null; then
+  ent=$(python3 - "$f" <<'PY'
+import sys, math, collections
+d = open(sys.argv[1], 'rb').read(4_000_000)
+c = collections.Counter(d); n = len(d) or 1
+print(round(-sum(v / n * math.log2(v / n) for v in c.values()), 2))
+PY
+)
+  awk "BEGIN{exit !($ent > 7.6)}" && add 15 "Heavily packed or encrypted (entropy $ent)"
+fi
+
+# 5. Optional cloud reputation (hash only)
+if [[ ${LUMIN_SCAN_CLOUD:-0} == 1 && -n ${VT_API_KEY:-} ]]; then
+  pos=$(curl -fsS -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/files/$sha" 2>/dev/null | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["attributes"]["last_analysis_stats"]["malicious"])' 2>/dev/null)
+  [[ -n $pos ]] && { ((pos > 3)) && add 50 "$pos engines flag this file" || good+=("Hash reputation clean ($pos flags)"); }
+fi
+
+((score > 100)) && score=100
+level=safe; ((score >= 25)) && level=medium; ((score >= 60)) && level=high
+if [[ $level == high ]]; then mv -- "$f" "$QDIR/$sha-$name" && chmod 000 "$QDIR/$sha-$name"; notes+=("Moved to quarantine — review it in Luma Guard"); fi
+
+case $mode in
+  quiet) [[ $level == safe ]] && exit 0; [[ $level == medium ]] && exit 10; exit 20 ;;
+  json) python3 - "$name" "$sha" "$score" "$level" "$mime" "$(printf '%s\n' "${notes[@]:-}")" "$(printf '%s\n' "${good[@]:-}")" <<'PY'
+import sys, json
+n, sha, s, lv, mime, bad, good = sys.argv[1:]
+print(json.dumps({"file": n, "sha256": sha, "risk": int(s), "level": lv, "type": mime,
+  "concerns": [x for x in bad.split("\n") if x], "checks_passed": [x for x in good.split("\n") if x]}))
+PY
+  ;;
+  *) printf '\n  %s\n  Risk %d/100 — %s\n\n' "$name" "$score" "${level^^}"
+     for g in "${good[@]:-}"; do [[ -n $g ]] && printf '  ✓ %s\n' "$g"; done
+     for n in "${notes[@]:-}"; do [[ -n $n ]] && printf '  ! %s\n' "$n"; done; echo ;;
+esac
+[[ $level == safe ]] && exit 0 || { [[ $level == medium ]] && exit 10 || exit 20; }

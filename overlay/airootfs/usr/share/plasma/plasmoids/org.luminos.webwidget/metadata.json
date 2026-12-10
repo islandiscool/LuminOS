@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "LuminOS" }],
+        "Category": "Online Services",
+        "Description": "Turn any link into a desktop widget",
+        "Icon": "internet-web-browser",
+        "Id": "org.luminos.webwidget",
+        "License": "GPL-2.0+",
+        "Name": "Web Widget (any link)",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

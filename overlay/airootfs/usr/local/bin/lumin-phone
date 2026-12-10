@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Link your phone to LuminOS over the local network with a QR code — notifications, calls,
+# clipboard, file send, and (Android) reply to SMS. Built on KDE Connect, which both phones support.
+# Honest limits: Android allows notifications, call alerts, SMS reply and screen-mirror.
+# iPhone (iOS) allows notifications, clipboard and file transfer only — Apple does not permit
+# third-party apps to read iMessage, place calls, or mirror the whole screen. We never pretend otherwise.
+set -euo pipefail
+case ${1:-pair} in
+  pair)
+    command -v kdeconnect-app >/dev/null || { echo "Install: lumin-store install kdeconnect"; exit 1; }
+    ip=$(ip route get 1.1.1.1 2>/dev/null | awk '{print $7;exit}')
+    name=$(kdeconnectctl --id 2>/dev/null || hostname)
+    echo "On your phone, install 'KDE Connect' (Android: Play Store / F-Droid · iPhone: App Store),"
+    echo "connect it to the same Wi-Fi, and scan this code:"
+    payload="kdeconnect://pair?name=$(hostname)&id=${name}"
+    if command -v qrencode >/dev/null; then qrencode -t ANSIUTF8 "$payload"; else echo "  $payload"; fi
+    setsid kdeconnect-app >/dev/null 2>&1 &
+    echo "…or open the KDE Connect window that just appeared and tap your phone." ;;
+  send)  kdeconnect-cli -d "$(kdeconnect-cli -a --id-only|head -1)" --share "${2:?file}";;
+  ring)  kdeconnect-cli -d "$(kdeconnect-cli -a --id-only|head -1)" --ring;;
+  *) sed -n '2,9p' "$0"|sed 's/^# \{0,1\}//';;
+esac

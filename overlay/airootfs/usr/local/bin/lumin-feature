@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# lumin-feature — "if I want a feature, package it in as a software update."
+# Takes a feature request, stages it as a versioned update package, and applies
+# it through the normal update path (luminos-update) with a snapshot first so it
+# can be rolled back like any other update. Honest: a feature that needs code the
+# AI writes is built by lumin-appgen and attached here; a feature that's really a
+# package install resolves through lumin-store (no duplicate installs).
+set -euo pipefail
+
+STAGE="${LUMIN_FEATURE_STAGE:-/var/lib/luminos/features}"
+LOG="${XDG_STATE_HOME:-$HOME/.local/state}/luminos/features.log"
+mkdir -p "$STAGE" "$(dirname "$LOG")" 2>/dev/null || { STAGE="$HOME/.local/state/luminos/features"; mkdir -p "$STAGE"; }
+
+stamp(){ date -u +%Y%m%d%H%M%S; }
+
+request() {
+  local desc="$*"; local id="feat-$(stamp)"
+  local dir="$STAGE/$id"; mkdir -p "$dir"
+  printf '%s\n' "$desc" > "$dir/REQUEST.txt"
+  echo "staged=$id"
+  # Decide the kind of feature: a known package, or code to generate.
+  if lumin-store search "$desc" >/dev/null 2>&1 && lumin-store search "$desc" | grep -qi .; then
+    echo "kind=package" > "$dir/PLAN"
+    echo "This looks like an app/package. I'll resolve it (no duplicate installs):"
+    lumin-store search "$desc" | head -5
+  else
+    echo "kind=generated" > "$dir/PLAN"
+    echo "No matching package. This becomes a generated feature — run:"
+    echo "  lumin-appgen build $id   # AI writes + sandbox-tests the code"
+  fi
+  echo "Next: lumin-feature apply $id"
+  echo "$(stamp) request $id :: $desc" >> "$LOG"
+}
+
+apply() {
+  local id="$1"; local dir="$STAGE/$id"
+  [[ -d "$dir" ]] || { echo "unknown feature: $id"; exit 1; }
+  echo "Taking a Rewind snapshot before applying (so it's reversible)…"
+  command -v lumin-rewind >/dev/null && lumin-rewind snapshot "before $id" || echo "(snapshot tool not present here)"
+  local kind; kind=$(sed -n 's/^kind=//p' "$dir/PLAN" 2>/dev/null)
+  case "$kind" in
+    package)   lumin-store install "$(cat "$dir/REQUEST.txt")" ;;
+    generated) if [[ -x "$dir/install.sh" ]]; then "$dir/install.sh"; else
+                 echo "No build yet. Run: lumin-appgen build $id"; exit 1; fi ;;
+    *) echo "No plan; run 'lumin-feature request' first"; exit 1 ;;
+  esac
+  echo "$(stamp) apply $id" >> "$LOG"
+  echo "Applied '$id'. It's packaged into your update history — undo with: lumin-rewind undo"
+}
+
+list() { ls -1 "$STAGE" 2>/dev/null | sed 's/^/  /' || echo "  (none)"; }
+
+case "${1:-help}" in
+  request) shift; request "$@";;
+  apply)   apply "${2:?feature id}";;
+  list)    echo "Staged features:"; list;;
+  log)     tail -n 40 "$LOG" 2>/dev/null || echo "(empty)";;
+  *) echo "usage: lumin-feature {request <text> | apply <id> | list | log}";;
+esac

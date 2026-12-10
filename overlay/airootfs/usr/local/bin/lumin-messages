@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# lumin-messages — LuminOS Messages
+# An honest iMessage alternative built on open, end-to-end-encrypted Matrix
+# (Element) for person-to-person and group chat, plus SMS/MMS relay from a
+# paired Android phone via KDE Connect. It does NOT connect to Apple's
+# iMessage network (that's a closed, Apple-only service); it gives you the
+# same job — secure messaging + texts from your computer — the open way.
+set -euo pipefail
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+launch_matrix() {
+  if have element-desktop; then element-desktop &>/dev/null & disown; echo "Opened Element (Matrix, E2E encrypted)."
+  elif have flatpak && flatpak info im.riot.Riot >/dev/null 2>&1; then
+    flatpak run im.riot.Riot &>/dev/null & disown; echo "Opened Element (Flatpak)."
+  else echo "Element not installed. Install with: lumin-store install element"; fi
+}
+
+sms() {
+  # KDE Connect exposes SMS of a paired phone over its own encrypted link
+  if have kdeconnect-sms; then kdeconnect-sms &>/dev/null & disown; echo "Opened SMS relay (paired phone via KDE Connect)."
+  else echo "Pair your phone first: lumin-phone pair"; fi
+}
+
+status() {
+  echo "Messages backends:"
+  have element-desktop && echo "  ✓ Matrix/Element (E2E chat)" || echo "  · Matrix/Element — not installed"
+  have kdeconnect-sms && echo "  ✓ SMS relay via KDE Connect" || echo "  · SMS relay — pair a phone (lumin-phone)"
+  echo "Note: Apple iMessage is a closed network and cannot be joined by third-party clients."
+}
+
+case "${1:-open}" in
+  open|chat) launch_matrix;;
+  sms)       sms;;
+  status)    status;;
+  *) echo "usage: lumin-messages {open|sms|status}";;
+esac

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# LuminOS weekly update: snapshot first, then system packages, Flatpaks and firmware metadata.
+# If anything goes wrong, boot the "before update" snapshot from the boot menu, or run: snapper rollback
+set -uo pipefail
+log() { echo "[luminos-update] $*"; }
+if command -v snapper >/dev/null && snapper list-configs 2>/dev/null | grep -q root; then
+  snapper -c root create --type single --cleanup-algorithm number --description "Before weekly update $(date +%F)" && log "Snapshot taken."
+fi
+log "Updating system packages…"
+pacman -Syu --noconfirm --needed || { log "Package update failed; nothing was changed after the snapshot."; exit 1; }
+log "Updating Flatpak apps…"
+flatpak update -y --noninteractive || true
+log "Refreshing firmware info…"
+fwupdmgr refresh --force >/dev/null 2>&1 || true
+command -v luminos-blocklist-update >/dev/null && luminos-blocklist-update || true
+log "Done. $(pacman -Qu 2>/dev/null | wc -l) updates still pending."
+if command -v notify-send >/dev/null; then
+  for u in $(loginctl list-users --no-legend | awk '{print $2}'); do
+    sudo -u "$u" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u "$u")/bus" notify-send -a LuminOS -i system-software-update "LuminOS is up to date" "This week's updates are installed. A snapshot was saved first." 2>/dev/null || true
+  done
+fi

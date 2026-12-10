@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# lumin-nova — launch the Nova browser (Qt WebEngine / Chromium-backed).
+set -euo pipefail
+APP="/usr/share/luminos/nova/nova.py"
+if ! python3 -c "import PyQt6.QtWebEngineWidgets" 2>/dev/null; then
+  echo "Nova needs Qt WebEngine. Install it with:"
+  echo "  sudo pacman -S --needed python-pyqt6 python-pyqt6-webengine"
+  exit 1
+fi
+exec python3 "$APP" "$@"

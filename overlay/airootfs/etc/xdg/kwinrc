@@ -1,0 +1,33 @@
+# Window controls on the left, like macOS (X = close, I = minimize, A = maximize)
+[org.kde.kdecoration2]
+# Klassy (rounded, Mac-style buttons) if the AUR extras were built; KWin falls back to Breeze otherwise
+library=org.kde.klassy
+theme=Klassy
+ButtonsOnLeft=XIA
+ButtonsOnRight=
+BorderSize=None
+
+[Plugins]
+luminos-foldEnabled=true
+geometry_changeEnabled=true
+blurEnabled=true
+contrastEnabled=true
+magiclampEnabled=true
+squashEnabled=false
+overviewEnabled=true
+shakecursorEnabled=true
+kwin4_effect_shapecornersEnabled=true
+
+[Effect-blur]
+BlurStrength=10
+NoiseStrength=3
+
+[Effect-overview]
+BorderActivate=9
+
+[ElectricBorders]
+TopLeft=Overview
+
+[Desktops]
+Number=3
+Rows=1

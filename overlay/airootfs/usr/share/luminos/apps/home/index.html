@@ -1,0 +1,107 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home — LuminOS</title>
+<link rel="stylesheet" href="../../ui/lumin.css">
+<style>
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:26px}
+.hello{font-size:34px;font-weight:650;letter-spacing:-.03em}
+.hello .sub{display:block;color:var(--dim);font-size:15px;font-weight:400;margin-top:6px}
+.wx{min-width:230px}
+.wx .temp{font:650 40px/1 var(--sans);letter-spacing:-2px}
+.wx .place{color:var(--dim);font-size:13px}
+.wx .meta{display:flex;gap:16px;margin-top:10px;color:var(--ink-2);font-size:12.5px}
+.aotd{display:flex;gap:16px;align-items:center}
+.aotd .cover{width:72px;height:72px;border-radius:16px;background:var(--violet);display:grid;place-items:center;flex:none}
+.aotd .cover svg{width:34px;height:34px;stroke:#fff;fill:none;stroke-width:1.6}
+.appgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+@media(max-width:1100px){.appgrid{grid-template-columns:repeat(4,1fr)}}
+.tile{display:flex;flex-direction:column;align-items:center;gap:9px;padding:16px 8px;border-radius:14px;
+  color:var(--ink);cursor:pointer;border:1px solid transparent}
+.tile:hover{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow)}
+.tile .ico{width:48px;height:48px;border-radius:13px;display:grid;place-items:center}
+.tile .ico svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:1.6}
+.tile span{font-size:12px;color:var(--ink-2)}
+.toprow{display:flex;align-items:center;justify-content:space-between;margin:28px 0 12px}
+.toprow h3{font-size:16px}
+</style></head>
+<body class="main" style="max-width:1080px;margin:0 auto;padding:40px 28px">
+
+<div class="hero">
+  <div>
+    <div class="hello" id="hello">Good afternoon.</div>
+    <div class="hello"><span class="sub" id="sub">Everything's quiet. Here's your day.</span></div>
+  </div>
+  <div class="card pad wx" id="wx">
+    <div class="eyebrow">Weather</div>
+    <div class="temp" id="temp">—°</div>
+    <div class="place" id="place">Getting your local forecast…</div>
+    <div class="meta" id="wxmeta"></div>
+  </div>
+</div>
+
+<div class="card pad" style="display:flex;justify-content:space-between;align-items:center">
+  <div class="aotd">
+    <div class="cover"><svg viewBox="0 0 24 24"><path d="M4 6h5l2 2h9v11H4z"/><path d="M9 13l2 2 4-4"/></svg></div>
+    <div>
+      <div class="eyebrow">App of the day</div>
+      <div style="font-size:17px;font-weight:600;margin:3px 0">Lumin Studio</div>
+      <div class="muted" style="font-size:13px;max-width:52ch">A calm place to design, draw and lay out — vector, raster and type in one window. Free, and built for LuminOS.</div>
+    </div>
+  </div>
+  <button class="btn" onclick="open_('lumin://store/lumin-studio')">Open</button>
+</div>
+
+<div class="toprow"><h3>Your apps</h3><a href="lumin://store" style="font-size:13px">Browse all ›</a></div>
+<div class="appgrid" id="apps"></div>
+
+<div class="toprow"><h3>At a glance</h3></div>
+<div class="grid cols-3">
+  <div class="card pad"><div class="eyebrow">System trust</div><div style="display:flex;align-items:baseline;gap:8px;margin:6px 0"><span class="score good" style="font-size:30px" id="trust">98</span><span class="muted">/100</span></div><div class="meter"><i style="width:98%"></i></div><div class="muted" style="font-size:12px;margin-top:8px">Updates current · disk encrypted · firewall on</div></div>
+  <div class="card pad"><div class="eyebrow">Battery</div><div class="num" style="font-size:30px;margin:6px 0" id="bat">—</div><div class="muted" style="font-size:12px">Health good · ~4h 20m left</div></div>
+  <div class="card pad"><div class="eyebrow">Focus</div><div style="font-size:30px;font-weight:650;margin:6px 0">2h 14m</div><div class="muted" style="font-size:12px">No distractions blocked yet today</div></div>
+</div>
+
+<script>
+// ---- greet by name (the OS passes ?user=Full Name; falls back gracefully) ----
+const params=new URLSearchParams(location.search);
+const name=(params.get('user')||'').trim();
+const first=name?name.split(' ')[0]:'';
+const h=new Date().getHours();
+const part=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+document.getElementById('hello').textContent=first?`${part}, ${first}.`:`${part}.`;
+
+// ---- app grid ----
+const C={violet:'#6d5ae6',blue:'#2f7bf6',green:'#1a9d5a',amber:'#d9881f',pink:'#d84f8c',slate:'#51607a',teal:'#12a594',red:'#d8513f'};
+const ICON={
+  files:'<path d="M4 6h5l2 2h9v11H4z"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  calendar:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',notes:'<path d="M5 3h12l2 2v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  browser:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18"/>',store:'<path d="M4 7h16l-1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+  music:'<path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/>',photos:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M4 18l5-5 4 3 3-3 4 4"/>',
+  terminal:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M22 12h-3M5 12H2M18.4 5.6l-2 2M7.6 16.4l-2 2M18.4 18.4l-2-2M7.6 7.6l-2-2"/>',
+  weather:'<circle cx="12" cy="11" r="4"/><path d="M12 2v2M12 18v2M4 11H2M22 11h-2M5 4l1.5 1.5M17.5 5.5L19 4"/>',security:'<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>'};
+const APPS=[['Files','files','slate'],['Mail','mail','blue'],['Calendar','calendar','red'],['Notes','notes','amber'],
+  ['Browser','browser','violet'],['Store','store','teal'],['Music','music','pink'],['Photos','photos','green'],
+  ['Terminal','terminal','slate'],['Weather','weather','blue'],['Security','security','violet'],['Settings','settings','slate']];
+document.getElementById('apps').innerHTML=APPS.map(([n,ic,c])=>
+ `<div class="tile" onclick="open_('lumin://${n.toLowerCase()}')"><div class="ico" style="background:${C[c]}"><svg viewBox="0 0 24 24">${ICON[ic]}</svg></div><span>${n}</span></div>`).join('');
+
+// ---- real weather via Open-Meteo (no key). OS passes ?lat&lon; else IP-less default. ----
+const WMO={0:'Clear',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Rime fog',51:'Light drizzle',
+  61:'Light rain',63:'Rain',65:'Heavy rain',71:'Light snow',73:'Snow',80:'Showers',95:'Thunderstorm'};
+async function weather(){
+  const lat=params.get('lat')||'40.71', lon=params.get('lon')||'-74.01';
+  const place=params.get('place')||'Your location';
+  try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,apparent_temperature,wind_speed_10m&temperature_unit=fahrenheit`);
+    const j=await r.json(); const c=j.current;
+    document.getElementById('temp').textContent=Math.round(c.temperature_2m)+'°';
+    document.getElementById('place').textContent=(WMO[c.weather_code]||'—')+' · '+place;
+    document.getElementById('wxmeta').innerHTML=`<span>Feels ${Math.round(c.apparent_temperature)}°</span><span>Wind ${Math.round(c.wind_speed_10m)} mph</span>`;
+  }catch(e){
+    document.getElementById('place').textContent='Offline — connect to see live weather';
+  }
+}
+weather();
+document.getElementById('bat').textContent=(navigator.getBattery?'—':'82%');
+if(navigator.getBattery)navigator.getBattery().then(b=>document.getElementById('bat').textContent=Math.round(b.level*100)+'%');
+</script></body></html>

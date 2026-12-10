@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=LuminOS boot chime
+Exec=/usr/local/bin/luminos-boot-chime
+X-KDE-autostart-phase=1
+NoDisplay=true

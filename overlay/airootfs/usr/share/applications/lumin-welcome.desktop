@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Lumin Welcome
+Comment=Layout, drivers, moving from Windows, cloud sync
+Exec=lumin-welcome --again
+Icon=/usr/share/pixmaps/luminos-logo.svg
+Categories=System;Settings;

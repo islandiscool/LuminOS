@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# lumin-vpn-app — per-app VPN. Each app can use its own country, several tunnels can run at once,
+# and anything not listed keeps using the system route (or the system-wide VPN from lumin-vpn).
+#   lumin-vpn-app run <country|direct|tor> -- <command...>   start one app through that tunnel
+#   lumin-vpn-app set <app.desktop> <country|direct|tor>      always launch that app this way (menu + dock)
+#   lumin-vpn-app list                                         active tunnels and the apps inside them
+#   lumin-vpn-app down <country>                               stop a tunnel
+# How it works: every country gets its own network namespace with its own WireGuard interface,
+# so traffic from apps inside it can only leave through that tunnel (no leaks if the tunnel drops).
+# Configs come from `lumin-vpn import` (Proton VPN free, Mullvad, IVPN, your own server…). "tor" uses torsocks.
+set -euo pipefail
+CONF=/etc/lumin-vpn            # <country>.conf (WireGuard), written by lumin-vpn import
+RULES=${XDG_CONFIG_HOME:-$HOME/.config}/lumin-vpn/apps.conf
+as_root() { [[ $EUID -eq 0 ]] && "$@" || pkexec "$@"; }
+
+up() { # bring a country tunnel up in namespace lvpn-<country>
+  local c=$1 ns=lvpn-$1 conf=$CONF/$1.conf
+  ip netns list | grep -qw "$ns" && return 0
+  [[ -f $conf ]] || { echo "No config for '$c'. Run: lumin-vpn import <file>   (lumin-vpn list shows countries)"; exit 1; }
+  ip netns add "$ns"; ip -n "$ns" link set lo up
+  ip link add "wg-$c" type wireguard; ip link set "wg-$c" netns "$ns"
+  ip netns exec "$ns" wg setconf "wg-$c" <(wg-quick strip "$conf")
+  for a in $(awk -F' *= *' '/^Address/{gsub(","," ",$2);print $2}' "$conf"); do ip -n "$ns" addr add "$a" dev "wg-$c"; done
+  ip -n "$ns" link set "wg-$c" up; ip -n "$ns" route add default dev "wg-$c"; ip -n "$ns" -6 route add default dev "wg-$c" 2>/dev/null || true
+  mkdir -p "/etc/netns/$ns"; awk -F' *= *' '/^DNS/{gsub(","," ",$2);n=split($2,d," ");for(i=1;i<=n;i++)print "nameserver "d[i]}' "$conf" > "/etc/netns/$ns/resolv.conf"
+}
+
+case ${1:-} in
+  run)
+    c=${2:?country}; shift 2; [[ ${1:-} == -- ]] && shift
+    case $c in
+      direct) exec "$@" ;;
+      tor) command -v torsocks >/dev/null || { echo "Install tor + torsocks first (Lumin Store → Tor)"; exit 1; }; exec torsocks "$@" ;;
+      *) as_root "$0" __up "$c"
+         exec as_root ip netns exec "lvpn-$c" setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups --reset-env \
+           env DISPLAY="${DISPLAY:-}" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" HOME="$HOME" \
+           DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-}" PULSE_SERVER="unix:${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pulse/native" "$@" ;;
+    esac ;;
+  __up) [[ $EUID -eq 0 ]] || exit 1; up "$2" ;;
+  set)
+    app=${2:?app.desktop}; c=${3:?country}; mkdir -p "$(dirname "$RULES")"; touch "$RULES"
+    sed -i "/^$app=/d" "$RULES"; echo "$app=$c" >> "$RULES"
+    src=$(ls /usr/share/applications/"$app" ~/.local/share/applications/"$app" /var/lib/flatpak/exports/share/applications/"$app" 2>/dev/null | head -1)
+    [[ -n $src ]] || { echo "Can't find $app"; exit 1; }
+    dst=~/.local/share/applications/$app; mkdir -p "$(dirname "$dst")"; cp -f "$src" "$dst"
+    sed -i -E "s|^Exec=(.*)$|Exec=lumin-vpn-app run $c -- \1|" "$dst"
+    echo "✓ $app will now always use: $c" ;;
+  list)
+    for ns in $(ip netns list | awk '/^lvpn-/{print $1}'); do
+      printf '%s  ' "${ns#lvpn-}"; ip netns pids "$ns" 2>/dev/null | xargs -r -n1 ps -o comm= -p | sort -u | paste -sd' ' -; done
+    [[ -f $RULES ]] && { echo; echo "Saved routes:"; sed 's/=/ → /' "$RULES"; } ;;
+  down) c=${2:?country}; as_root ip netns delete "lvpn-$c" && echo "✓ $c tunnel stopped" ;;
+  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

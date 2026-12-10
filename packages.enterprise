@@ -1,0 +1,13 @@
+## LuminOS Enterprise flavor
+realmd
+sssd
+adcli
+openldap
+cockpit
+ansible
+wireguard-tools
+keepassxc
+thunderbird
+libreoffice-fresh
+remmina
+freerdp

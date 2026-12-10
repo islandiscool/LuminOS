@@ -1,0 +1,10 @@
+work/
+out/
+*.iso
+*.wav
+*.mp4
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+node_modules/

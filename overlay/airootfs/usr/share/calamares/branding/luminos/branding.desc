@@ -1,0 +1,23 @@
+---
+componentName: luminos
+welcomeStyleCalamares: true
+strings:
+  productName: LuminOS
+  shortProductName: LuminOS
+  version: "1.0"
+  shortVersion: "1.0"
+  versionedName: LuminOS 1.0
+  shortVersionedName: LuminOS 1.0
+  bootloaderEntryName: LuminOS
+  productUrl: "https://luminos"
+  supportUrl: "https://luminos/support"
+images:
+  productLogo: "logo.svg"
+  productIcon: "logo.svg"
+  productWelcome: "welcome.jpg"
+slideshow: "show.qml"
+style:
+  sidebarBackground: "#0b0d1a"
+  sidebarText: "#ffffff"
+  sidebarTextSelect: "#5a4dff"
+  sidebarTextHighlight: "#5a4dff"

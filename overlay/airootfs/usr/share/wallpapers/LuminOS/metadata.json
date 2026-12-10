@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "LuminOS",
+    "Name": "LuminOS Mesh",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "LuminOS"
+      }
+    ]
+  }
+}

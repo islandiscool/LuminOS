@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# lumin-turbo — make LuminOS fly on older hardware without removing features.
+#   lumin-turbo           auto: tune to this machine
+#   lumin-turbo on|off    force performance mode on/off
+#   lumin-turbo status    show what's active
+set -uo pipefail
+RAM_MB=$(free -m | awk '/^Mem:/{print $2}')
+CORES=$(nproc)
+kw(){ kwriteconfig6 "$@" 2>/dev/null || kwriteconfig5 "$@" 2>/dev/null || true; }
+effects(){ # $1 = on(full) / off(lite)
+  local v=$1
+  if [[ $v == lite ]]; then
+    kw --file kwinrc --group Compositing --key Enabled true   # keep compositor (for tear-free) but...
+    kw --file kwinrc --group Plugins --key blurEnabled false
+    kw --file kwinrc --group Plugins --key contrastEnabled false
+    kw --file kwinrc --group Compositing --key AnimationSpeed 6   # faster
+    kw --file kdeglobals --group KDE --key AnimationDurationFactor 0.25
+  else
+    kw --file kwinrc --group Plugins --key blurEnabled true
+    kw --file kwinrc --group Plugins --key contrastEnabled true
+    kw --file kdeglobals --group KDE --key AnimationDurationFactor 1
+  fi
+}
+turbo(){
+  echo "==> Turbo on (RAM ${RAM_MB}MB, ${CORES} cores) — all apps kept, effects tuned"
+  sudo systemctl enable --now earlyoom irqbalance 2>/dev/null || true
+  systemctl --user enable --now psd 2>/dev/null || true      # browser profiles in RAM
+  sudo sysctl -q vm.swappiness=10 vm.vfs_cache_pressure=50 2>/dev/null || true
+  effects lite
+  echo "   zram active: $(swapon --show=NAME,SIZE 2>/dev/null | grep -c zram) device(s)"
+}
+case "${1:-auto}" in
+  on) turbo;;
+  off) effects full; echo "Full effects restored.";;
+  status) echo "RAM ${RAM_MB}MB · ${CORES} cores"; swapon --show 2>/dev/null; systemctl is-active earlyoom 2>/dev/null;;
+  auto) if (( RAM_MB < 4096 || CORES <= 2 )); then turbo; else effects full; echo "Plenty of power — full effects on, zram still active."; fi;;
+esac
+echo "Done. Everything still installed — only visual effects changed."

@@ -1,0 +1,4 @@
+[General]
+FreeFloating=true
+ActivateWhenTypingOnDesktop=true
+historyBehavior=ImmediateCompletion

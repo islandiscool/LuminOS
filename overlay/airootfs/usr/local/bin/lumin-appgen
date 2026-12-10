@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# lumin-appgen — "make or customize my apps using my smart AI."
+# The honest App-on-Demand flow: a LOCAL model writes a small local-first app,
+# it's built and TEST-RUN inside a firejail sandbox, and only installed to your
+# app library after you approve. The AI never gets privileged/system access, and
+# generated apps are isolated from your personal data by default.
+set -euo pipefail
+MODEL="${LUMIX_MODEL:-qwen2.5-coder}"
+LIB="${XDG_DATA_HOME:-$HOME/.local/share}/luminos/apps"
+mkdir -p "$LIB"
+
+have(){ command -v "$1" >/dev/null 2>&1; }
+
+gen() {
+  local desc="$*"; local id="app-$(date -u +%Y%m%d%H%M%S)"; local dir="$LIB/$id"
+  mkdir -p "$dir"; printf '%s\n' "$desc" > "$dir/PROMPT.txt"
+  if ! have ollama || ! ollama list 2>/dev/null | grep -q .; then
+    echo "No local model installed. Install one first:  ollama pull $MODEL"
+    echo "(Lumix needs a local coding model to write the app on-device.)"
+    echo "Staged the request at: $dir"
+    return 0
+  fi
+  echo "Lumix is writing a local-first app for: $desc"
+  printf 'Write a single self-contained local-first app as index.html (HTML+CSS+JS, no external calls, data in localStorage). App: %s. Output only the file content.\n' "$desc" \
+    | ollama run "$MODEL" 2>/dev/null > "$dir/index.html"
+  echo "Generated: $dir/index.html ($(wc -l < "$dir/index.html") lines)"
+  echo "Review, then: lumin-appgen test $id   and   lumin-appgen install $id"
+}
+
+test_app() {
+  local id="$1"; local dir="$LIB/$id"; [[ -d "$dir" ]] || { echo "unknown app"; exit 1; }
+  echo "Sandbox test (firejail, no home access, no network)…"
+  if have firejail; then
+    firejail --private --net=none --quiet xdg-open "$dir/index.html" 2>/dev/null &
+    echo "Opened in an isolated sandbox. Close it when done."
+  else
+    echo "(firejail not present) open manually: $dir/index.html"
+  fi
+}
+
+install_app() {
+  local id="$1"; local dir="$LIB/$id"; [[ -d "$dir" ]] || { echo "unknown app"; exit 1; }
+  local name; name=$(head -c 40 "$dir/PROMPT.txt" | tr -d '\n')
+  cat > "$HOME/.local/share/applications/${id}.desktop" <<D
+[Desktop Entry]
+Name=${name:-Lumin App}
+Exec=lumin-webapp open file://$dir/index.html
+Icon=applications-development
+Type=Application
+Categories=Utility;LuminApps;
+D
+  update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
+  echo "Installed '$id' to your app library (isolated local app). Remove: lumin-appgen remove $id"
+}
+
+case "${1:-help}" in
+  make|build) shift; gen "$@";;
+  test)       test_app "${2:?app id}";;
+  install)    install_app "${2:?app id}";;
+  list)       ls -1 "$LIB" 2>/dev/null | sed 's/^/  /' || echo "  (none)";;
+  remove)     rm -rf "${LIB:?}/${2:?app id}" "$HOME/.local/share/applications/${2}.desktop"; echo "removed $2";;
+  *) echo "usage: lumin-appgen {make <desc> | test <id> | install <id> | list | remove <id>}";;
+esac

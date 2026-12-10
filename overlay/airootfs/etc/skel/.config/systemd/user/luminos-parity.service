@@ -1,0 +1,5 @@
+[Unit]
+Description=LuminOS feature-parity restore (re-applies features that regressed after updates)
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/lumin-parity restore-all

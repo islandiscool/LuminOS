@@ -1,0 +1,5 @@
+# Sourced note: LuminOS sets GRUB_THEME to the bundled animated theme.
+# build.sh appends this to /etc/default/grub on the installed system.
+GRUB_THEME="/boot/grub/themes/luminos/theme.txt"
+GRUB_GFXMODE="auto"
+GRUB_TIMEOUT_STYLE="menu"

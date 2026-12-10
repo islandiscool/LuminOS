@@ -1,0 +1,10 @@
+id	description	check	restore	dropped_by
+desktop-icons	Icons on the desktop	kreadconfig6 --file plasma-org.kde.plasma.desktop-appletsrc --group Containments 2>/dev/null | grep -q .	echo 'enable Folder View containment in System Settings > Desktop'	GNOME
+system-tray	Legacy system tray / status icons	qdbus org.kde.plasmashell >/dev/null 2>&1	echo 'System Tray widget ships enabled in LuminOS'	GNOME
+local-codecs	Preinstalled media codecs	pacman -Qq gst-libav >/dev/null 2>&1	sudo pacman -S --needed --noconfirm gst-libav gst-plugins-ugly	Fedora
+mint-backgrounds	Full wallpaper collection	test -d /usr/share/luminos/media/wallpapers	echo 'wallpapers shipped in /usr/share/luminos/media/wallpapers'	Mint-slim
+no-snap	No forced Snap daemon	! pacman -Qq snapd >/dev/null 2>&1	echo 'LuminOS uses Flatpak + native packages, never forced Snap'	Ubuntu
+x11-session	X11 session available alongside Wayland	test -f /usr/share/xsessions/plasmax11.desktop	sudo pacman -S --needed --noconfirm plasma-workspace	Fedora
+tray-minimize	Windows can minimize to tray	qdbus org.kde.plasmashell >/dev/null 2>&1	echo 'KWin supports minimize-to-tray in LuminOS'	GNOME
+hibernate	Hibernate / suspend-to-disk	test -e /sys/power/disk	echo 'enable a swap >= RAM and resume= kernel param'	Mint-slim
+systray-appindicator	AppIndicator support	pacman -Qq libappindicator-gtk3 >/dev/null 2>&1	sudo pacman -S --needed --noconfirm libappindicator-gtk3	Ubuntu-slim

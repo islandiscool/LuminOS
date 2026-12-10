@@ -1,0 +1,12 @@
+[Unit]
+Description=LuminOS weekly update (snapshot first)
+Wants=network-online.target
+After=network-online.target
+ConditionACPower=true
+ConditionPathExists=!/run/archiso
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/luminos-update
+Nice=10
+IOSchedulingClass=idle

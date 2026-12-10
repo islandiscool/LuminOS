@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# luminos-optimize: tune LuminOS for the exact PC it's running on. Runs on first boot and after
+# hardware changes; run it any time with: sudo luminos-optimize
+set -uo pipefail
+[[ $EUID -eq 0 ]] || exec sudo "$0" "$@"
+log(){ echo "[luminos-optimize] $*"; }
+ram_mb=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)
+laptop=0; ls /sys/class/power_supply/BAT* &>/dev/null && laptop=1
+cores=$(nproc)
+# 1. Memory: compressed RAM swap sized to the machine (more for small RAM)
+z=$(( ram_mb <= 4096 ? ram_mb : ram_mb/2 )); (( z > 16384 )) && z=16384
+printf '[zram0]\nzram-size = %s\ncompression-algorithm = zstd\nswap-priority = 100\n' "$z" > /etc/systemd/zram-generator.conf
+printf 'vm.swappiness = %s\nvm.vfs_cache_pressure = 50\nvm.dirty_bytes = 268435456\nvm.dirty_background_bytes = 67108864\n' "$(( ram_mb <= 8192 ? 150 : 100 ))" > /etc/sysctl.d/90-luminos.conf
+log "RAM ${ram_mb} MB → zram ${z} MB"
+# 2. Storage: TRIM for SSDs, best I/O scheduler per drive type
+systemctl enable --now fstrim.timer &>/dev/null
+cat > /etc/udev/rules.d/60-luminos-iosched.rules <<'R'
+ACTION=="add|change", KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}="none"
+ACTION=="add|change", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
+ACTION=="add|change", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+R
+log "SSD trim + per-drive I/O schedulers"
+# 3. Power: laptops get balanced power profiles and battery-friendly settings; desktops get performance
+if ((laptop)); then
+  powerprofilesctl set balanced 2>/dev/null
+  echo 'w /sys/module/pcie_aspm/parameters/policy - - - - powersupersave' > /etc/tmpfiles.d/luminos-power.conf
+  log "Laptop: balanced power, PCIe power saving"
+else
+  powerprofilesctl set performance 2>/dev/null; rm -f /etc/tmpfiles.d/luminos-power.conf
+  log "Desktop: performance profile"
+fi
+# 4. CPU and graphics
+grep -q GenuineIntel /proc/cpuinfo && systemctl enable --now thermald &>/dev/null
+lspci | grep -Eqi 'vga.*(nvidia)|3d.*nvidia' && lspci | grep -Eqi 'vga.*(intel|amd)' && systemctl enable --now switcheroo-control &>/dev/null && log "Hybrid graphics: per-app GPU switching on"
+grep -q '\[10de' <(lspci -nn) && [[ -f /proc/driver/nvidia/version ]] && { echo 'options nvidia_drm modeset=1 fbdev=1' > /etc/modprobe.d/luminos-nvidia.conf; log "NVIDIA: modesetting for Wayland"; }
+# 5. Display and input: HiDPI scaling, touchscreens, tablets, fingerprint readers, Thunderbolt
+for u in $(loginctl list-users --no-legend | awk '{print $2}'); do
+  h=$(getent passwd "$u" | cut -d: -f6)
+  [[ -f "$h/.config/kwinoutputconfig.json" ]] && continue
+  w=$(cat /sys/class/drm/*/modes 2>/dev/null | head -1 | cut -dx -f1); [[ -n "$w" && "$w" -ge 2800 ]] && sudo -u "$u" kwriteconfig6 --file kdeglobals --group KScreen --key ScaleFactor 1.5 && log "HiDPI screen: 150% scaling for $u"
+done
+grep -qi touchscreen /proc/bus/input/devices && log "Touchscreen found: on-screen keyboard (Maliit) ready"
+lsusb 2>/dev/null | grep -Eqi 'fingerprint|synaptics.*(00a|0123)|goodix|elan.*0c' && systemctl enable fprintd &>/dev/null && log "Fingerprint reader: enroll it in System Settings → Users"
+[[ -d /sys/bus/thunderbolt/devices ]] && systemctl enable --now bolt &>/dev/null
+# 6. Networking: faster TCP and fewer stalls
+printf 'net.core.default_qdisc = fq\nnet.ipv4.tcp_congestion_control = bbr\nnet.ipv4.tcp_fastopen = 3\n' > /etc/sysctl.d/91-luminos-net.conf
+sysctl --system &>/dev/null
+# 7. Drivers: install anything this hardware still needs
+luminos-drivers --install 2>/dev/null | sed 's/^/[luminos-drivers] /'
+mkdir -p /var/lib/luminos; lspci -nn > /var/lib/luminos/hardware.last 2>/dev/null
+log "Done: tuned for this $( ((laptop)) && echo laptop || echo desktop ) (${cores} CPU threads, ${ram_mb} MB RAM)."

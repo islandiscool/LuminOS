@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=all/all;
+Actions=copyToUsb
+X-KDE-Priority=TopLevel
+
+[Desktop Action copyToUsb]
+Name=Copy to my LuminOS USB
+Icon=drive-removable-media-usb
+Exec=luminos-copy-to-usb %F

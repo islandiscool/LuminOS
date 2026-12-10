@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# luminos-legal: show the LuminOS Terms of Use and Privacy Policy, with the section
+# for your region highlighted first.
+#   luminos-legal            show both (region section first)
+#   luminos-legal privacy    privacy policy only
+#   luminos-legal terms      terms of use only
+#   luminos-legal accept     record that the terms were accepted (used by onboarding)
+set -uo pipefail
+L=/usr/share/luminos/legal
+reg="$HOME/.config/luminos/region.conf"
+cc=US; [[ -f "$reg" ]] && cc=$(grep -oP '(?<=^country=).*' "$reg" 2>/dev/null || echo US)
+
+region_name() { case "$1" in
+  GB|IE|DE|FR|ES|IT|PT|NL|BE|SE|NO|DK|FI|PL|CZ|AT|CH|GR|RO|UA) echo "European Union / EEA and United Kingdom";;
+  US|CA) echo "California (CCPA/CPRA) and similar US state laws";;
+  *) echo "Everywhere else";; esac; }
+
+show() { # file, title
+  local f=$1 title=$2 rn; rn=$(region_name "$cc")
+  if command -v kdialog >/dev/null; then
+    { echo "# $title"; echo; echo "_Showing the section for: **$rn** first._"; echo;
+      awk -v r="$rn" 'BEGIN{p=0} /^### /{p=($0 ~ r)?1:0} p{print}' "$f";
+      echo; echo "---"; echo; cat "$f"; } > /tmp/.luminos-legal.$$
+    kdialog --title "$title" --textbox /tmp/.luminos-legal.$$ 760 620
+    rm -f /tmp/.luminos-legal.$$
+  else
+    ${PAGER:-less} "$f"
+  fi
+}
+
+case "${1:-all}" in
+  privacy) show "$L/privacy-policy.md" "LuminOS Privacy Policy";;
+  terms)   show "$L/terms-of-service.md" "LuminOS Terms of Use";;
+  accept)  mkdir -p "$HOME/.config/luminos"; date -u +%FT%TZ > "$HOME/.config/luminos/terms-accepted"; echo "Terms accepted.";;
+  all|*)   show "$L/terms-of-service.md" "LuminOS Terms of Use"; show "$L/privacy-policy.md" "LuminOS Privacy Policy";;
+esac

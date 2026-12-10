@@ -1,0 +1,47 @@
+# LuminOS GRUB theme
+desktop-image: "background.png"
+desktop-color: "#06070f"
+title-text: ""
+terminal-font: "Terminus Regular 18"
+terminal-box: "terminal_box_*.png"
+
++ boot_menu {
+    left = 32%
+    top = 46%
+    width = 36%
+    height = 42%
+    item_font = "DejaVu Sans Regular 18"
+    item_color = "#aeb4d8"
+    selected_item_color = "#ffffff"
+    item_height = 52
+    item_padding = 10
+    item_spacing = 10
+    icon_width = 0
+    icon_height = 0
+    selected_item_pixmap_style = "select_*.png"
+    scrollbar = true
+    scrollbar_width = 6
+    scrollbar_thumb = "scrollbar_*.png"
+}
+
++ label {
+    top = 90%
+    left = 0
+    width = 100%
+    align = "center"
+    color = "#6b7097"
+    font = "DejaVu Sans Regular 14"
+    text = "LuminOS  ·  use ↑ ↓ and Enter"
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 34%
+    top = 84%
+    width = 32%
+    height = 8
+    fg_color = "#5a4dff"
+    bg_color = "#1a1c2e"
+    border_color = "#2a2c44"
+    text = ""
+}

@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly LuminOS blocklist update
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=7d
+Persistent=true
+
+[Install]
+WantedBy=timers.target

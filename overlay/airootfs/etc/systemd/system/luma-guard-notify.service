@@ -1,0 +1,10 @@
+[Unit]
+Description=Luma Guard alerts
+After=clamav-clamonacc.service
+
+[Service]
+ExecStart=/usr/local/bin/luma-guard-notify
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

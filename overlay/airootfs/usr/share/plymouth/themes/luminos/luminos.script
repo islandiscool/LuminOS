@@ -1,0 +1,68 @@
+# LuminOS boot splash — logo held still, a 60-frame light orbit spinning around
+# it, a determinate progress line, and a password prompt for encrypted disks.
+
+Window.SetBackgroundTopColor(0.039, 0.039, 0.055);
+Window.SetBackgroundBottomColor(0.023, 0.023, 0.035);
+sw = Window.GetWidth(); sh = Window.GetHeight();
+cx = sw / 2; cy = sh / 2;
+
+# --- logo, centered ---
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(cx - logo.image.GetWidth()/2);
+logo.sprite.SetY(cy - logo.image.GetHeight()/2);
+logo.sprite.SetOpacity(1);
+
+# --- orbit spinner (60 frames) ---
+for (i = 0; i < 60; i++) {
+  if (i < 10) orbit[i].image = Image("orbit-0" + i + ".png");
+  else        orbit[i].image = Image("orbit-" + i + ".png");
+  orbit[i].sprite = Sprite();
+  orbit[i].sprite.SetX(cx - orbit[i].image.GetWidth()/2);
+  orbit[i].sprite.SetY(cy - orbit[i].image.GetHeight()/2);
+  orbit[i].sprite.SetOpacity(0);
+}
+frame = 0;
+fun refresh_cb() {
+  prev = Math.Int(frame) % 60;
+  frame = frame + 0.9;                 # spin speed
+  cur = Math.Int(frame) % 60;
+  orbit[prev].sprite.SetOpacity(0);
+  orbit[cur].sprite.SetOpacity(1);
+}
+Plymouth.SetRefreshFunction(refresh_cb);
+
+# --- determinate progress line ---
+bar_w = sw * 0.24; bar_h = 2;
+bar_x = cx - bar_w/2; bar_y = cy + 170;
+track = Image("entry.png").Scale(bar_w, bar_h);
+track.sprite = Sprite(track);
+track.sprite.SetX(bar_x); track.sprite.SetY(bar_y); track.sprite.SetOpacity(0.12);
+fill.sprite = Sprite();
+fun progress_cb(duration, pct) {
+  f = Image("logo.png").Scale(bar_w * pct, bar_h);
+  fill.sprite.SetImage(f);
+  fill.sprite.SetX(bar_x); fill.sprite.SetY(bar_y); fill.sprite.SetOpacity(0.85);
+}
+Plymouth.SetBootProgressFunction(progress_cb);
+
+# --- password prompt (LUKS) ---
+fun display_password_cb(prompt, bullets) {
+  entry.img = Image("entry.png");
+  entry.sprite = Sprite(entry.img);
+  entry.sprite.SetX(cx - entry.img.GetWidth()/2);
+  entry.sprite.SetY(cy + 210);
+  p = Image.Text(prompt, 0.95, 0.95, 0.98);
+  p.sprite = Sprite(p);
+  p.sprite.SetX(cx - p.GetWidth()/2); p.sprite.SetY(cy + 190);
+  for (i = 0; i < bullets; i++) {
+    b[i].img = Image("bullet.png");
+    b[i].sprite = Sprite(b[i].img);
+    b[i].sprite.SetX(cx - (bullets*14)/2 + i*14);
+    b[i].sprite.SetY(cy + 222);
+  }
+}
+Plymouth.SetDisplayPasswordFunction(display_password_cb);
+
+fun quit_cb() { logo.sprite.SetOpacity(1); }
+Plymouth.SetQuitFunction(quit_cb);

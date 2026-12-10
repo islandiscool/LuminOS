@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# lumin-yt — install/remove the Lumin YouTube userstyle.
+# Cosmetic personal stylesheet for youtube.com, applied in your own browser via
+# the Stylus/userContent engine. No ad-stripping of YouTube, no re-hosting,
+# no circumvention — just a nicer look on the real site.
+set -euo pipefail
+STYLE="/usr/share/luminos/yt/lumin-youtube.user.css"
+[[ -f "$STYLE" ]] || STYLE="$HOME/.local/share/luminos/yt/lumin-youtube.user.css"
+
+case "${1:-install}" in
+  install)
+    echo "Open this file in the Stylus extension (bundled) to apply it:"
+    echo "  $STYLE"
+    echo "Or: Stylus → Manage → Import → choose the file above."
+    xdg-open "file://$STYLE" 2>/dev/null || true;;
+  path) echo "$STYLE";;
+  show) cat "$STYLE";;
+  *) echo "usage: lumin-yt {install|path|show}";;
+esac

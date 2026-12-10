@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Lumix — the LuminOS assistant.
+#   lumix            open the Lumix board
+#   lumix net        Wi-Fi: strongest network + nearby channels (analyzer, not a jammer)
+#   lumix run "<cmd>"  run a system action Lumix suggested (asks via the agent)
+APP=/usr/share/luminos/lumix/index.html
+case "${1:-}" in
+  net)
+    command -v nmcli >/dev/null && nmcli -f SSID,SIGNAL,CHAN,SECURITY dev wifi list | head -20 || echo "NetworkManager not available"
+    exit 0 ;;
+  run)
+    shift; exec lumin "$@" ;;   # hand the action to the lumin agent (it confirms anything risky)
+esac
+# open as its own app window if a Chromium/QtWebEngine browser is present
+for b in brave chromium chromium-browser falkon qutebrowser; do
+  if command -v "$b" >/dev/null; then
+    case "$b" in
+      brave|chromium|chromium-browser) exec "$b" --app="file://$APP" ;;
+      falkon) exec falkon "file://$APP" ;;
+      qutebrowser) exec qutebrowser "file://$APP" ;;
+    esac
+  fi
+done
+xdg-open "file://$APP"

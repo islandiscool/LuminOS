@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Lumin Command: control LuminOS in plain English, with an AI that runs entirely on your computer.
+
+  lumin "make it nighttime, close distracting apps, turn on do not disturb and play my music"
+  lumin --yes "set volume to 30%"        (skip the confirmation)
+  lumin --list                           (show everything Lumin can do)
+
+A local model (Ollama) turns your words into a plan made only of the safe actions listed below.
+Lumin shows you the plan before running it. Without Ollama it falls back to simple keyword matching.
+"""
+import json, os, re, shlex, subprocess, sys, urllib.request
+
+MODEL = os.environ.get("LUMIN_MODEL", "llama3.2:3b")
+OLLAMA = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
+DISTRACTING = ["discord", "steam", "telegram-desktop", "slack", "signal-desktop", "spotify"]
+
+
+def sh(cmd):
+    subprocess.run(cmd, shell=isinstance(cmd, str), check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def kwin_reconfigure():
+    sh("qdbus6 org.kde.KWin /KWin reconfigure")
+
+
+def dnd(on):
+    """Do Not Disturb: a small background helper holds a notification inhibition while it runs."""
+    pidfile = f"/run/user/{os.getuid()}/lumin-dnd.pid"
+    if on:
+        if os.path.exists(pidfile):
+            return
+        code = ("import dbus,signal;b=dbus.SessionBus();n=b.get_object('org.freedesktop.Notifications','/org/freedesktop/Notifications');"
+                "c=n.Inhibit('lumin','Focus by Lumin Command',{},dbus_interface='org.freedesktop.Notifications');signal.pause()")
+        p = subprocess.Popen([sys.executable, "-c", code], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        open(pidfile, "w").write(str(p.pid))
+    elif os.path.exists(pidfile):
+        try:
+            os.kill(int(open(pidfile).read()), 15)
+        except (ProcessLookupError, ValueError):
+            pass
+        os.remove(pidfile)
+
+
+ACTIONS = {
+    "dark_mode":      ("Switch to dark mode", lambda a: sh("plasma-apply-colorscheme LuminOSDark")),
+    "light_mode":     ("Switch to light mode", lambda a: sh("plasma-apply-colorscheme LuminOSLight")),
+    "night_light":    ("Night light {on}", lambda a: (sh(f"kwriteconfig6 --file kwinrc --group NightColor --key Active {str(a.get('on', True)).lower()}"), kwin_reconfigure())),
+    "do_not_disturb": ("Do Not Disturb {on}", lambda a: dnd(a.get("on", True))),
+    "volume":         ("Set volume to {percent}%", lambda a: sh(f"wpctl set-volume @DEFAULT_AUDIO_SINK@ {int(a.get('percent', 50))}%")),
+    "mute":           ("Mute {on}", lambda a: sh(f"wpctl set-mute @DEFAULT_AUDIO_SINK@ {1 if a.get('on', True) else 0}")),
+    "brightness":     ("Set brightness to {percent}%", lambda a: sh(f"brightnessctl set {int(a.get('percent', 50))}%")),
+    "close_apps":     ("Close apps: {apps}", lambda a: [sh(["pkill", "-f", x]) for x in (a.get("apps") or DISTRACTING) if re.fullmatch(r"[\w.\-]+", x)]),
+    "open_app":       ("Open {app}", lambda a: sh(["gtk-launch", a["app"]]) if re.fullmatch(r"[\w.\-]+", a.get("app", "")) else None),
+    "media":          ("Media: {command}", lambda a: sh(["playerctl", a.get("command", "play")]) if a.get("command") in ("play", "pause", "next", "previous", "play-pause") else None),
+    "open_url":       ("Open {url}", lambda a: sh(["xdg-open", a["url"]]) if str(a.get("url", "")).startswith(("https://", "http://")) else None),
+    "wallpaper":      ("Set wallpaper to {link}", lambda a: sh(["luminos-wallpaper", a.get("link", "--reset")])),
+    "wifi":           ("Wi-Fi {on}", lambda a: sh(f"nmcli radio wifi {'on' if a.get('on', True) else 'off'}")),
+    "bluetooth":      ("Bluetooth {on}", lambda a: sh(f"bluetoothctl power {'on' if a.get('on', True) else 'off'}")),
+    "screenshot":     ("Take a screenshot", lambda a: sh("spectacle -b -n")),
+    "lock":           ("Lock the screen", lambda a: sh("loginctl lock-session")),
+    "update_blocklist": ("Update the ad and malware blocklist", lambda a: sh("pkexec luminos-blocklist-update")),
+}
+
+SYSTEM = (
+    "You turn a LuminOS user's request into a JSON plan. Reply with JSON only, shaped like "
+    '{"steps":[{"action":"<name>","args":{...}}],"say":"<one short friendly sentence>"}. '
+    "Use only these actions and args: "
+    + "; ".join(f"{k}{'(' + ','.join(re.findall(r'{(\\w+)}', v[0])) + ')' if '{' in v[0] else ''}" for k, v in ACTIONS.items())
+    + ". 'on' is true/false, 'percent' is 0-100, 'apps' is a list of process names, 'command' is play|pause|next|previous. "
+    "'Nighttime' or 'evening' means dark_mode + night_light on. 'Focus' means do_not_disturb on and close_apps. "
+    "If nothing fits, return no steps and explain in 'say'."
+)
+
+
+def plan_with_ai(text):
+    body = json.dumps({"model": MODEL, "stream": False, "format": "json",
+                       "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": text}]}).encode()
+    req = urllib.request.Request(OLLAMA + "/api/chat", body, {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.loads(json.loads(r.read())["message"]["content"])
+
+
+def plan_with_keywords(text):
+    t, steps = text.lower(), []
+    add = lambda a, **k: steps.append({"action": a, "args": k})
+    if re.search(r"night|evening|dark", t): add("dark_mode"); add("night_light", on=True)
+    if re.search(r"\b(light mode|morning|daytime)\b", t): add("light_mode"); add("night_light", on=False)
+    if re.search(r"do not disturb|dnd|focus|quiet", t): add("do_not_disturb", on=True)
+    if re.search(r"distract|focus", t): add("close_apps", apps=DISTRACTING)
+    m = re.search(r"volume (?:to )?(\d+)", t)
+    if m: add("volume", percent=int(m.group(1)))
+    m = re.search(r"brightness (?:to )?(\d+)", t)
+    if m: add("brightness", percent=int(m.group(1)))
+    if re.search(r"\b(play|music|playlist)\b", t): add("media", command="play")
+    if re.search(r"\bpause\b", t): add("media", command="pause")
+    if "screenshot" in t: add("screenshot")
+    if re.search(r"\block\b", t): add("lock")
+    return {"steps": steps, "say": "Here's what I understood (offline keyword mode)."}
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] in ("-h", "--help"):
+        print(__doc__); return
+    if args[0] == "--list":
+        for k, v in ACTIONS.items(): print(f"  {k:18} {v[0]}")
+        return
+    yes = "--yes" in args
+    text = " ".join(a for a in args if a != "--yes")
+    try:
+        plan = plan_with_ai(text)
+    except Exception:
+        plan = plan_with_keywords(text)
+    steps = [s for s in plan.get("steps", []) if s.get("action") in ACTIONS]
+    print("✦ " + plan.get("say", "Here's the plan."))
+    if not steps:
+        print("  Nothing I can do for that yet. Try: lumin --list"); return
+    for s in steps:
+        a = s.get("args") or {}
+        shown = {k: ("on" if v is True else "off" if v is False else ", ".join(map(str, v)) if isinstance(v, list) else v) for k, v in a.items()}
+        print("  • " + ACTIONS[s["action"]][0].format_map({"on": "on", "percent": "?", "apps": ", ".join(DISTRACTING), "app": "", "command": "", "url": "", "link": "", **shown}))
+    if not yes and sys.stdin.isatty() and input("Run this? [Y/n] ").strip().lower() not in ("", "y", "yes"):
+        print("Cancelled."); return
+    for s in steps:
+        try:
+            ACTIONS[s["action"]][1](s.get("args") or {})
+        except Exception as e:
+            print(f"  ! {s['action']} failed: {e}")
+    print("Done.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Adaptive brightness
+Exec=/usr/local/bin/lumin-autobright
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

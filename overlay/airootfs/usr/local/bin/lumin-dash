@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# lumin-dash — open the Lumin browser dashboard (new-tab / start page)
+set -euo pipefail
+PAGE="/usr/share/luminos/dash/index.html"
+[[ -f "$PAGE" ]] || PAGE="$HOME/.local/share/luminos/dash/index.html"
+case "${1:-open}" in
+  open) xdg-open "file://$PAGE" 2>/dev/null || echo "open $PAGE in your browser";;
+  path) echo "$PAGE";;
+  set-home) echo "Set your browser's home/new-tab page to: file://$PAGE";;
+  *) echo "usage: lumin-dash {open|path|set-home}";;
+esac

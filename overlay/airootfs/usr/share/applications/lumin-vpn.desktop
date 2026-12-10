@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Lumin VPN
+Comment=Connect through another country
+Icon=network-vpn
+Exec=lumin-vpn
+Categories=System;Network;

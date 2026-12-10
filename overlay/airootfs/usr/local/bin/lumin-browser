@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Lumin Browser launcher. Needs gtk4 + webkit2gtk-6.0 + python-gobject (shipped).
+exec python3 /usr/lib/luminos/browser/lumin_browser.py "$@"

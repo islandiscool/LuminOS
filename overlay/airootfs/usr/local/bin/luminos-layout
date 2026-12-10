@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# luminos-layout: switch the whole desktop layout in one command (like Zorin Appearance, free).
+#   luminos-layout mac       top menu bar + floating dock (LuminOS default)
+#   luminos-layout windows   bottom taskbar + start menu, window buttons on the right
+#   luminos-layout gnome     slim top bar + activities overview, no dock
+#   luminos-layout tiling    keyboard-driven tiling windows (Meta+T to edit tiles)
+#   luminos-layout lite      turn off blur and animations for old or slow PCs   (luminos-layout full to undo)
+set -euo pipefail
+js() { qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1" >/dev/null; }
+clear='for (const p of panels()) p.remove();'
+buttons() { kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft "$1"; kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight "$2"; }
+case "${1:-}" in
+  mac)
+    js "$clear"
+    js "$(cat /usr/share/plasma/look-and-feel/org.luminos.desktop/contents/layouts/org.kde.plasma.desktop-layout.js | sed '/^\/\/ ---- Wallpaper/,/^}/d')"
+    buttons XIA "" ;;
+  windows)
+    js "$clear var p=new Panel; p.location='bottom'; p.height=Math.round(gridUnit*2.6); p.floating=false;
+        var m=p.addWidget('org.kde.plasma.kickoff'); m.currentConfigGroup=['General']; m.writeConfig('icon','/usr/share/pixmaps/luminos-logo.svg');
+        p.addWidget('org.kde.plasma.icontasks'); p.addWidget('org.kde.plasma.marginsseparator');
+        p.addWidget('org.kde.plasma.systemtray'); p.addWidget('org.kde.plasma.digitalclock'); p.addWidget('org.kde.plasma.showdesktop');"
+    buttons "" IAX ;;
+  gnome)
+    js "$clear var p=new Panel; p.location='top'; p.height=Math.round(gridUnit*1.6);
+        p.addWidget('org.kde.plasma.kickerdash'); p.addWidget('org.kde.plasma.panelspacer'); p.addWidget('org.kde.plasma.digitalclock');
+        p.addWidget('org.kde.plasma.panelspacer'); p.addWidget('org.kde.plasma.systemtray');"
+    kwriteconfig6 --file kwinrc --group ElectricBorders --key TopLeft Overview
+    buttons "" IAX ;;
+  tiling)
+    kwriteconfig6 --file kwinrc --group Tiling --key padding 8
+    kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Edit Tiles" "Meta+T,Meta+T,Toggle Tiles Editor"
+    echo "Tiling on: drag a window with Shift to snap it into a tile, Meta+T edits the tile layout." ;;
+  lite)
+    for e in blur contrast magiclamp overview wobblywindows kwin4_effect_shapecorners; do kwriteconfig6 --file kwinrc --group Plugins --key "${e}Enabled" false; done
+    kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 0
+    echo "Lite mode on: no blur, no animations. Run 'luminos-layout full' to bring them back." ;;
+  full)
+    for e in blur contrast magiclamp overview kwin4_effect_shapecorners; do kwriteconfig6 --file kwinrc --group Plugins --key "${e}Enabled" true; done
+    kwriteconfig6 --file kdeglobals --group KDE --key AnimationDurationFactor 0.85 ;;
+  *) sed -n '2,8p' "$0"; exit 0 ;;
+esac
+qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+echo "Layout: $1"

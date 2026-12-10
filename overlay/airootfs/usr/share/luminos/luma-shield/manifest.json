@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Luma Shield",
+  "version": "1.0.0",
+  "description": "A green, yellow or red safety score for every site, from live phishing and malware lists plus local checks. Nothing about your browsing leaves your computer.",
+  "icons": { "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "Luma Shield", "default_icon": { "32": "icons/32.png" } },
+  "background": { "service_worker": "bg.js", "scripts": ["bg.js"] },
+  "permissions": ["tabs", "storage", "alarms"],
+  "host_permissions": ["https://openphish.com/*", "https://urlhaus.abuse.ch/*"],
+  "browser_specific_settings": { "gecko": { "id": "luma-shield@luminos.local", "strict_min_version": "121.0" } }
+}

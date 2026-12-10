@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Terms & Privacy
+Comment=LuminOS Terms of Use and Privacy Policy
+Icon=document-properties
+Exec=luminos-legal
+Categories=System;

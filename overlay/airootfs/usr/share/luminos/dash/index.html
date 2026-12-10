@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumin</title>
+<style>
+/* LuminOS design system — purple & white, professional.
+   Purple is an accent used with intent (active state, focus, the mark), never a
+   glow wash. White surfaces, hairline separators, tabular data, generous air. */
+:root{
+  --bg:#ffffff; --panel:#ffffff; --raise:#faf9ff; --line:#eceaf4; --line2:#e2dff0;
+  --ink:#1b1630; --dim:#6b6680; --faint:#9c97ad;
+  --violet:#6d4aff; --violet-ink:#5a38e8; --violet-soft:#f1edff; --violet-line:#ded5ff;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace; --sans:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;
+  --shadow:0 1px 2px rgba(27,22,48,.04),0 8px 24px rgba(27,22,48,.05);
+}
+.dark{--bg:#100d1a;--panel:#171327;--raise:#1d1831;--line:#272036;--line2:#2f2742;
+  --ink:#f2f0f8;--dim:#a39dba;--faint:#6f6885;--violet:#8f74ff;--violet-soft:#211a3a;--violet-line:#352a56;--shadow:none}
+*{margin:0;box-sizing:border-box}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;padding:13vh 24px 40px}
+.time{font:600 70px/1 var(--sans);letter-spacing:-2.5px;font-variant-numeric:tabular-nums}
+.date{color:var(--dim);margin-top:10px;font-size:14px}
+form.q{width:min(600px,92vw);margin:32px 0 6px;position:relative}
+form.q input{width:100%;background:var(--panel);border:1px solid var(--line2);border-radius:13px;
+  padding:14px 16px 14px 44px;color:var(--ink);font-size:15px;outline:none;box-shadow:var(--shadow);transition:border-color .15s}
+form.q input:focus{border-color:var(--violet);box-shadow:0 0 0 3px var(--violet-soft)}
+form.q svg{position:absolute;left:16px;top:15px;width:16px;height:16px;stroke:var(--faint)}
+.modes{display:flex;gap:2px;background:var(--raise);border:1px solid var(--line);border-radius:11px;padding:3px;margin-top:16px}
+.modes button{background:none;border:0;color:var(--dim);font:500 13px var(--sans);padding:7px 17px;border-radius:8px;cursor:pointer;transition:.12s}
+.modes button[aria-pressed=true]{background:var(--violet);color:#fff}
+.grid{width:min(600px,92vw);display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:22px}
+.tile{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--line);
+  border-radius:14px;padding:15px;color:var(--ink);text-decoration:none;box-shadow:var(--shadow);transition:.15s}
+.tile:hover{border-color:var(--violet-line);transform:translateY(-2px)}
+.tile .ib{width:34px;height:34px;border-radius:9px;background:var(--violet-soft);display:flex;align-items:center;justify-content:center}
+.tile svg{width:18px;height:18px;stroke:var(--violet);fill:none;stroke-width:1.7}
+.tile span{font-size:12.5px;color:var(--dim)}
+.stats{width:min(600px,92vw);margin-top:9px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;box-shadow:var(--shadow)}
+.stat{display:flex;align-items:baseline;justify-content:space-between;padding:13px 17px;border-top:1px solid var(--line)}
+.stat:first-child{border-top:0}.stat .k{font-size:13px;color:var(--dim)}
+.stat .v{font:600 15px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.stat .v.on{color:var(--violet-ink)}.stat .s{font-size:11px;color:var(--faint);margin-left:9px}
+.foot{margin-top:26px;color:var(--faint);font-size:11.5px}
+.theme{position:fixed;top:18px;right:18px;background:var(--panel);border:1px solid var(--line2);color:var(--dim);
+  border-radius:10px;width:34px;height:34px;cursor:pointer;font-size:14px;box-shadow:var(--shadow)}
+</style></head>
+<body>
+<button class="theme" id="theme" title="Light / dark" aria-label="Toggle theme">◐</button>
+<div class="time" id="time">--:--</div>
+<div class="date" id="date"></div>
+<form class="q" id="qf">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+  <input id="q" placeholder="Search privately, or type an address" autocomplete="off" autofocus>
+</form>
+<div class="modes" id="modes" role="tablist"></div>
+<div class="grid" id="grid"></div>
+<div class="stats" id="stats"></div>
+<div class="foot">Private by default. Nothing on this page leaves your machine.</div>
+<script>
+const ICON={
+ calendar:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+ notes:'<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+ tasks:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+ vpn:'<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/>',
+ shield:'<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>',
+ lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18"/>',
+ term:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',
+ store:'<path d="M4 7h16l-1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+ files:'<path d="M4 6h5l2 2h9v11H4z"/>',
+ play:'<circle cx="12" cy="12" r="9"/><path d="M10 9l5 3-5 3z"/>'};
+const MODES={
+ Focus:[['calendar','Calendar','lumin://calendar'],['notes','Notes','lumin://notes'],['mail','Mail','lumin://mail'],['tasks','Tasks','lumin://tasks']],
+ Private:[['vpn','VPN','lumin://vpn'],['shield','Trust','lumin://trust'],['lock','Vault','lumin://vault'],['globe','Tor','lumin://tor']],
+ Work:[['files','Files','lumin://files'],['term','Terminal','lumin://term'],['store','Store','lumin://store'],['mail','Mail','lumin://mail']],
+ Play:[['play','Media','lumin://media'],['globe','Browse','lumin://web'],['store','Games','lumin://games'],['notes','Read','lumin://read']]};
+let mode='Focus';const $=s=>document.querySelector(s);
+function clock(){const d=new Date();$('#time').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ $('#date').textContent=d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});}
+setInterval(clock,1000);clock();
+function modes(){$('#modes').innerHTML='';for(const m in MODES){const b=document.createElement('button');
+ b.textContent=m;b.setAttribute('role','tab');b.setAttribute('aria-pressed',m===mode);
+ b.onclick=()=>{mode=m;modes();grid();};$('#modes').appendChild(b);}}
+function grid(){$('#grid').innerHTML='';MODES[mode].forEach(([ic,nm,href])=>{const a=document.createElement('a');
+ a.className='tile';a.href=href;a.innerHTML=`<div class="ib"><svg viewBox="0 0 24 24">${ICON[ic]}</svg></div><span>${nm}</span>`;$('#grid').appendChild(a);});}
+function stats(){const S=[['Trackers blocked','0','session',0],['Ads filtered','0','session',0],['VPN','off','per-app ready',0],['Fingerprint','randomized','session',1]];
+ $('#stats').innerHTML=S.map(([k,v,s,on])=>`<div class="stat"><span class="k">${k}</span><span><span class="v${on?' on':''}">${v}</span><span class="s">${s}</span></span></div>`).join('');
+ try{const d=JSON.parse(localStorage.getItem('lumin_sec')||'{}');if(d.trk!=null)$('#stats').children[0].querySelector('.v').textContent=d.trk;if(d.ads!=null)$('#stats').children[1].querySelector('.v').textContent=d.ads;}catch(e){}}
+$('#qf').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;
+ location.href=/^([a-z]+:\/\/|[^\s]+\.[a-z]{2,})/i.test(q)?(q.includes('://')?q:'https://'+q):'https://duckduckgo.com/?q='+encodeURIComponent(q);};
+let dark=matchMedia('(prefers-color-scheme:dark)').matches;const apply=()=>document.body.classList.toggle('dark',dark);
+$('#theme').onclick=()=>{dark=!dark;apply();};apply();
+modes();grid();stats();
+</script></body></html>

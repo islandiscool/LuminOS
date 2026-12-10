@@ -1,0 +1,7 @@
+[Unit]
+Description=Daily LuminOS feature-parity check
+[Timer]
+OnCalendar=daily
+Persistent=true
+[Install]
+WantedBy=timers.target

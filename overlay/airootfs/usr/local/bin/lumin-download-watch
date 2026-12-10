@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Watches ~/Downloads and scans every finished download with lumin-scan, then shows the risk score.
+dir=$(xdg-user-dir DOWNLOAD 2>/dev/null || echo "$HOME/Downloads"); mkdir -p "$dir"
+inotifywait -m -q -e close_write -e moved_to --format '%w%f' "$dir" | while read -r f; do
+  [[ $f =~ \.(part|crdownload|tmp)$ ]] && continue; [[ -f $f ]] || continue
+  r=$(lumin-scan --json "$f" 2>/dev/null) || true
+  risk=$(python3 -c 'import sys,json;d=json.loads(sys.argv[1]);print(d["risk"],d["level"])' "$r" 2>/dev/null) || continue
+  set -- $risk
+  case $2 in
+    safe) notify-send -a "Luma Guard" -i security-high "$(basename "$f") looks safe" "Risk $1/100 · scanned before opening" ;;
+    medium) notify-send -u normal -a "Luma Guard" -i security-medium "Check $(basename "$f") before opening" "Risk $1/100 — open Luma Guard to see why" ;;
+    high) notify-send -u critical -a "Luma Guard" -i security-low "Dangerous download blocked" "$(basename "$f") · risk $1/100 · quarantined" ;;
+  esac
+done

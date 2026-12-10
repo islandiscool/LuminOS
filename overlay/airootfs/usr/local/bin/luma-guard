@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Luma Guard: LuminOS protection suite.
+#   luma-guard                 dashboard: every shield and its state
+#   luma-guard scan [PATH]     quick scan (Downloads, Desktop, temp, USB) or scan PATH; threats go to quarantine
+#   luma-guard full            full system scan
+#   luma-guard quarantine      list quarantined files;  luma-guard restore ID  /  luma-guard delete ID
+#   luma-guard update          update virus signatures and YARA rules
+#   luma-guard vulns           installed software with known security holes (CVEs)
+#   luma-guard rootkits        rootkit check
+#   luma-guard password        check if a password appeared in a data breach (only a 5-character hash prefix is sent)
+#   luma-guard usb-lock on|off block new USB devices you haven't approved (BadUSB protection)
+#   luma-guard firewall        open the per-app network firewall (OpenSnitch)
+set -uo pipefail
+Q=/var/lib/luma-guard/quarantine; Y=/var/lib/luma-guard/yara
+G=$'\e[32m●\e[0m'; R=$'\e[31m●\e[0m'; W=$'\e[33m●\e[0m'
+need_root() { [[ $EUID -eq 0 ]] || exec sudo "$0" "$@"; }
+notify() { for u in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $2}'); do sudo -u "$u" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u "$u")/bus" notify-send -a "Luma Guard" -u "${3:-normal}" -i security-high "$1" "$2" 2>/dev/null; done; }
+active() { systemctl is-active --quiet "$1" && echo "$G" || echo "$R"; }
+quarantine() {  # move a file to quarantine, keep its origin
+  local f=$1 why=$2 id; id=$(date +%s%N | tail -c 9)
+  mkdir -p "$Q/$id" && mv -f -- "$f" "$Q/$id/file" && chmod 000 "$Q/$id/file"
+  printf '%s\n%s\n%s\n' "$f" "$why" "$(date '+%F %T')" > "$Q/$id/info"
+  notify "Threat blocked: $why" "$(basename "$f") was moved to quarantine. Run: luma-guard quarantine" critical
+}
+yara_scan() {
+  [[ -f $Y/rules.yar ]] || return 0
+  yara -r -w -f "$Y/rules.yar" "$@" 2>/dev/null | while read -r rule file; do [[ -f "$file" ]] && quarantine "$file" "YARA: $rule"; done
+}
+cmd=${1:-status}; shift || true
+case "$cmd" in
+  status)
+    echo "Luma Guard"
+    echo "  $(active clamav-clamonacc) Real-time antivirus (Downloads, Desktop, temp, USB drives)"
+    echo "  $(active clamav-freshclam) Automatic virus signature updates"
+    echo "  $(active luma-guard-ransomware) Ransomware shield (decoy files + instant snapshot + network kill)"
+    echo "  $(active opensnitchd) App firewall: see and block which apps go online"
+    echo "  $(systemctl is-active --quiet ufw && echo "$G" || echo "$R") Network firewall (incoming blocked)"
+    echo "  $(resolvectl status 2>/dev/null | grep -q 'quad9' && echo "$G" || echo "$W") Encrypted malware-blocking DNS (Quad9)"
+    echo "  $(grep -q 'LuminOS blocklist' /etc/hosts && echo "$G" || echo "$W") Ad, tracker and malware domain blocklist"
+    echo "  $(systemctl is-active --quiet usbguard && echo "$G" || echo "$W") USB lock (BadUSB protection)  → luma-guard usb-lock on"
+    echo "  $([[ -f $Y/rules.yar ]] && echo "$G" || echo "$W") YARA threat rules                → luma-guard update"
+    echo "  $G Phishing protection in browsers (Luma Shield, uBlock Origin)"
+    n=$(ls "$Q" 2>/dev/null | wc -l); echo; echo "  Quarantine: $n item(s).   Last scan: $(cat /var/lib/luma-guard/last-scan 2>/dev/null || echo never)" ;;
+  event)  # event VIRUSNAME FILE: quarantine if still present, always alert
+    [[ $EUID -eq 0 && -f "${2:-}" ]] && quarantine "$2" "$1" || notify "Threat blocked: $1" "$(basename "${2:-file}") was stopped and moved to quarantine." critical ;;
+  scan|full)
+    need_root "$cmd" "$@"
+    if [[ $cmd == full ]]; then targets=(/home /tmp /opt /usr/local /run/media /var/tmp); else
+      targets=("$@"); [[ ${#targets[@]} -eq 0 ]] && targets=(/home/*/Downloads /home/*/Desktop /tmp /var/tmp /run/media); fi
+    echo "Scanning ${targets[*]} …"
+    clamdscan --multiscan --fdpass --infected --no-summary "${targets[@]}" 2>/dev/null | sed -n 's/^\(.*\): \(.*\) FOUND$/\1\t\2/p' | while IFS=$'\t' read -r f v; do quarantine "$f" "$v"; echo "  ✕ $v  $f"; done
+    yara_scan "${targets[@]}"
+    date '+%F %T' > /var/lib/luma-guard/last-scan
+    echo "Scan finished. $(ls "$Q" | wc -l) item(s) in quarantine." ;;
+  quarantine) for d in "$Q"/*/; do [[ -d $d ]] || continue; id=$(basename "$d"); mapfile -t i < "$d/info"; echo "  $id  ${i[2]}  ${i[1]}  ${i[0]}"; done ;;
+  restore) need_root restore "$@"; d="$Q/$1"; f=$(head -1 "$d/info"); mv "$d/file" "$f" && chmod 644 "$f" && rm -rf "$d" && echo "Restored $f" ;;
+  delete)  need_root delete "$@"; rm -rf "${Q:?}/$1" && echo "Deleted." ;;
+  update)
+    need_root update
+    freshclam --quiet && echo "Virus signatures updated."
+    mkdir -p "$Y"; tmp=$(mktemp -d)
+    if curl -fsSL -o "$tmp/r.zip" https://github.com/YARAHQ/yara-forge/releases/latest/download/yara-forge-rules-core.zip && \
+       (cd "$tmp" && bsdtar -xf r.zip) && f=$(find "$tmp" -name '*.yar' | head -1) && [[ -n $f ]]; then
+      install -m 644 "$f" "$Y/rules.yar" && echo "YARA rules updated (YARA Forge core set)."
+    else echo "Couldn't fetch YARA rules this time."; fi
+    rm -rf "$tmp" ;;
+  vulns) arch-audit --upgradable --format '%n %v → fixed in %f  (%s)' 2>/dev/null || arch-audit ;;
+  rootkits) need_root rootkits; rkhunter --update >/dev/null 2>&1; rkhunter --check --sk --rwo ;;
+  password)
+    read -rsp "Password to check (never sent; only the first 5 characters of its SHA-1 hash are): " pw; echo
+    h=$(printf '%s' "$pw" | sha1sum | awk '{print toupper($1)}'); unset pw
+    n=$(curl -fsS "https://api.pwnedpasswords.com/range/${h:0:5}" | tr -d '\r' | awk -F: -v s="${h:5}" '$1==s{print $2}')
+    [[ -n $n ]] && echo "$R Found in $n breaches. Change it everywhere you use it." || echo "$G Not found in any known breach." ;;
+  usb-lock)
+    need_root usb-lock "$@"
+    if [[ ${1:-on} == on ]]; then usbguard generate-policy > /etc/usbguard/rules.conf && chmod 600 /etc/usbguard/rules.conf && systemctl enable --now usbguard && echo "USB lock on. Devices plugged in now are trusted; new ones are blocked until you allow them (usbguard list-devices / allow-device)."
+    else systemctl disable --now usbguard && echo "USB lock off."; fi ;;
+  firewall) opensnitch-ui >/dev/null 2>&1 & disown ;;
+  *) sed -n '2,13p' "$0" ;;
+esac

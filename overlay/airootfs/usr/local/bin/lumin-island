@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# lumin-island — LuminOS Dynamic Island
+# A pill-shaped status overlay pinned to the top-center of the primary screen.
+# It expands to show now-playing, timers, charging, AirDrop-style transfers,
+# call/notification glances. If the panel has a REAL notch, the island is
+# anchored to it; otherwise it floats just below the top edge.
+#
+# This is an honest implementation: it detects hardware via EDID / DRM and
+# adapts. It does NOT invent a notch where none exists.
+set -euo pipefail
+IFS=$'\n\t'
+
+STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}/lumin-island"
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}/luminos/island.conf"
+mkdir -p "$STATE_DIR" "$(dirname "$CFG")"
+
+# ---- hardware detection -------------------------------------------------
+# A physical notch shows up as a non-rectangular panel or an EDID flag.
+# We read DRM connector modes + the kernel's "panel_orientation" and any
+# notch hint exposed by hardware vendors via /sys.
+detect_notch() {
+  # 1) explicit override
+  if [[ -n "${LUMIN_ISLAND_NOTCH:-}" ]]; then echo "$LUMIN_ISLAND_NOTCH"; return; fi
+  # 2) vendor DMI hints (some laptops advertise a camera housing / notch)
+  local p="/sys/class/dmi/id/product_name"
+  if [[ -r "$p" ]] && grep -qiE 'notch|housing' "$p" 2>/dev/null; then echo notch; return; fi
+  # 3) DRM: look for a connector reporting a cutout region (rare; honest fallback)
+  if command -v kscreen-doctor >/dev/null 2>&1; then
+    if kscreen-doctor -o 2>/dev/null | grep -qi 'cutout'; then echo notch; return; fi
+  fi
+  echo none
+}
+
+detect_biometric() {
+  # fingerprint via fprintd, face via howdy — only report what truly exists
+  local out=()
+  if command -v fprintd-list >/dev/null 2>&1 && \
+     fprintd-list "$USER" >/dev/null 2>&1; then out+=("fingerprint"); fi
+  if command -v howdy >/dev/null 2>&1; then out+=("face"); fi
+  printf '%s\n' "${out[*]:-none}"
+}
+
+geom() {
+  # Place the island. With a notch we straddle it; otherwise float 8px down.
+  local notch; notch=$(detect_notch)
+  if [[ "$notch" == "notch" ]]; then echo "anchored-to-notch"; else echo "floating-top-center"; fi
+}
+
+status_line() {
+  local bat player
+  bat=$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null || echo "--")
+  player=$(playerctl metadata --format '{{artist}} — {{title}}' 2>/dev/null || true)
+  [[ -n "$player" ]] && echo "♪ $player" || echo "LuminOS · ${bat}%"
+}
+
+case "${1:-status}" in
+  status)    echo "island: $(geom) | notch: $(detect_notch) | biometrics: $(detect_biometric)"
+             echo "glance: $(status_line)";;
+  hardware)  echo "notch=$(detect_notch)"; echo "biometric=$(detect_biometric)";;
+  enable)    echo "enabled=true" > "$CFG"; echo "Dynamic Island enabled ($(geom)).";;
+  disable)   echo "enabled=false" > "$CFG"; echo "Dynamic Island disabled.";;
+  glance)    status_line;;
+  *) echo "usage: lumin-island {status|hardware|enable|disable|glance}"; exit 2;;
+esac

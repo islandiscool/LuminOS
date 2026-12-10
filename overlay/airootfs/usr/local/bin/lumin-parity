@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# lumin-parity — Feature Parity & Restore
+# Other distros quietly drop features users liked. LuminOS keeps them and can
+# restore any that go missing on THIS machine. A monitor timer checks the
+# catalog and re-applies anything that regressed after an update.
+#
+# Scope note: this only ever changes the local system. It cannot and will not
+# reach out to other people's computers or "other operating systems."
+# The optional "quip" is a local, off-by-default bit of fun — never targeted,
+# never sent anywhere.
+set -euo pipefail
+
+CATALOG="${LUMIN_PARITY_CATALOG:-/usr/share/luminos/parity/catalog.tsv}"
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}/luminos/parity.conf"
+mkdir -p "$(dirname "$CFG")"
+quip_on() { [[ -f "$CFG" ]] && grep -q 'quip=on' "$CFG"; }
+
+# Each row: id <tab> description <tab> check-cmd <tab> restore-hint <tab> dropped-by
+check_one() {
+  local id="$1" desc chk; desc=$(awk -F'\t' -v i="$id" '$1==i{print $2}' "$CATALOG")
+  chk=$(awk -F'\t' -v i="$id" '$1==i{print $3}' "$CATALOG")
+  if bash -c "$chk" >/dev/null 2>&1; then echo "  ✓ $id — $desc"; else echo "  ✗ $id — $desc (restorable)"; fi
+}
+
+audit() {
+  echo "LuminOS feature-parity audit:"
+  awk -F'\t' 'NR>1{print $1}' "$CATALOG" | while read -r id; do check_one "$id"; done
+}
+
+restore() {
+  local id="$1" hint drop; hint=$(awk -F'\t' -v i="$id" '$1==i{print $4}' "$CATALOG")
+  drop=$(awk -F'\t' -v i="$id" '$1==i{print $5}' "$CATALOG")
+  [[ -n "$hint" ]] || { echo "unknown feature: $id"; exit 1; }
+  echo "Restoring '$id' …"; eval "$hint" || echo "(hint shown; run as needed)"
+  quip_on && [[ -n "$drop" ]] && echo "  (kept while $drop dropped it. you're welcome.)"
+}
+
+restore_all() { awk -F'\t' 'NR>1{print $1}' "$CATALOG" | while read -r id; do
+  chk=$(awk -F'\t' -v i="$id" '$1==i{print $3}' "$CATALOG")
+  bash -c "$chk" >/dev/null 2>&1 || restore "$id"; done; }
+
+case "${1:-audit}" in
+  audit)       audit;;
+  restore)     restore "${2:?feature id}";;
+  restore-all) restore_all;;
+  quip)        echo "quip=${2:-off}" > "$CFG"; echo "comparison quips: ${2:-off}";;
+  monitor)     echo "Run via systemd timer luminos-parity.timer (daily). Re-applies regressed features.";;
+  *) echo "usage: lumin-parity {audit|restore <id>|restore-all|quip on|off|monitor}";;
+esac

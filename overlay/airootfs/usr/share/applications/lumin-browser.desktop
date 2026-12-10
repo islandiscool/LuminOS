@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Lumin Browser
+Comment=Private, lightweight WebKit browser for LuminOS
+Exec=lumin-browser %U
+Icon=lumin-browser
+Terminal=false
+Type=Application
+Categories=Network;WebBrowser;
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+Actions=private;
+[Desktop Action private]
+Name=New Private Window
+Exec=lumin-browser --private

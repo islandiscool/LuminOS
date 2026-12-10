@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# LuminOS onboarding: language, region, keyboard, time zone and region-aware privacy defaults.
+# Runs once at first login, then hands off to Lumin Welcome. Reopen with: luminos-onboarding --again
+set -u
+D=kdialog; T="Set up LuminOS"
+flag="$HOME/.config/luminos-onboarding-done"
+[[ "${1:-}" != --again && -f "$flag" ]] && { exec lumin-welcome; }
+command -v "$D" >/dev/null || D=""   # fall back to terminal prompts if kdialog is missing
+
+# root helper (live user has passwordless sudo; installed user falls back to pkexec)
+run_root() { if sudo -n true 2>/dev/null; then sudo "$@"; else pkexec "$@"; fi; }
+
+# --- Region table:  CC = "Country name|locale|timezone|keymap|privacy(strict/standard)" ---
+declare -A REGION=(
+  [US]="United States|en_US.UTF-8|America/New_York|us|standard"
+  [GB]="United Kingdom|en_GB.UTF-8|Europe/London|gb|strict"
+  [IE]="Ireland|en_IE.UTF-8|Europe/Dublin|ie|strict"
+  [CA]="Canada|en_CA.UTF-8|America/Toronto|us|standard"
+  [AU]="Australia|en_AU.UTF-8|Australia/Sydney|us|standard"
+  [NZ]="New Zealand|en_NZ.UTF-8|Pacific/Auckland|us|standard"
+  [DE]="Germany|de_DE.UTF-8|Europe/Berlin|de|strict"
+  [FR]="France|fr_FR.UTF-8|Europe/Paris|fr|strict"
+  [ES]="Spain|es_ES.UTF-8|Europe/Madrid|es|strict"
+  [IT]="Italy|it_IT.UTF-8|Europe/Rome|it|strict"
+  [PT]="Portugal|pt_PT.UTF-8|Europe/Lisbon|pt|strict"
+  [NL]="Netherlands|nl_NL.UTF-8|Europe/Amsterdam|nl|strict"
+  [BE]="Belgium|nl_BE.UTF-8|Europe/Brussels|be|strict"
+  [SE]="Sweden|sv_SE.UTF-8|Europe/Stockholm|se|strict"
+  [NO]="Norway|nb_NO.UTF-8|Europe/Oslo|no|strict"
+  [DK]="Denmark|da_DK.UTF-8|Europe/Copenhagen|dk|strict"
+  [FI]="Finland|fi_FI.UTF-8|Europe/Helsinki|fi|strict"
+  [PL]="Poland|pl_PL.UTF-8|Europe/Warsaw|pl|strict"
+  [CZ]="Czechia|cs_CZ.UTF-8|Europe/Prague|cz|strict"
+  [AT]="Austria|de_AT.UTF-8|Europe/Vienna|de|strict"
+  [CH]="Switzerland|de_CH.UTF-8|Europe/Zurich|ch|strict"
+  [GR]="Greece|el_GR.UTF-8|Europe/Athens|gr|strict"
+  [RO]="Romania|ro_RO.UTF-8|Europe/Bucharest|ro|strict"
+  [BR]="Brazil|pt_BR.UTF-8|America/Sao_Paulo|br|strict"
+  [MX]="Mexico|es_MX.UTF-8|America/Mexico_City|latam|standard"
+  [AR]="Argentina|es_AR.UTF-8|America/Argentina/Buenos_Aires|latam|strict"
+  [IN]="India|en_IN.UTF-8|Asia/Kolkata|us|strict"
+  [JP]="Japan|ja_JP.UTF-8|Asia/Tokyo|jp|standard"
+  [KR]="South Korea|ko_KR.UTF-8|Asia/Seoul|kr|strict"
+  [CN]="China|zh_CN.UTF-8|Asia/Shanghai|cn|standard"
+  [TW]="Taiwan|zh_TW.UTF-8|Asia/Taipei|tw|standard"
+  [ZA]="South Africa|en_ZA.UTF-8|Africa/Johannesburg|za|strict"
+  [AE]="United Arab Emirates|ar_AE.UTF-8|Asia/Dubai|ara|standard"
+  [SA]="Saudi Arabia|ar_SA.UTF-8|Asia/Riyadh|ara|standard"
+  [TR]="Turkey|tr_TR.UTF-8|Europe/Istanbul|tr|strict"
+  [RU]="Russia|ru_RU.UTF-8|Europe/Moscow|ru|standard"
+  [UA]="Ukraine|uk_UA.UTF-8|Europe/Kyiv|ua|strict"
+)
+# Countries covered by GDPR / strong privacy law get strict defaults automatically (field 5 above).
+
+pick() { # title, text, then "tag label on/off ..." -> echoes tag
+  if [[ -n "$D" ]]; then "$D" --title "$T" --radiolist "$1" "${@:3}"; else shift 2; echo "${1}"; fi
+}
+
+welcome_txt="Let's set up your language, region and keyboard.\n\nYou can change any of this later in Settings."
+[[ -n "$D" ]] && $D --title "$T" --msgbox "$welcome_txt"
+
+# 1) Country / region (drives sensible defaults for the rest)
+args=(); for cc in $(printf '%s\n' "${!REGION[@]}" | sort); do
+  name=${REGION[$cc]%%|*}; args+=("$cc" "$name" off); done
+CC=$(pick "Where are you?  (sets your region's formats and privacy defaults)" "" "${args[@]}")
+[[ -z "$CC" ]] && CC=US
+IFS='|' read -r CNAME LOCALE TZ KEYMAP PRIV <<<"${REGION[$CC]}"
+
+# 2) Language (offer the region language first, plus the common ones)
+LANGS="$LOCALE|${CNAME} default
+en_US.UTF-8|English (US)
+en_GB.UTF-8|English (UK)
+es_ES.UTF-8|Español
+fr_FR.UTF-8|Français
+de_DE.UTF-8|Deutsch
+pt_BR.UTF-8|Português (Brasil)
+it_IT.UTF-8|Italiano
+nl_NL.UTF-8|Nederlands
+pl_PL.UTF-8|Polski
+ru_RU.UTF-8|Русский
+tr_TR.UTF-8|Türkçe
+ar_SA.UTF-8|العربية
+hi_IN.UTF-8|हिन्दी
+zh_CN.UTF-8|中文 (简体)
+zh_TW.UTF-8|中文 (繁體)
+ja_JP.UTF-8|日本語
+ko_KR.UTF-8|한국어"
+largs=(); first=1
+while IFS='|' read -r code label; do
+  [[ -z "$code" ]] && continue
+  if [[ $first == 1 ]]; then largs+=("$code" "$label" on); first=0; else largs+=("$code" "$label" off); fi
+done <<<"$LANGS"
+LANG_CHOICE=$(pick "Display language:" "" "${largs[@]}")
+[[ -n "$LANG_CHOICE" ]] && LOCALE="$LANG_CHOICE"
+
+# 3) Keyboard layout (default from region)
+kargs=("$KEYMAP" "Suggested for $CNAME ($KEYMAP)" on us "US" off gb "UK" off de "German" off fr "French (AZERTY)" off es "Spanish" off it "Italian" off)
+KB=$(pick "Keyboard layout:" "" "${kargs[@]}"); [[ -n "$KB" ]] && KEYMAP="$KB"
+
+# 4) Time zone (default from region; let them confirm or change)
+if [[ -n "$D" ]]; then
+  $D --title "$T" --yesno "Time zone: $TZ\n\nIs that right?" || {
+    TZ=$($D --title "$T" --inputbox "Type your time zone (for example Europe/Paris):" "$TZ"); }
+fi
+[[ -z "$TZ" ]] && TZ="UTC"
+
+# 5) Privacy profile
+if [[ "$PRIV" == strict ]]; then
+  pmsg="Your region has strong privacy laws (such as GDPR). LuminOS will:\n • keep telemetry off\n • send Do-Not-Track and Global-Privacy-Control\n • ask before any app uses your location\n • keep the ad & tracker blocker on\n\nKeep these on? (recommended)"
+else
+  pmsg="Turn on strict privacy?\n • no telemetry\n • Do-Not-Track and Global-Privacy-Control\n • ask before location access\n • ad & tracker blocker on"
+fi
+PRIVACY_ON=1
+if [[ -n "$D" ]]; then $D --title "$T" --yesno "$pmsg" || { [[ "$PRIV" == strict ]] || PRIVACY_ON=0; }; fi
+
+# record region now so the legal viewer can show the right section
+mkdir -p "$HOME/.config/luminos"
+printf 'country=%s\nlocale=%s\ntimezone=%s\nkeymap=%s\n' "$CC" "$LOCALE" "$TZ" "$KEYMAP" > "$HOME/.config/luminos/region.conf"
+
+# 6) Terms of Use and Privacy Policy (region-specific)
+if [[ -n "$D" ]]; then
+  if $D --title "$T" --yesno "Please review the LuminOS Terms of Use and Privacy Policy for your region.\n\nOpen them now?" --yes-label "Review" --no-label "Skip"; then
+    luminos-legal terms; luminos-legal privacy
+  fi
+  if $D --title "$T" --yesno "Do you agree to the LuminOS Terms of Use and Privacy Policy?"; then
+    luminos-legal accept >/dev/null 2>&1
+  else
+    $D --title "$T" --msgbox "No problem — you can read and accept them any time from Settings, or by running: luminos-legal"
+  fi
+fi
+
+# --- Apply everything ---
+{
+  # locale
+  run_root bash -c "sed -i 's/^#\\s*${LOCALE} /${LOCALE} /' /etc/locale.gen 2>/dev/null; grep -q '^${LOCALE}' /etc/locale.gen || echo '${LOCALE} UTF-8' >> /etc/locale.gen; locale-gen >/dev/null 2>&1; localectl set-locale LANG=${LOCALE} 2>/dev/null"
+  # keyboard (console + X/Wayland)
+  run_root localectl set-keymap "$KEYMAP" 2>/dev/null
+  run_root localectl set-x11-keymap "$KEYMAP" 2>/dev/null
+  # time zone
+  run_root timedatectl set-timezone "$TZ" 2>/dev/null
+  # Plasma per-user locale and formats
+  kwriteconfig6 --file "$HOME/.config/plasma-localerc" --group Formats --key LANG "$LOCALE" 2>/dev/null
+  kwriteconfig6 --file "$HOME/.config/plasma-localerc" --group Translations --key LANGUAGE "${LOCALE%%.*}" 2>/dev/null
+  # keyboard for this Plasma user
+  kwriteconfig6 --file "$HOME/.config/kxkbrc" --group Layout --key LayoutList "$KEYMAP" 2>/dev/null
+  # privacy profile
+  if [[ "$PRIVACY_ON" == 1 ]]; then
+    mkdir -p "$HOME/.config/luminos"
+    printf 'telemetry=off\ndnt=1\ngpc=1\nlocation_prompt=ask\ntracker_blocker=on\nregion=%s\nprivacy_profile=%s\n' "$CC" "$PRIV" > "$HOME/.config/luminos/privacy.conf"
+  fi
+} 2>/dev/null
+
+[[ -n "$D" ]] && $D --title "$T" --msgbox "Language, region and keyboard are set.\n\nNext: a few quick choices about your desktop."
+mkdir -p "$(dirname "$flag")"; touch "$flag"
+exec lumin-welcome

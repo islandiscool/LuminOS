@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [{ "Name": "LuminOS" }],
+        "Description": "Use any link as a live wallpaper: a web page, a video file or a YouTube link",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "org.luminos.livewallpaper",
+        "License": "GPL-2.0+",
+        "Name": "Live Wallpaper (any link)",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

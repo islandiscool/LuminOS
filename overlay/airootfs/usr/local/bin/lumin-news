@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Lumin News — real news, facts first, your choice of perspectives.
+
+Runs a tiny local server (127.0.0.1 only) that reads public RSS/Atom feeds straight from the newsrooms in
+/usr/share/luminos/news/sources.json (+ your own ~/.config/lumin-news/sources.json), pulls each story's real photo
+(media:content / enclosure / og:image), groups the same story across outlets, and shows:
+  • "Confirmed by N outlets" — a story reported independently by several newsrooms ranks above single-source claims
+  • a coverage bar by perspective (left / center / right as YOU label sources — defaults are editable)
+  • a perspective filter: All sides (default), or only the perspectives you pick
+  • a one-paragraph local AI summary per story (Lumix, on-device) when available
+No account, no tracking, no ads. Requests go directly from your PC to each outlet's public feed.
+Usage: lumin-news            (opens the app)      lumin-news --port 8977 --no-open
+"""
+import json, os, re, sys, time, html, threading, urllib.request, urllib.parse, webbrowser, xml.etree.ElementTree as ET
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from concurrent.futures import ThreadPoolExecutor
+
+SYS = '/usr/share/luminos/news'; USR = os.path.expanduser('~/.config/lumin-news'); os.makedirs(USR, exist_ok=True)
+CACHE = {'t': 0, 'stories': []}; UA = 'LuminNews/2 (+https://luminos.app; reader)'
+NS = {'media': 'http://search.yahoo.com/mrss/', 'atom': 'http://www.w3.org/2005/Atom', 'content': 'http://purl.org/rss/1.0/modules/content/'}
+
+def sources():
+    s = json.load(open(f'{SYS}/sources.json'))
+    p = f'{USR}/sources.json'
+    if os.path.exists(p):
+        for x in json.load(open(p)): s = [y for y in s if y['name'] != x['name']] + [x]
+    return [x for x in s if x.get('enabled', True)]
+
+def get(url, n=1_500_000):
+    req = urllib.request.Request(url, headers={'User-Agent': UA})
+    with urllib.request.urlopen(req, timeout=10) as r: return r.read(n)
+
+def og_image(url):
+    try:
+        h = get(url, 250_000).decode('utf-8', 'ignore')
+        m = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', h) or re.search(r'content=["\']([^"\']+)["\'][^>]+property=["\']og:image', h)
+        return html.unescape(m.group(1)) if m else None
+    except Exception: return None
+
+def parse(src):
+    out = []
+    try: root = ET.fromstring(get(src['feed']))
+    except Exception as e: return out
+    items = root.findall('.//item') or root.findall('.//atom:entry', NS)
+    for it in items[:25]:
+        t = (it.findtext('title') or it.findtext('atom:title', namespaces=NS) or '').strip()
+        link = it.findtext('link') or (it.find('atom:link', NS).get('href') if it.find('atom:link', NS) is not None else '')
+        desc = re.sub('<[^>]+>', '', it.findtext('description') or it.findtext('atom:summary', namespaces=NS) or '')[:400]
+        date = it.findtext('pubDate') or it.findtext('atom:updated', namespaces=NS) or ''
+        img = None
+        for tag in ('media:content', 'media:thumbnail'):
+            e = it.find(tag, NS)
+            if e is not None and e.get('url'): img = e.get('url'); break
+        enc = it.find('enclosure')
+        if not img and enc is not None and 'image' in (enc.get('type') or ''): img = enc.get('url')
+        if t and link: out.append({'title': html.unescape(t), 'link': link.strip(), 'summary': html.unescape(desc).strip(), 'date': date, 'img': img,
+                                   'source': src['name'], 'lean': src.get('lean', 'unrated'), 'kind': src.get('kind', 'news')})
+    return out
+
+STOP = set('the a an of to in on for and or is are was were be by with at from as after over into new says say said amid us u.s. live update updates'.split())
+def toks(t): return {w for w in re.findall(r"[a-z0-9']+", t.lower()) if w not in STOP and len(w) > 2}
+
+def cluster(items):
+    groups = []
+    for it in items:
+        k = toks(it['title']); best = None; bs = 0
+        for g in groups:
+            j = len(k & g['k']) / (len(k | g['k']) or 1)
+            if j > bs: bs, best = j, g
+        if best and bs >= .34: best['items'].append(it); best['k'] |= k
+        else: groups.append({'k': k, 'items': [it]})
+    stories = []
+    for g in groups:
+        outlets = {i['source'] for i in g['items']}
+        lean = {'left': 0, 'center': 0, 'right': 0, 'unrated': 0}
+        for i in g['items']: lean[i['lean'] if i['lean'] in lean else 'unrated'] += 1
+        lead = max(g['items'], key=lambda i: (i['img'] is not None, len(i['summary'])))
+        stories.append({'title': lead['title'], 'summary': lead['summary'], 'img': lead['img'], 'link': lead['link'], 'outlets': sorted(outlets),
+                        'confirmed': len(outlets), 'coverage': lean, 'items': g['items'][:12],
+                        'blindspot': next((side for side in ('left', 'right') if lean[side] == 0 and len(outlets) >= 3), None)})
+    stories.sort(key=lambda s: (-s['confirmed'], s['title']))
+    return stories
+
+def refresh():
+    with ThreadPoolExecutor(12) as ex: items = [i for r in ex.map(parse, sources()) for i in r]
+    stories = cluster(items)
+    with ThreadPoolExecutor(8) as ex:   # real photos for the top stories that didn't ship one in the feed
+        need = [s for s in stories[:40] if not s['img']]
+        for s, im in zip(need, ex.map(lambda s: og_image(s['link']), need)): s['img'] = im
+    CACHE.update(t=time.time(), stories=stories)
+
+def summarize(text):
+    try:   # Lumix local model via Ollama, if installed — nothing leaves the PC
+        body = json.dumps({'model': os.environ.get('LUMIX_MODEL', 'llama3.2:3b'), 'stream': False,
+                           'prompt': 'Summarize these news reports in 3 neutral, factual sentences. Only state what multiple reports agree on; note disagreements.\n\n' + text[:6000]}).encode()
+        r = urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:11434/api/generate', body, {'Content-Type': 'application/json'}), timeout=60)
+        return json.load(r).get('response', '').strip()
+    except Exception: return None
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def send(self, code, body, ct='application/json'):
+        b = body if isinstance(body, bytes) else body.encode(); self.send_response(code); self.send_header('Content-Type', ct)
+        self.send_header('Content-Security-Policy', "default-src 'self'; img-src * data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"); self.end_headers(); self.wfile.write(b)
+    def do_GET(self):
+        u = urllib.parse.urlparse(self.path); q = urllib.parse.parse_qs(u.query)
+        if u.path == '/': return self.send(200, open(f'{SYS}/app.html', 'rb').read(), 'text/html; charset=utf-8')
+        if u.path == '/api/stories':
+            if time.time() - CACHE['t'] > 600 or 'refresh' in q: refresh()
+            want = set(q.get('lean', ['left,center,right,unrated'])[0].split(','))
+            st = [s for s in CACHE['stories'] if any(i['lean'] in want for i in s['items'])]
+            return self.send(200, json.dumps({'updated': CACHE['t'], 'stories': st[:80]}))
+        if u.path == '/api/summary':
+            i = int(q.get('i', ['0'])[0]); s = CACHE['stories'][i]
+            return self.send(200, json.dumps({'summary': summarize('\n\n'.join(f"{x['source']}: {x['title']}. {x['summary']}" for x in s['items']))}))
+        if u.path == '/api/sources': return self.send(200, json.dumps(sources()))
+        self.send(404, '{}')
+
+if __name__ == '__main__':
+    port = int(sys.argv[sys.argv.index('--port') + 1]) if '--port' in sys.argv else 8977
+    srv = ThreadingHTTPServer(('127.0.0.1', port), H)
+    threading.Thread(target=refresh, daemon=True).start()
+    if '--no-open' not in sys.argv:
+        for b in ('brave', 'chromium'):
+            if os.system(f'command -v {b} >/dev/null') == 0: os.spawnlp(os.P_NOWAIT, b, b, f'--app=http://127.0.0.1:{port}/', '--class=lumin-news'); break
+        else: webbrowser.open(f'http://127.0.0.1:{port}/')
+    srv.serve_forever()

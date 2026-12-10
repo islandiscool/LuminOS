@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "LuminOS" }],
+        "Description": "Foldable-style continuity: windows glide to the remaining screen when you close the lid or fold a screen away, and return exactly when you reopen it",
+        "EnabledByDefault": true,
+        "Id": "luminos-fold",
+        "License": "GPL-2.0+",
+        "Name": "Lumin Fold",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

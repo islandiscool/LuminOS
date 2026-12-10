@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# What happens when you open a macOS app (.dmg, .app, .pkg) on LuminOS.
+# macOS apps can't run on a PC, so LuminOS finds the same app (or the best match) for Linux.
+set -uo pipefail
+f="${1:?usage: luminos-open-mac <App.dmg|App.app|App.pkg>}"
+name=""
+case "${f,,}" in
+  *.app|*.app/) plist="$f/Contents/Info.plist" ;;
+  *) tmp=$(mktemp -d); 7z e -y -o"$tmp" "$f" "*/Contents/Info.plist" -r >/dev/null 2>&1; plist=$(find "$tmp" -name Info.plist | head -1) ;;
+esac
+if [[ -n "${plist:-}" && -f "$plist" ]]; then
+  name=$(grep -A1 -E '<key>CFBundle(Display)?Name</key>' "$plist" | grep -oP '(?<=<string>)[^<]+' | head -1)
+fi
+[[ -n "$name" ]] || name=$(basename "$f" | sed -E 's/\.(dmg|app|pkg)$//I; s/[-_ ]?(v?[0-9][0-9.]*|mac(os)?|osx|universal|arm64|x64|intel)//Ig')
+
+# Well-known Mac-only apps and their best Linux equivalents.
+declare -A ALT=(
+  [final cut pro]="Kdenlive" [imovie]="Kdenlive" [logic pro]="Ardour" [garageband]="LMMS"
+  [pages]="LibreOffice Writer" [numbers]="LibreOffice Calc" [keynote]="LibreOffice Impress"
+  [sketch]="Inkscape" [pixelmator pro]="Krita" [affinity photo]="GIMP" [affinity designer]="Inkscape"
+  [xcode]="Visual Studio Code" [preview]="Okular" [safari]="Brave" [iterm]="Konsole"
+  [alfred]="Luma Search (Meta+Space)" [raycast]="Luma Search (Meta+Space)" [bartender]="System tray settings"
+  [cleanmymac x]="Filelight" [the unarchiver]="Ark" [handbrake]="HandBrake")
+key=$(echo "$name" | tr '[:upper:]' '[:lower:]')
+hint="${ALT[$key]:-}"
+
+matches=$(flatpak search --columns=application,name "$name" 2>/dev/null | head -5)
+first_id=$(echo "$matches" | awk 'NF{print $1; exit}')
+first_name=$(echo "$matches" | awk -F'\t' 'NF{print $2; exit}')
+
+msg="<b>$name</b> is a macOS app. Mac apps only run on Apple’s own operating system, so LuminOS looked for the Linux version."
+if [[ -n "$first_id" ]]; then
+  msg+="<br><br>Found <b>$first_name</b> in the Luma Store."
+  [[ -n "$hint" ]] && msg+="<br>Closest LuminOS alternative: <b>$hint</b>."
+  if kdialog --title "Open a Mac app" --yes-label "Install $first_name" --no-label "Cancel" --yesno "$msg"; then
+    konsole --hold -e flatpak install -y flathub "$first_id"
+  fi
+else
+  [[ -n "$hint" ]] && msg+="<br><br>Try <b>$hint</b>. It's already on LuminOS or one click away in the Luma Store." || msg+="<br><br>No Linux version turned up. Search the Luma Store, or check whether the app has a web version."
+  kdialog --title "Open a Mac app" --msgbox "$msg"
+  command -v plasma-discover >/dev/null && plasma-discover --search "$name" &
+fi

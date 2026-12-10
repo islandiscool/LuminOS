@@ -1,0 +1,59 @@
+<!DOCTYPE html><html><head><style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<script src="three.min.js"></script>
+<script>
+const P=new URLSearchParams(location.search),W=+P.get('w')||1920,H=+P.get('h')||1080,LIGHT=P.get('mode')==='light',CX=+(P.get('cx')||0.6);
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(W,H);document.body.appendChild(R.domElement);
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,W/H,.1,200);cam.position.set(0,0,20);cam.lookAt(0,0,0);
+const vh=2*20*Math.tan(15*Math.PI/180),vw=vh*W/H,mx=(CX-.5)*vw,my=.15;
+
+// sky: opaque so the glass can refract it
+const sky=new THREE.Mesh(new THREE.PlaneGeometry(vw*2.2,vh*2.2),new THREE.ShaderMaterial({uniforms:{light:{value:LIGHT?1:0},c:{value:new THREE.Vector2(mx/(vw*2.2)+.5,my/(vh*2.2)+.5)},asp:{value:W/H}},
+vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+fragmentShader:`varying vec2 v;uniform float light,asp;uniform vec2 c;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){vec2 p=v-c;p.x*=asp;float d=length(p);
+ vec3 top=mix(vec3(.012,.01,.045),vec3(.86,.88,1.),light), mid=mix(vec3(.09,.04,.17),vec3(.98,.86,.95),light), low=mix(vec3(.0,.07,.09),vec3(.80,.95,1.),light);
+ vec3 col=mix(low,top,smoothstep(.15,.85,v.y));col=mix(col,mid,exp(-pow((v.y-.48)*3.2,2.))*.8);
+ col+=mix(vec3(.45,.30,1.),vec3(1.,.75,.9),light)*exp(-d*d*14.)*.28;
+ col+=mix(vec3(.1,.6,.8),vec3(.5,.85,1.),light)*exp(-d*d*2.6)*.14;col+=mix(vec3(.8,.25,.5),vec3(1.,.7,.85),light)*exp(-pow(length(p-vec2(.35,-.25)),2.)*6.)*.10;
+ // horizontal light streak
+ col+=vec3(.75,.85,1.)*exp(-pow(p.y*26.,2.))*exp(-abs(p.x)*2.2)*mix(.22,.2,light);
+ col+=(h(v*4000.)-.5)*.01;gl_FragColor=vec4(col,1.);}`}));
+sky.position.set(0,0,-12);scene.add(sky);
+
+// the star of light (4-point, like the logo)
+function starTex(){const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');const g=x.createRadialGradient(512,512,0,512,512,512);
+ g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.06,'rgba(255,250,240,.95)');g.addColorStop(.16,'rgba(150,210,255,.22)');g.addColorStop(1,'rgba(120,90,255,0)');x.fillStyle=g;x.fillRect(0,0,1024,1024);
+ x.globalCompositeOperation='lighter';
+ for(const [a,len,w] of [[0,500,26],[Math.PI/2,500,26],[Math.PI/4,240,10],[-Math.PI/4,240,10]]){x.save();x.translate(512,512);x.rotate(a);const gg=x.createLinearGradient(-len,0,len,0);gg.addColorStop(0,'rgba(255,255,255,0)');gg.addColorStop(.5,'rgba(255,255,255,1)');gg.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gg;x.beginPath();x.moveTo(-len,0);x.quadraticCurveTo(0,-w,len,0);x.quadraticCurveTo(0,w,-len,0);x.fill();x.restore();}
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;}
+const star=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.4),new THREE.MeshBasicMaterial({map:starTex(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
+star.position.set(mx,my,-.3);scene.add(star);
+// a solid glowing star body behind the ring so the glass refracts it
+
+
+// glass halo ring (the "O" of the mark)
+const env=new THREE.PMREMGenerator(R);const envScene=new THREE.Scene();envScene.background=new THREE.Color(LIGHT?0xe8ecff:0x15102a);
+const l1=new THREE.Mesh(new THREE.SphereGeometry(1,16,16),new THREE.MeshBasicMaterial({color:0xffffff}));l1.position.set(-4,5,3);l1.scale.setScalar(1.6);envScene.add(l1);
+const l2=new THREE.Mesh(new THREE.SphereGeometry(1,16,16),new THREE.MeshBasicMaterial({color:0x46e0ff}));l2.position.set(5,-2,2);l2.scale.setScalar(2);envScene.add(l2);
+const l3=new THREE.Mesh(new THREE.SphereGeometry(1,16,16),new THREE.MeshBasicMaterial({color:0xff7ab0}));l3.position.set(3,4,-4);l3.scale.setScalar(2);envScene.add(l3);
+scene.environment=env.fromScene(envScene,.04).texture;
+const ringMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{light:{value:LIGHT?1:0}},
+vertexShader:`varying vec3 N,V;varying vec2 U;void main(){U=uv;vec4 w=modelMatrix*vec4(position,1.);N=normalize(mat3(modelMatrix)*normal);V=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
+fragmentShader:`varying vec3 N,V;varying vec2 U;uniform float light;
+vec3 grad(float t){t=fract(t);vec3 a=vec3(.54,.49,1.),b=vec3(.25,.82,.88),c=vec3(1.,.48,.69);return t<.333?mix(a,b,t*3.):t<.666?mix(b,c,(t-.333)*3.):mix(c,a,(t-.666)*3.);}
+void main(){vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;float ndv=abs(dot(n,V));float f=pow(1.-ndv,2.6);
+ vec3 tint=grad(U.x+.08);
+ vec3 L1=normalize(vec3(-.5,.7,.6)),L2=normalize(vec3(.7,-.3,.5));
+ float s1=pow(max(dot(n,normalize(L1+V)),0.),140.),s2=pow(max(dot(n,normalize(L2+V)),0.),60.)*.5,soft=pow(max(dot(n,normalize(L1+V)),0.),10.)*.15;
+ vec3 col=tint*(.18+f*1.6)+vec3(1.)*(s1*1.8+soft)+tint*s2*2.;
+ float inner=pow(ndv,6.)*.35; col+=tint*inner;
+ float a=clamp(.14+f*.9+s1+s2*.6+inner*.5,0.,1.);
+ gl_FragColor=vec4(col,a);}`});
+const ring=new THREE.Mesh(new THREE.TorusGeometry(2.55,.36,128,360),ringMat);ring.renderOrder=2;
+ring.position.set(mx,my,0);ring.rotation.set(.55,-.62,.1);scene.add(ring);
+// a few small glass orbs orbiting, like light caught in the halo
+[[2.9,.75,.24],[3.3,3.6,.14],[2.2,5.2,.1]].forEach(([r,a,s])=>{const o=new THREE.Mesh(new THREE.SphereGeometry(s,64,48),ringMat);o.position.set(mx+r*Math.cos(a),my+r*Math.sin(a)*.8,.6);scene.add(o);});
+R.render(scene,cam);document.title='done';
+</script></body></html>

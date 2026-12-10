@@ -1,0 +1,7 @@
+[Sound Theme]
+Name=LuminOS
+Comment=Original LuminOS system sounds
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

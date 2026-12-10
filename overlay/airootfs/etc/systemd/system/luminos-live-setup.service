@@ -1,0 +1,12 @@
+[Unit]
+Description=LuminOS live session setup
+Before=display-manager.service
+After=systemd-sysusers.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/luminos-live-setup
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

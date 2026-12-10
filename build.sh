@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# LuminOS ISO builder.
+# Run on Arch Linux (or in an Arch container, see README.md) as root.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+WORK="${WORK:-/tmp/luminos-work}"
+OUT="${OUT:-$HERE/out}"
+PROFILE="$WORK/profile"
+
+if [[ $EUID -ne 0 ]]; then
+  echo "Run as root: sudo ./build.sh" >&2
+  exit 1
+fi
+
+pacman -Sy --needed --noconfirm archiso
+
+rm -rf "$WORK"
+mkdir -p "$WORK" "$OUT"
+
+# 1. Start from Arch's official live-ISO profile.
+cp -r /usr/share/archiso/configs/releng "$PROFILE"
+
+# 2. LuminOS uses NetworkManager, so drop releng's networkd/iwd autostarts.
+rm -f "$PROFILE"/airootfs/etc/systemd/system/multi-user.target.wants/{iwd.service,systemd-networkd.service}
+rm -f "$PROFILE"/airootfs/etc/systemd/system/sockets.target.wants/systemd-networkd.socket
+rm -f "$PROFILE"/airootfs/etc/systemd/system/systemd-networkd-wait-online.service.wants/* 2>/dev/null || true
+
+# 3. Lay the LuminOS files on top.
+cp -a "$HERE/overlay/airootfs/." "$PROFILE/airootfs/"
+cat "$HERE/packages.luminos" >> "$PROFILE/packages.x86_64"
+sort -u -o "$PROFILE/packages.x86_64" "$PROFILE/packages.x86_64"
+
+# 4. Branding + file permissions.
+sed -i \
+  -e 's/^iso_name=.*/iso_name="luminos"/' \
+  -e 's/^iso_label=.*/iso_label="LUMINOS_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"/' \
+  -e 's/^iso_publisher=.*/iso_publisher="LuminOS"/' \
+  -e 's/^iso_application=.*/iso_application="LuminOS Live"/' \
+  "$PROFILE/profiledef.sh"
+sed -i '/^file_permissions=(/a\  ["/etc/sudoers.d/liveuser"]="0:0:440"\n  ["/usr/local/bin/luminos-live-setup"]="0:0:755"\n  ["/usr/local/bin/luminos-wallpaper"]="0:0:755"\n  ["/usr/local/bin/luminos-widget"]="0:0:755"\n  ["/usr/local/bin/lumin"]="0:0:755"\n  ["/usr/local/bin/luminos-update"]="0:0:755"\n  ["/usr/local/bin/luminos-install"]="0:0:755"\n  ["/usr/local/bin/luminos-run-windows"]="0:0:755"\n  ["/usr/local/bin/luminos-open-mac"]="0:0:755"\n  ["/usr/local/bin/luminos-blocklist-update"]="0:0:755"\n  ["/usr/local/bin/luminos-update"]="0:0:755"\n  ["/usr/local/bin/luminos-edition"]="0:0:755"\n  ["/usr/local/bin/luminos-to-go"]="0:0:755"\n  ["/usr/local/bin/lumin-cloud"]="0:0:755"\n  ["/usr/local/bin/luminos-copy-to-usb"]="0:0:755"\n  ["/usr/local/bin/luma-guard"]="0:0:755"\n  ["/usr/local/bin/luma-guard-ransomware"]="0:0:755"\n  ["/usr/local/bin/luminos-firstboot"]="0:0:755"\n  ["/usr/local/bin/luma-guard-notify"]="0:0:755"\n  ["/usr/local/bin/luminos-drivers"]="0:0:755"\n  ["/usr/local/bin/luminos-layout"]="0:0:755"\n  ["/usr/local/bin/luminos-migrate"]="0:0:755"\n  ["/usr/local/bin/lumin-welcome"]="0:0:755"\n  ["/usr/local/bin/luminos-optimize"]="0:0:755"\n  ["/usr/local/bin/luminos-fold"]="0:0:755"\n  ["/usr/local/bin/luminos-onboarding"]="0:0:755"\n  ["/usr/local/bin/lumin-vpn"]="0:0:755"\n  ["/usr/local/bin/luminos-legal"]="0:0:755"\n  ["/usr/local/bin/lumin-emoji"]="0:0:755"\n  ["/usr/local/bin/lumix"]="0:0:755"\n  ["/usr/local/bin/lumin-store"]="0:0:755"\n  ["/usr/local/bin/lumin-turbo"]="0:0:755"\n  ["/usr/local/bin/luminos-harden"]="0:0:755"\n  ["/usr/local/bin/lumin-scan"]="0:0:755"\n  ["/usr/local/bin/lumin-vpn-app"]="0:0:755"\n  ["/usr/local/bin/lumin-webapp"]="0:0:755"\n  ["/usr/local/bin/lumin-glass"]="0:0:755"\n  ["/usr/local/bin/lumin-rewind"]="0:0:755"\n  ["/usr/local/bin/luminos-boot-chime"]="0:0:755"\n  ["/usr/local/bin/lumin-download-watch"]="0:0:755"\n["/usr/local/bin/lumin-about"]="0:0:755"\n["/usr/local/bin/lumin-phone"]="0:0:755"\n["/usr/local/bin/lumin-autobright"]="0:0:755"\n["/usr/local/bin/lumin-news"]="0:0:755"\n["/usr/local/bin/lumin-island"]="0:0:755"\n["/usr/local/bin/lumin-biometric"]="0:0:755"\n["/usr/local/bin/lumin-themes"]="0:0:755"\n["/usr/local/bin/lumin-messages"]="0:0:755"\n["/usr/local/bin/lumin-dash"]="0:0:755"\n["/usr/local/bin/lumin-parity"]="0:0:755"\n["/usr/local/bin/lumin-yt"]="0:0:755"\n["/usr/local/bin/lumin-browser"]="0:0:755"\n["/usr/local/bin/lumin-feature"]="0:0:755"\n["/usr/local/bin/lumin-suggest"]="0:0:755"\n["/usr/local/bin/lumin-appgen"]="0:0:755"\n  ["/usr/share/kio/servicemenus/luminos-copy-to-usb.desktop"]="0:0:755"\n  ["/usr/share/kio/servicemenus/luminos-run-windows-app.desktop"]="0:0:755"' \
+  "$PROFILE/profiledef.sh"
+
+# 5. Boot animation: Plymouth in the initramfs + "quiet splash" on every boot entry.
+sed -i 's/\(HOOKS=(.*\bkms\b\)/\1 plymouth/' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
+grep -rlZ 'archisobasedir=' "$PROFILE/efiboot" "$PROFILE/grub" "$PROFILE/syslinux" 2>/dev/null \
+  | xargs -0 -r sed -i '/archisobasedir=/{/accessibility\|splash/!s/$/ quiet splash loglevel=3/}'
+
+# 5a. Animated bootloader: default Plymouth theme + GRUB graphical theme.
+#     Plymouth theme + plymouthd.conf ship in the overlay; set it as default.
+if [[ -d "$PROFILE/airootfs/usr/share/plymouth/themes/luminos" ]]; then
+  echo 'default_plymouth_theme="luminos"' >> "$PROFILE/profiledef.sh" 2>/dev/null || true
+fi
+# Point the live archiso GRUB menu at the LuminOS theme (gfxterm + background).
+for g in "$PROFILE"/grub/grub.cfg "$PROFILE"/efiboot/loader/entries/*.conf; do
+  [[ -f "$g" ]] || continue
+  grep -q 'themes/luminos' "$g" || sed -i '1i if [ -s /boot/grub/themes/luminos/theme.txt ]; then insmod gfxterm; insmod png; set gfxmode=auto; terminal_output gfxterm; set theme=/boot/grub/themes/luminos/theme.txt; fi' "$g" 2>/dev/null || true
+done
+# Installed-system GRUB defaults (calamares/installer carries the overlay's /etc).
+if [[ -f "$PROFILE/airootfs/etc/default/grub.luminos" ]]; then
+  cat "$PROFILE/airootfs/etc/default/grub.luminos" >> "$PROFILE/airootfs/etc/default/grub" 2>/dev/null || true
+fi
+
+# 5b. LuminOS To Go boot entries (persistent USB).
+"$HERE/tools/add-togo-entries.sh" "$PROFILE"
+
+# 6. Optional premium extras from the AUR (rounded windows, Mac-style buttons, better blur).
+if [[ "${WITH_AUR:-1}" == "1" ]]; then
+  "$HERE/tools/build-aur.sh" "$WORK/aur-repo" && {
+    for f in pacman.conf; do
+      printf '\n[luminos-extras]\nSigLevel = Optional TrustAll\nServer = file://%s\n' "$WORK/aur-repo" >> "$PROFILE/$f"
+    done
+    cat "$HERE/packages.aur" >> "$PROFILE/packages.x86_64"
+  } || echo "AUR extras failed to build, continuing without them."
+fi
+
+# 6a. multilib (needed by Wine for Windows apps, and by Steam).
+sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' "$PROFILE/pacman.conf"
+
+# 6b. Edition: standard (default), pro (creative + dev) or gaming.
+EDITION="${EDITION:-standard}"
+if [[ "$EDITION" != standard ]]; then
+  if [[ -f "$HERE/packages.$EDITION" ]]; then cat "$HERE/packages.$EDITION" >> "$PROFILE/packages.x86_64";
+  else echo "Unknown EDITION=$EDITION (flavors: standard pro gaming creator developer privacy lite education enterprise)"; exit 1; fi
+fi
+sed -i "s/^iso_name=.*/iso_name=\"luminos-$EDITION\"/" "$PROFILE/profiledef.sh"
+mkdir -p "$PROFILE/airootfs/usr/share/luminos/editions"
+cp "$HERE/packages.pro" "$PROFILE/airootfs/usr/share/luminos/editions/pro.txt"
+cp "$HERE/packages.gaming" "$PROFILE/airootfs/usr/share/luminos/editions/gaming.txt"
+echo "$EDITION" > "$PROFILE/airootfs/etc/luminos-edition"
+
+# 7. Security & OSINT toolkit (on by default; WITH_SECURITY=0 to leave it out).
+if [[ "${WITH_SECURITY:-1}" == "1" ]]; then
+  cat "$HERE/packages.security" >> "$PROFILE/packages.x86_64"
+fi
+
+# 8. Optional: thousands more tools from BlackArch (WITH_BLACKARCH=1). Makes a very large ISO.
+if [[ "${WITH_BLACKARCH:-0}" == "1" ]]; then
+  if [[ ! -f /etc/pacman.d/blackarch-mirrorlist ]]; then
+    echo "==> Setting up the BlackArch repository on this build machine"
+    curl -fsSLO https://blackarch.org/strap.sh
+    echo "    Check strap.sh against the SHA1 on https://blackarch.org/downloads.html#install-repo if you like."
+    bash strap.sh
+    rm -f strap.sh
+  fi
+  printf '\n[blackarch]\nInclude = /etc/pacman.d/blackarch-mirrorlist\n' >> "$PROFILE/pacman.conf"
+  { echo blackarch-keyring; echo blackarch-mirrorlist; grep -v '^#' "$HERE/blackarch.groups"; } >> "$PROFILE/packages.x86_64"
+fi
+
+# 9. Drop anything the repositories don't have, so one renamed package can't break the build.
+pacman --config "$PROFILE/pacman.conf" -Sy >/dev/null
+tmp="$(mktemp)"
+while read -r pkg; do
+  [[ -z "$pkg" || "$pkg" == \#* ]] && continue
+  if pacman --config "$PROFILE/pacman.conf" -Sp --print-format '%n' "$pkg" &>/dev/null; then
+    echo "$pkg" >> "$tmp"
+  else
+    echo "   skipping unavailable package: $pkg"
+  fi
+done < "$PROFILE/packages.x86_64"
+sort -u "$tmp" > "$PROFILE/packages.x86_64"; rm -f "$tmp"
+
+# 10. Build.
+mkarchiso -v -w "$WORK/build" -o "$OUT" "$PROFILE"
+echo
+echo "Done. ISO is in: $OUT"

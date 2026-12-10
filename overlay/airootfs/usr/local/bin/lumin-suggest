@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# lumin-suggest — Lumix recommends features/apps that fit how you use the machine.
+# Honest: recommendations come from a LOCAL model (Ollama) you control; with no
+# model installed it falls back to a transparent rules pass over what you have.
+# Nothing about your usage leaves the machine.
+set -euo pipefail
+MODEL="${LUMIX_MODEL:-llama3.2}"
+
+signals() {
+  echo "installed: $(pacman -Qq 2>/dev/null | wc -l) pkgs, $(flatpak list 2>/dev/null | wc -l) flatpaks"
+  echo "edition: $(cat /etc/luminos/edition 2>/dev/null || echo standard)"
+  echo "gpu: $(lspci 2>/dev/null | grep -i vga | sed 's/.*: //' | head -1)"
+  echo "ram_gb: $(awk '/MemTotal/{printf "%.0f",$2/1048576}' /proc/meminfo 2>/dev/null)"
+  echo "recent: $(ls -t ~/Downloads 2>/dev/null | head -3 | tr '\n' ',' )"
+}
+
+ai_reco() {
+  local ctx; ctx="$(signals)"
+  if command -v ollama >/dev/null 2>&1 && ollama list 2>/dev/null | grep -q .; then
+    printf 'You are Lumix on LuminOS. Given this machine profile, suggest 5 concrete, privacy-respecting features or apps already available via its store/flatpak, one per line, each "- name — why". Profile:\n%s\n' "$ctx" \
+      | ollama run "$MODEL" 2>/dev/null
+  else
+    rules_reco "$ctx"
+  fi
+}
+
+rules_reco() {
+  echo "(local model not installed — transparent rules fallback)"
+  local ram; ram=$(awk '/MemTotal/{printf "%.0f",$2/1048576}' /proc/meminfo 2>/dev/null || echo 8)
+  [[ "$ram" -le 4 ]] && echo "- Ultra-Lightweight mode (lumin-turbo) — your RAM is tight; cut background load"
+  pacman -Qq 2>/dev/null | grep -qi 'blender\|krita\|gimp' && echo "- Creator edition extras — you have creative tools; add color mgmt + tablet support"
+  pacman -Qq 2>/dev/null | grep -qi 'steam\|lutris' && echo "- Gaming mode (lumin-edition gaming) — gamescope, MangoHud, controller profiles"
+  command -v ollama >/dev/null || echo "- Install Ollama — unlocks on-device Lumix suggestions, mail/news summaries"
+  echo "- Per-app VPN (lumin-vpn-app) — route one app through another country"
+  echo "- Theme store (lumin-themes) — a look that isn't the default"
+}
+
+case "${1:-now}" in
+  now)     echo "Lumix suggestions (on-device):"; ai_reco;;
+  signals) signals;;
+  *) echo "usage: lumin-suggest {now|signals}";;
+esac

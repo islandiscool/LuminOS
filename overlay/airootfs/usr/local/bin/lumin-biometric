@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# lumin-biometric — set up fingerprint and/or face unlock on REAL hardware.
+# Fingerprint: fprintd (PAM). Face: Howdy (IR camera). If the hardware
+# isn't present, we say so instead of pretending.
+set -euo pipefail
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+detect() {
+  local fp="no" face="no"
+  # fingerprint readers register on the system bus via fprintd/libfprint
+  if have fprintd-enroll; then
+    if fprintd-list "$USER" >/dev/null 2>&1 || \
+       busctl --system list 2>/dev/null | grep -qi fprint; then fp="yes"; fi
+  fi
+  # an IR camera (face) typically appears as a second /dev/video* with 'IR' in its name
+  if have v4l2-ctl; then
+    while read -r dev; do
+      if v4l2-ctl -d "$dev" --all 2>/dev/null | grep -qiE 'infrared|ir camera'; then face="yes"; fi
+    done < <(ls /dev/video* 2>/dev/null)
+  fi
+  echo "fingerprint=$fp face=$face"
+}
+
+enroll_fp() {
+  have fprintd-enroll || { echo "fprintd not installed"; return 1; }
+  echo "Place your finger on the reader repeatedly when prompted…"
+  fprintd-enroll "$USER"
+  # wire PAM so login/sudo/lockscreen accept the finger (Arch: pam_fprintd)
+  echo "To enable at login, add 'auth sufficient pam_fprintd.so' to the top of"
+  echo "  /etc/pam.d/system-local-login and /etc/pam.d/sudo (lumin-biometric pam-apply does this)."
+}
+
+pam_apply() {
+  [[ $EUID -eq 0 ]] || { echo "run with sudo"; exit 1; }
+  for f in /etc/pam.d/system-local-login /etc/pam.d/sudo /etc/pam.d/kde; do
+    [[ -f "$f" ]] || continue
+    grep -q pam_fprintd.so "$f" || sed -i '1i auth      sufficient   pam_fprintd.so' "$f"
+  done
+  echo "PAM updated: fingerprint accepted for login, sudo, and lockscreen."
+}
+
+case "${1:-detect}" in
+  detect)     detect;;
+  fingerprint) enroll_fp;;
+  face)       have howdy && howdy add || echo "Howdy (face unlock) needs an IR camera; none detected or Howdy not installed.";;
+  pam-apply)  pam_apply;;
+  *) echo "usage: lumin-biometric {detect|fingerprint|face|pam-apply}";;
+esac

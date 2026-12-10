@@ -1,0 +1,112 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Notes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#ecebf4;--panel:rgba(255,255,255,.72);--panel2:rgba(255,255,255,.55);--txt:#1b1830;--sub:#6b6688;--line:rgba(20,10,60,.1);--acc:#5a4dff;--sel:rgba(90,77,255,.12)}
+@media(prefers-color-scheme:dark){:root{--bg:#0f0d1a;--panel:rgba(30,27,48,.72);--panel2:rgba(255,255,255,.05);--txt:#f2f0ff;--sub:#a6a1c8;--line:rgba(255,255,255,.1);--sel:rgba(140,128,255,.2)}}
+*{box-sizing:border-box;margin:0;-webkit-font-smoothing:antialiased}
+body{font-family:Inter,system-ui,sans-serif;height:100vh;display:flex;color:var(--txt);background:var(--bg)}
+.side{width:300px;flex:none;background:var(--panel);backdrop-filter:blur(30px) saturate(1.6);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.top{padding:16px 16px 10px;display:flex;gap:8px;align-items:center}
+h1{font-size:19px;font-weight:800;letter-spacing:-.3px;flex:1}
+.ib{width:34px;height:34px;border-radius:10px;border:0;background:var(--acc);color:#fff;font-size:20px;cursor:pointer;display:grid;place-items:center}
+.srch{margin:0 16px 10px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 12px;color:var(--txt);font-size:14px;width:calc(100% - 32px)}
+#tags{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+.tag{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);cursor:pointer}
+.tag.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#list{flex:1;overflow:auto;padding:0 10px 12px}
+.item{padding:11px 12px;border-radius:12px;cursor:pointer;margin-bottom:3px}
+.item.on{background:var(--sel)}
+.item .t{font-weight:650;font-size:15px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .s{font-size:12.5px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+.bar{height:52px;display:flex;align-items:center;gap:8px;padding:0 18px;border-bottom:1px solid var(--line)}
+.bar button{height:34px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-weight:600;font-size:13px;padding:0 12px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.bar button.ai{background:linear-gradient(135deg,#6a4dff,#a855f7);color:#fff;border:0}
+.bar .sp{flex:1}
+#title{border:0;background:none;color:var(--txt);font-size:28px;font-weight:800;padding:22px 32px 6px;outline:none;letter-spacing:-.5px}
+#tagin{border:0;background:none;color:var(--sub);font-size:14px;padding:0 32px 10px;outline:none;width:100%}
+.ed{flex:1;display:flex;min-height:0}
+#body{flex:1;border:0;background:none;color:var(--txt);font-size:16px;line-height:1.7;padding:6px 32px 32px;resize:none;outline:none;font-family:inherit}
+#prev{flex:1;overflow:auto;padding:6px 32px 32px;font-size:16px;line-height:1.7;display:none}
+#prev h1,#prev h2,#prev h3{letter-spacing:-.3px;margin:18px 0 8px}#prev h1{font-size:26px}#prev h2{font-size:21px}#prev code{background:var(--panel2);padding:2px 6px;border-radius:5px;font-size:14px}#prev pre{background:var(--panel2);padding:14px;border-radius:12px;overflow:auto}#prev a{color:var(--acc)}#prev ul,#prev ol{padding-left:24px}#prev blockquote{border-left:3px solid var(--acc);margin:10px 0;padding-left:14px;color:var(--sub)}
+.empty{flex:1;display:grid;place-items:center;color:var(--sub);font-size:16px}
+.pin{color:var(--acc)}
+#ai{position:absolute;right:18px;top:60px;width:360px;max-height:70vh;overflow:auto;background:var(--panel);backdrop-filter:blur(30px) saturate(1.6);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(20,10,60,.25);padding:16px;display:none;z-index:5}
+#ai .h{font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+#ai .out{font-size:14.5px;line-height:1.6;white-space:pre-wrap}
+#ai .row{display:flex;gap:8px;margin-top:12px}#ai .row button{flex:1;height:32px}
+.lock{font-size:13px}
+</style></head><body>
+<div class="side">
+  <div class="top"><h1>Notes</h1><button class="ib" onclick="newNote()" title="New note (⌘N)">+</button></div>
+  <input class="srch" id="q" placeholder="Search" oninput="render()">
+  <div id="tags"></div>
+  <div id="list"></div>
+</div>
+<main>
+  <div class="bar" id="bar" style="display:none">
+    <button onclick="togglePin()" id="pinb">☆ Pin</button>
+    <button onclick="togglePrev()" id="prevb">👁 Preview</button>
+    <button onclick="lockNote()" id="lockb">🔒 Lock</button>
+    <span class="sp"></span>
+    <button class="ai" onclick="ai('Summarize this note in 3 concise bullet points.')">✦ Summarize</button>
+    <button class="ai" onclick="ai('Improve the writing of this note: fix grammar and tighten it, keep my meaning and markdown.')">✦ Improve</button>
+    <button onclick="expMd()">↓ .md</button>
+    <button onclick="del()" style="color:#ef4444">🗑</button>
+  </div>
+  <div id="editor" style="display:none;flex:1;display:flex;flex-direction:column;min-height:0">
+    <input id="title" placeholder="Title" oninput="save()">
+    <input id="tagin" placeholder="tags, comma, separated" oninput="save()">
+    <div class="ed"><textarea id="body" placeholder="Write in markdown…" oninput="save();syncPrev()"></textarea><div id="prev"></div></div>
+  </div>
+  <div class="empty" id="empty">Select a note, or press <b style="margin:0 6px">+</b> to start one.</div>
+</main>
+<div id="ai"><div class="h">✦ Lumix <span style="font-weight:500;color:var(--sub);font-size:12px">on-device</span></div><div class="out" id="aiout">…</div><div class="row"><button onclick="aiInsert()" style="background:var(--acc);color:#fff;border:0;border-radius:8px">Insert below</button><button onclick="document.getElementById('ai').style.display='none'" style="border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:8px">Close</button></div></div>
+<script>
+const LS='lumin-notes-v1';let notes=JSON.parse(localStorage.getItem(LS)||'[]'),cur=null,tagf=null,showPrev=false;
+const $=i=>document.getElementById(i);
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function persist(){localStorage.setItem(LS,JSON.stringify(notes))}
+function newNote(){const n={id:uid(),title:'',body:'',tags:[],pinned:false,locked:false,enc:null,upd:Date.now()};notes.unshift(n);cur=n.id;persist();render();open_(n.id);$('title').focus()}
+function allTags(){return [...new Set(notes.flatMap(n=>n.tags))].sort()}
+function md(t){t=t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ t=t.replace(/```([\s\S]*?)```/g,(m,c)=>'<pre><code>'+c.trim()+'</code></pre>');
+ t=t.replace(/^### (.*)$/gm,'<h3>$1</h3>').replace(/^## (.*)$/gm,'<h2>$1</h2>').replace(/^# (.*)$/gm,'<h1>$1</h1>');
+ t=t.replace(/^> (.*)$/gm,'<blockquote>$1</blockquote>');
+ t=t.replace(/^\s*[-*] (.*)$/gm,'<li>$1</li>').replace(/(<li>[\s\S]*?<\/li>)/g,'<ul>$1</ul>');
+ t=t.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/`(.+?)`/g,'<code>$1</code>');
+ t=t.replace(/\[(.+?)\]\((.+?)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+ return t.split(/\n{2,}/).map(p=>/^<(h\d|ul|pre|blockquote)/.test(p)?p:'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('')}
+function render(){const q=$('q').value.toLowerCase();
+ $('tags').innerHTML=allTags().map(t=>`<span class="tag ${tagf==t?'on':''}" onclick="tagf=tagf=='${t}'?null:'${t}';render()">#${t}</span>`).join('');
+ let ns=notes.filter(n=>(!tagf||n.tags.includes(tagf))&&((n.title+' '+n.body).toLowerCase().includes(q)));
+ ns.sort((a,b)=>(b.pinned-a.pinned)||b.upd-a.upd);
+ $('list').innerHTML=ns.map(n=>`<div class="item ${cur==n.id?'on':''}" onclick="open_('${n.id}')"><div class="t">${n.pinned?'<span class="pin">★</span>':''}${n.locked?'🔒 ':''}${esc(n.title)||'Untitled'}</div><div class="s">${new Date(n.upd).toLocaleDateString()} · ${esc((n.locked?'Locked note':n.body).slice(0,60))||'No text'}</div></div>`).join('')||'<div class="s" style="padding:14px;color:var(--sub)">No notes</div>';}
+function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+async function open_(id){const n=notes.find(x=>x.id==id);if(!n)return;cur=id;
+ if(n.locked){const pw=prompt('Passphrase to unlock:');if(pw===null)return;try{n.body=await dec(n.enc,pw);n.locked=false;n.enc=null}catch(e){alert('Wrong passphrase');return}}
+ $('empty').style.display='none';$('bar').style.display='flex';$('editor').style.display='flex';
+ $('title').value=n.title;$('body').value=n.body;$('tagin').value=n.tags.join(', ');
+ $('pinb').textContent=n.pinned?'★ Pinned':'☆ Pin';syncPrev();render()}
+function curNote(){return notes.find(x=>x.id==cur)}
+function save(){const n=curNote();if(!n)return;n.title=$('title').value;n.body=$('body').value;n.tags=$('tagin').value.split(',').map(s=>s.trim()).filter(Boolean);n.upd=Date.now();persist();render()}
+function syncPrev(){if(showPrev)$('prev').innerHTML=md($('body').value)}
+function togglePrev(){showPrev=!showPrev;$('prev').style.display=showPrev?'block':'none';$('body').style.display=showPrev?'none':'block';$('prevb').style.background=showPrev?'var(--sel)':'';syncPrev()}
+function togglePin(){const n=curNote();n.pinned=!n.pinned;n.upd=Date.now();persist();$('pinb').textContent=n.pinned?'★ Pinned':'☆ Pin';render()}
+function del(){if(!confirm('Delete this note?'))return;notes=notes.filter(x=>x.id!=cur);cur=null;persist();$('bar').style.display='none';$('editor').style.display='none';$('empty').style.display='grid';render()}
+function expMd(){const n=curNote();const b=new Blob(['# '+n.title+'\n\n'+n.body],{type:'text/markdown'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(n.title||'note')+'.md';a.click()}
+// encryption (AES-GCM from passphrase via PBKDF2)
+async function keyFrom(pw,salt){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function enc(txt,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const k=await keyFrom(pw,salt);const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(txt));return {salt:[...salt],iv:[...iv],ct:[...new Uint8Array(c)]}}
+async function dec(e,pw){const k=await keyFrom(pw,new Uint8Array(e.salt));const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(e.iv)},k,new Uint8Array(e.ct));return new TextDecoder().decode(p)}
+async function lockNote(){const n=curNote();if(!n)return;const pw=prompt('Set a passphrase to encrypt this note:');if(!pw)return;save();n.enc=await enc(n.body,pw);n.body='';n.locked=true;persist();$('editor').style.display='none';$('bar').style.display='none';$('empty').style.display='grid';$('empty').textContent='🔒 Note locked.';cur=null;render()}
+// on-device AI via Ollama
+async function ai(instr){const n=curNote();if(!n)return;const box=$('ai'),out=$('aiout');box.style.display='block';out.textContent='Thinking on-device…';
+ try{const r=await fetch('http://127.0.0.1:11434/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:localStorage.getItem('lumix-model')||'llama3.2:3b',stream:false,prompt:instr+'\n\n---\n'+($('title').value)+'\n'+($('body').value)})});
+  const j=await r.json();out.textContent=j.response?.trim()||'(no response)';window._aiLast=out.textContent;}
+ catch(e){out.textContent='Lumix runs on-device with a local model. Install one in Lumix → Models (Ollama), then this works with no internet and nothing leaves your PC.';window._aiLast=''}}
+function aiInsert(){if(!window._aiLast)return;$('body').value+='\n\n'+window._aiLast;save();syncPrev();$('ai').style.display='none'}
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key=='n'){e.preventDefault();newNote()}});
+if(!notes.length){notes=[{id:uid(),title:'Welcome to Lumin Notes',body:'Everything here stays **on your device**.\n\n- Markdown with live **preview**\n- **Tags** and search\n- **Lock** a note to encrypt it (AES-GCM)\n- **✦ Summarize / Improve** run on a local model — nothing leaves your PC\n- Export any note as `.md`\n\nPress **+** to start.',tags:['welcome'],pinned:true,locked:false,enc:null,upd:Date.now()}];persist()}
+render();
+</script></body></html>

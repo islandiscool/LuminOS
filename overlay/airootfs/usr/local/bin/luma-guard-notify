@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Files every real-time detection into Luma Guard's quarantine (with where it came from) and alerts the user.
+LOG=/var/log/clamav/clamonacc.log; IN=/var/lib/luma-guard/incoming; Q=/var/lib/luma-guard/quarantine
+touch "$LOG"
+tail -n0 -F "$LOG" | while read -r line; do
+  [[ "$line" == *" FOUND"* ]] || continue
+  body=${line#*-> }; body=${body%% FOUND*}; path=${body%: *}; virus=${body##*: }
+  sleep 1
+  src="$IN/$(basename "$path")"; id=$(date +%s%N | tail -c 9)
+  if [[ -f "$src" ]]; then mkdir -p "$Q/$id" && mv -f "$src" "$Q/$id/file" && chmod 000 "$Q/$id/file" && printf '%s\n%s\n%s\n' "$path" "$virus" "$(date '+%F %T')" > "$Q/$id/info"; fi
+  /usr/local/bin/luma-guard event "$virus" "$path"
+done

@@ -1,0 +1,10 @@
+id	name	kind	ref	source
+lumin-light	Lumin Light (default)	global	org.luminos.light	builtin
+lumin-dark	Lumin Dark	global	org.luminos.dark	builtin
+lumin-aurora	Aurora Glass	global	org.luminos.aurora	builtin
+graphite	Graphite	global	org.kde.graphite	kde-store:1598493
+layan	Layan	global	org.kde.layan	kde-store:1591591
+sweet	Sweet	global	org.kde.sweet	kde-store:1294174
+whitesur	WhiteSur (macOS-like)	global	org.kde.whitesur	kde-store:1403328
+nordic	Nordic	global	org.kde.nordic	kde-store:1207896
+orchis	Orchis	global	org.kde.orchis	kde-store:1357889

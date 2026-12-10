@@ -1,0 +1,8 @@
+[Unit]
+Description=Luma Guard YARA rules update
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/luma-guard update

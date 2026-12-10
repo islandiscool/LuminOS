@@ -1,0 +1,25 @@
+#id	name	source	ref	desktop-id	price
+zoom	Zoom Workplace	flatpak	us.zoom.Zoom	us.zoom.Zoom	free
+webex	Webex	flatpak	com.webex.meet	com.webex.meet	free
+steam	Steam	native	steam	steam	free
+slack	Slack	flatpak	com.slack.Slack	com.slack.Slack	free
+teams	Microsoft Teams	flatpak	com.github.IsmaelMartinez.teams_for_linux	com.github.IsmaelMartinez.teams_for_linux	free
+spotify	Spotify	flatpak	com.spotify.Client	com.spotify.Client	free
+discord	Discord	flatpak	com.discordapp.Discord	com.discordapp.Discord	free
+vscode	Visual Studio Code	flatpak	com.visualstudio.code	com.visualstudio.code	free
+blender	Blender	flatpak	org.blender.Blender	org.blender.Blender	free
+obs	OBS Studio	flatpak	com.obsproject.Studio	com.obsproject.Studio	free
+figma	Figma	webapp	https://www.figma.com	lumin-webapp-figma	free
+notion	Notion	webapp	https://www.notion.so	lumin-webapp-notion	free
+obsidian	Obsidian	flatpak	md.obsidian.Obsidian	md.obsidian.Obsidian	free
+chrome	Google Chrome	aur	google-chrome	google-chrome	free
+firefox	Firefox	native	firefox	firefox	free
+brave	Brave	flatpak	com.brave.Browser	com.brave.Browser	free
+signal	Signal	flatpak	org.signal.Signal	org.signal.Signal	free
+krita	Krita	flatpak	org.kde.krita	org.kde.krita	free
+gimp	GIMP	flatpak	org.gimp.GIMP	org.gimp.GIMP	free
+telegram	Telegram	flatpak	org.telegram.desktop	org.telegram.desktop	free
+godot	Godot	flatpak	org.godotengine.Godot	org.godotengine.Godot	free
+libreoffice	LibreOffice	flatpak	org.libreoffice.LibreOffice	org.libreoffice.LibreOffice	free
+sublime	Sublime Text	aur	sublime-text-4	sublime_text	$99
+davinci	DaVinci Resolve	aur	davinci-resolve	com.blackmagicdesign.resolve	free

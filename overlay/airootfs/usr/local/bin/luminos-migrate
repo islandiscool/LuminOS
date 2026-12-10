@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# luminos-migrate: bring your files over from Windows on the same PC (read-only; Windows is never changed).
+# Copies Desktop, Documents, Downloads, Pictures, Music and Videos, plus browser bookmarks, into ~/From-Windows.
+set -uo pipefail
+dest="$HOME/From-Windows"; mnt=$(mktemp -d)
+found=0
+for dev in $(lsblk -lnpo NAME,FSTYPE | awk '$2=="ntfs"||$2=="ntfs3"{print $1}'); do
+  sudo mount -t ntfs3 -o ro "$dev" "$mnt" 2>/dev/null || continue
+  if [[ -d "$mnt/Users" ]]; then
+    for u in "$mnt"/Users/*/; do
+      name=$(basename "$u"); [[ "$name" =~ ^(Public|Default|Default\ User|All\ Users)$ ]] && continue
+      [[ -d "$u/Documents" ]] || continue
+      found=1; echo "Found Windows user '$name' on $dev"
+      read -rp "Copy their files to $dest/$name? [Y/n] " ok; [[ "${ok,,}" == n* ]] && continue
+      mkdir -p "$dest/$name"
+      for f in Desktop Documents Downloads Pictures Music Videos; do
+        [[ -d "$u/$f" ]] && rsync -a --info=progress2 --exclude='desktop.ini' "$u/$f" "$dest/$name/"
+      done
+      mkdir -p "$dest/$name/Browser bookmarks"
+      for b in "Google/Chrome" "Microsoft/Edge" "BraveSoftware/Brave-Browser"; do
+        f="$u/AppData/Local/$b/User Data/Default/Bookmarks"; [[ -f "$f" ]] && cp "$f" "$dest/$name/Browser bookmarks/$(basename "$(dirname "$b")")-$(basename "$b").json"
+      done
+      echo "Done: $dest/$name   (import bookmarks in Brave: Settings → Import bookmarks and settings)"
+    done
+  fi
+  sudo umount "$mnt"
+done
+rmdir "$mnt"
+((found)) || echo "No Windows installation found on this PC's drives."

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# luminos-drivers: detect hardware and install the right drivers (NVIDIA, Broadcom Wi-Fi, CPU microcode).
+#   luminos-drivers           show what would be installed
+#   sudo luminos-drivers --install
+set -uo pipefail
+want=(); notes=()
+gpu=$(lspci -nn | grep -Ei 'vga|3d|display')
+if grep -qi nvidia <<<"$gpu"; then
+  # Open kernel modules support Turing (GTX 16xx / RTX 20xx) and newer.
+  if grep -Eqi 'RTX|GTX 16|TU1|GA1|AD1|GB2|\[10de:(1e|1f|2[0-9a-f])' <<<"$gpu"; then
+    want+=(nvidia-open nvidia-utils nvidia-settings); grep -q '^\[multilib\]' /etc/pacman.conf && want+=(lib32-nvidia-utils)
+  else
+    notes+=("Older NVIDIA card: the open-source nouveau driver stays in use. For full speed install the legacy driver from the AUR (nvidia-580xx-dkms or older).")
+  fi
+fi
+grep -qi 'BCM43' < <(lspci -nn) && want+=(broadcom-wl-dkms linux-headers)
+grep -qi GenuineIntel /proc/cpuinfo && want+=(intel-ucode)
+grep -qi AuthenticAMD /proc/cpuinfo && want+=(amd-ucode)
+grep -qi 'Intel' <<<"$gpu" && want+=(intel-media-driver vulkan-intel)
+grep -Eqi 'AMD|ATI' <<<"$gpu" && want+=(vulkan-radeon libva-mesa-driver)
+echo "Graphics: ${gpu:-none found}"
+missing=(); for p in "${want[@]}"; do pacman -Q "$p" &>/dev/null || missing+=("$p"); done
+((${#missing[@]})) && echo "Drivers to install: ${missing[*]}" || echo "All recommended drivers are installed."
+for n in "${notes[@]}"; do echo "Note: $n"; done
+if [[ "${1:-}" == --install && ${#missing[@]} -gt 0 ]]; then
+  [[ $EUID -eq 0 ]] || exec sudo "$0" --install
+  [[ -d /run/archiso ]] && { echo "Live session: drivers load from the ISO; installing happens on your installed system."; exit 0; }
+  snapper -c root create --description "Before driver install" 2>/dev/null || true
+  pacman -Syu --needed --noconfirm "${missing[@]}" && echo "Done. Restart to use the new drivers."
+fi

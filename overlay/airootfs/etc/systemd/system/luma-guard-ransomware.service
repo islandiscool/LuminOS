@@ -1,0 +1,11 @@
+[Unit]
+Description=Luma Guard ransomware shield
+After=local-fs.target
+
+[Service]
+ExecStart=/usr/local/bin/luma-guard-ransomware
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

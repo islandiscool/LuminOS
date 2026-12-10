@@ -1,0 +1,9 @@
+[Unit]
+Description=Luma Guard: scan every download before it is opened
+After=graphical-session.target
+[Service]
+ExecStart=/usr/local/bin/lumin-download-watch
+Restart=on-failure
+Nice=10
+[Install]
+WantedBy=default.target

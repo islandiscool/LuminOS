@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# lumin-glass — liquid glass + jelly motion controls (Settings → Appearance uses this).
+#   lumin-glass intensity <0-100>     how much the background shows through panels, docks and windows
+#   lumin-glass mode frosted|clear     frosted = deep blur and soft white tint; clear = light blur, more refraction/noise
+#   lumin-glass jelly on|off [0-100]   springy, wobbly windows (KWin Wobbly Windows) and how bouncy they are
+#   lumin-glass status
+set -euo pipefail
+kw() { kwriteconfig6 --file kwinrc "$@"; }
+kr() { kreadconfig6 --file kwinrc "$@"; }
+st=${XDG_CONFIG_HOME:-$HOME/.config}/lumin-glass; touch "$st"; . "$st" 2>/dev/null || true
+INT=${INT:-60}; MODE=${MODE:-frosted}; JELLY=${JELLY:-on}; BOUNCE=${BOUNCE:-50}
+apply() {
+  # KWin Blur: strength 1-15, noise 0-14. Frosted → more blur, less noise; clear → less blur, more texture.
+  local s n
+  if [[ $MODE == frosted ]]; then s=$(( 4 + INT * 11 / 100 )); n=$(( INT / 25 )); else s=$(( 1 + INT * 5 / 100 )); n=$(( 2 + INT * 8 / 100 )); fi
+  kw --group Plugins --key blurEnabled true; kw --group Effect-blur --key BlurStrength "$s"; kw --group Effect-blur --key NoiseStrength "$n"
+  # panel / dock / window translucency (Plasma theme opacity via Kvantum when present)
+  local op=$(( 100 - INT * 55 / 100 ))
+  [[ -f ~/.config/Kvantum/kvantum.kvconfig ]] && sed -i -E "s/^(reduce_window_opacity=).*/\1$(( (100 - op) / 2 ))/" ~/.config/Kvantum/LuminOS/LuminOS.kvconfig 2>/dev/null || true
+  kwriteconfig6 --file plasmashellrc --group PlasmaViews --group Panel\ 2 --key panelOpacity 2 2>/dev/null || true
+  # jelly
+  kw --group Plugins --key wobblywindowsEnabled "$([[ $JELLY == on ]] && echo true || echo false)"
+  kw --group Effect-wobblywindows --key Stiffness $(( 30 - BOUNCE * 25 / 100 )); kw --group Effect-wobblywindows --key Drag $(( 95 - BOUNCE * 15 / 100 ))
+  kw --group Effect-wobblywindows --key WobblynessLevel $(( BOUNCE * 4 / 100 ))
+  printf 'INT=%s\nMODE=%s\nJELLY=%s\nBOUNCE=%s\n' "$INT" "$MODE" "$JELLY" "$BOUNCE" > "$st"
+  qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || dbus-send --session --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure 2>/dev/null || true
+}
+case ${1:-status} in
+  intensity) INT=$(( ${2:?0-100} > 100 ? 100 : $2 )); apply; echo "✓ glass intensity $INT" ;;
+  mode) [[ ${2:-} =~ ^(frosted|clear)$ ]] || { echo "mode frosted|clear"; exit 1; }; MODE=$2; apply; echo "✓ $MODE glass" ;;
+  jelly) JELLY=${2:?on|off}; BOUNCE=${3:-$BOUNCE}; apply; echo "✓ jelly motion $JELLY ($BOUNCE)" ;;
+  status) echo "intensity=$INT mode=$MODE jelly=$JELLY bounce=$BOUNCE blur=$(kr --group Effect-blur --key BlurStrength 2>/dev/null || echo ?)" ;;
+  *) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

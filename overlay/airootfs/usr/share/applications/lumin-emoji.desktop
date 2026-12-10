@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LuminOS Emoji
+Comment=Copy the LuminOS spark emoji
+Icon=face-smile
+Exec=lumin-emoji
+Categories=Utility;

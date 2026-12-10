@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Adaptive brightness from the ambient-light sensor (and a gentle warm-shift when the room is warm,
+# if a thermal/temperature sensor is present). Needs iio-sensor-proxy + a real ALS; exits quietly if absent.
+set -uo pipefail
+command -v gdbus >/dev/null || exit 0
+have_als=$(gdbus call --system --dest net.hadess.SensorProxy --object-path /net/hadess/SensorProxy \
+  --method org.freedesktop.DBus.Properties.Get net.hadess.SensorProxy HasAmbientLight 2>/dev/null)
+[[ $have_als == *true* ]] || { echo "No ambient-light sensor on this machine."; exit 0; }
+gdbus call --system --dest net.hadess.SensorProxy --object-path /net/hadess/SensorProxy \
+  --method net.hadess.SensorProxy.ClaimLight >/dev/null 2>&1
+bl=$(ls -d /sys/class/backlight/* 2>/dev/null | head -1); [[ -n $bl ]] || exit 0
+max=$(cat "$bl/max_brightness")
+trap 'gdbus call --system --dest net.hadess.SensorProxy --object-path /net/hadess/SensorProxy --method net.hadess.SensorProxy.ReleaseLight >/dev/null 2>&1' EXIT
+while :; do
+  lux=$(gdbus call --system --dest net.hadess.SensorProxy --object-path /net/hadess/SensorProxy \
+    --method org.freedesktop.DBus.Properties.Get net.hadess.SensorProxy LightLevel 2>/dev/null | grep -oE '[0-9.]+' | head -1)
+  [[ -n $lux ]] || { sleep 4; continue; }
+  # map 0..400 lux -> 8%..100%
+  pct=$(awk -v l="$lux" 'BEGIN{p=8+l/400*92;if(p>100)p=100;if(p<5)p=5;printf "%d",p}')
+  val=$((max*pct/100))
+  # warm the screen a touch when the chassis runs hot (reads first thermal zone °C)
+  t=$(awk '{printf "%d",$1/1000}' /sys/class/thermal/thermal_zone0/temp 2>/dev/null || echo 0)
+  if command -v gammastep >/dev/null && (( t > 55 )); then gammastep -O 4200 >/dev/null 2>&1 & fi
+  printf '%s' "$val" | (tee "$bl/brightness" >/dev/null 2>&1 || pkexec tee "$bl/brightness" >/dev/null)
+  sleep 5
+done

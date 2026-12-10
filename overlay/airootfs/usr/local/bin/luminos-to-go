@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# luminos-to-go: make a portable LuminOS USB that keeps your files, apps and settings (like Windows To Go).
+#   sudo luminos-to-go /dev/sdX [luminos.iso]
+# Writes LuminOS to the stick, then turns all remaining space into a LUMINOS_TOGO partition.
+# Boot the stick on any PC and choose "LuminOS To Go" in the boot menu.
+set -euo pipefail
+dev=${1:-}; iso=${2:-}
+[[ $EUID -eq 0 ]] || exec sudo "$0" "$@"
+if [[ -z "$dev" ]]; then
+  echo "Removable drives:"; lsblk -d -o NAME,SIZE,MODEL,TRAN,RM | awk 'NR==1 || $NF==1'; echo
+  echo "usage: sudo luminos-to-go /dev/sdX [luminos.iso]"; exit 1
+fi
+[[ -b "$dev" ]] || { echo "$dev is not a disk."; exit 1; }
+[[ "$(lsblk -dno RM "$dev")" == "1" || "$(lsblk -dno TRAN "$dev")" == "usb" ]] || { echo "$dev doesn't look like a USB drive. Refusing, to protect your internal disks."; exit 1; }
+root_disk=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null || true)
+[[ -n "$root_disk" && "/dev/$root_disk" == "$dev" ]] && { echo "That's the disk you're running from. Refusing."; exit 1; }
+if [[ -z "$iso" ]]; then
+  iso=$(ls -t /home/*/Downloads/luminos*.iso 2>/dev/null | head -1 || true)
+fi
+[[ -n "$iso" && -e "$iso" ]] || { echo "Tell me which LuminOS ISO to use: sudo luminos-to-go $dev path/to/luminos.iso"; exit 1; }
+size=$(lsblk -dnbo SIZE "$dev"); (( size >= 16*1024**3 )) || echo "Note: a 32 GB or bigger stick is recommended."
+echo; lsblk -o NAME,SIZE,MODEL,LABEL "$dev"; echo
+read -rp "EVERYTHING on $dev will be erased. Type the device name ($dev) to continue: " ok
+[[ "$ok" == "$dev" ]] || { echo "Cancelled."; exit 1; }
+umount "$dev"* 2>/dev/null || true
+echo "Writing LuminOS…"
+dd if="$iso" of="$dev" bs=4M status=progress oflag=sync conv=fsync
+partprobe "$dev"; sleep 2
+echo "Creating the LUMINOS_TOGO partition for your files and changes…"
+echo ',,L' | sfdisk --append --no-reread "$dev" >/dev/null
+partprobe "$dev"; sleep 2
+part=$(lsblk -lnpo NAME,TYPE "$dev" | awk '$2=="part"{p=$1} END{print p}')
+mkfs.ext4 -F -L LUMINOS_TOGO "$part" >/dev/null
+sync
+echo; echo "Done. Boot this USB on any PC and pick \"LuminOS To Go (keeps your files and changes)\"."
+echo "Tip: set a password the first time (open Settings, then Users), since the stick goes where you go."

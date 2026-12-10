@@ -1,0 +1,19 @@
+## Optional: thousands more tools from the BlackArch repository.
+## Turn on with:  WITH_BLACKARCH=1 sudo ./build.sh
+## Every category adds a lot. All of them together make a very large ISO (tens of GB). Delete lines you don't want.
+blackarch-recon
+blackarch-scanner
+blackarch-webapp
+blackarch-exploitation
+blackarch-cracker
+blackarch-wireless
+blackarch-sniffer
+blackarch-spoof
+blackarch-forensic
+blackarch-reversing
+blackarch-fuzzer
+blackarch-social
+blackarch-crypto
+blackarch-networking
+blackarch-mobile
+blackarch-malware

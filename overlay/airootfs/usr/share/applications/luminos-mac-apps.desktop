@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Mac App Finder
+Comment=Find the Linux version of a macOS app
+Icon=system-search
+Exec=/usr/local/bin/luminos-open-mac %f
+MimeType=application/x-apple-diskimage;application/x-xar;
+NoDisplay=true
+Categories=System;

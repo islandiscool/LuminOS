@@ -1,0 +1,5 @@
+## LuminOS Lite — lean set for older / low-RAM machines
+## (intentionally small; builds on the base, skips heavy extras)
+featherpad
+qpdfview
+pcmanfm-qt

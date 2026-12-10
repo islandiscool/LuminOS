@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "LuminOS-Sun",
+    "Name": "LuminOS Sun",
+    "License": "CC-BY-SA-4.0",
+    "Authors": [
+      {
+        "Name": "LuminOS"
+      }
+    ]
+  }
+}

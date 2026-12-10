@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "LuminOS" }],
+        "Category": "",
+        "Description": "Linux, but ridiculously polished.",
+        "Id": "org.luminos.desktop",
+        "License": "GPL-2.0+",
+        "Name": "LuminOS",
+        "Version": "0.1"
+    },
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "X-Plasma-MainScript": "defaults"
+}

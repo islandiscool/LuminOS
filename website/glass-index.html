@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LuminOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a keynote-grade reveal for a desktop OS; calm, luminous, expensive
+   IDEA the page is the OS itself: glass windows float in deep space over the Halo wallpaper and glide into a desktop
+   PICTURE live 3D refractive glass windows (real transmission) over the wallpaper; the whole site floats on that bloom
+   COLOUR deep teal-ink #03141a ground, glass white, cyan #46e0ff lead, coral #ff6b5a accent, gold #ffc65a small
+   TYPE Sora 600 display + Inter text
+   LAYOUT title across the top, the 3D stage full width beneath; phone: title, stage, buttons */
+:root{color-scheme:dark;--bg:#03141a;--ink:#f2fbff;--mute:#a9c4cc;--cy:#46e0ff;--co:#ff6b5a;--go:#ffc65a;--glass:rgba(255,255,255,.07);--edge:rgba(255,255,255,.22)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;margin:0;line-height:1.05;letter-spacing:-.03em;text-wrap:balance;font-weight:600}
+h2{font-size:clamp(34px,4.8vw,58px)}
+h3{font-size:21px;letter-spacing:-.01em}
+p{margin:0}
+.band{position:relative;padding-block:clamp(64px,9vw,140px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mute);font-size:18px;max-width:60ch}
+.lg{position:relative;isolation:isolate;background:linear-gradient(150deg,rgba(255,255,255,.20),rgba(255,255,255,.07) 38%,rgba(255,255,255,.04) 62%,rgba(255,255,255,.10));box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -1px 1px rgba(255,255,255,.18),inset 0 0 30px rgba(255,255,255,.07),0 24px 60px -28px rgba(0,0,0,.75);backdrop-filter:blur(30px) saturate(1.9) brightness(1.1);-webkit-backdrop-filter:blur(30px) saturate(1.9) brightness(1.1)}
+.lg::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(255,255,255,.18) 30%,rgba(255,255,255,.05) 55%,rgba(150,225,255,.55) 85%,rgba(255,255,255,.8));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.lg::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:.5;mix-blend-mode:overlay;background:radial-gradient(130% 70% at 15% -10%,rgba(255,255,255,.45),transparent 50%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;color:var(--ink);font:600 16px Inter,sans-serif;text-decoration:none;cursor:pointer;border:1px solid var(--edge);white-space:nowrap;transition:transform .35s cubic-bezier(.2,1.4,.4,1),background .3s}
+.btn:hover{transform:translateY(-2px) scale(1.02)}
+.btn:active{transform:scale(.97)}
+.btn.solid{background:var(--ink);color:#03141a;border-color:transparent}
+:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+#bgwall{position:fixed;inset:0;z-index:-2;background:url(wall-soft.jpg) 50% 50%/cover}
+#bgwall::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(3,20,26,.35),rgba(3,20,26,.82))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="bgwall" aria-hidden="true"></div>
+
+<style>
+nav{position:sticky;top:14px;z-index:60;margin:14px auto 0;width:min(1240px,calc(100% - 32px));display:flex;align-items:center;gap:18px;padding:8px 8px 8px 18px;border-radius:999px}
+.brand{display:flex;align-items:center;gap:10px;font:600 19px Sora,sans-serif;text-decoration:none;color:var(--ink);letter-spacing:-.02em}
+.brand img{width:28px;height:28px}
+nav .links{display:flex;gap:4px;margin-left:auto}
+nav .links a{padding:9px 14px;border-radius:999px;text-decoration:none;color:var(--mute);font-size:15px;font-weight:500;transition:color .2s,background .2s}
+nav .links a:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+#snd{min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--edge);background:rgba(255,255,255,.06);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px}
+#snd[aria-pressed=true]{background:rgba(70,224,255,.22);border-color:rgba(70,224,255,.6)}
+@media(max-width:780px){nav .links{display:none}#snd{margin-left:auto}}
+</style>
+<nav class="lg">
+  <a class="brand" href="#top"><img src="logo.svg" alt="">LuminOS</a>
+  <div class="links"><a href="#features">Features</a><a href="#smart">Safety</a><a href="#toolkit">Toolkit</a><a href="#sounds">Sounds</a><a href="#build">Get it</a></div>
+  <button id="snd" type="button" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l5 4V4L6 8z" fill="currentColor"/><path d="M14 7a4 4 0 0 1 0 6M16 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Sound off</span></button>
+</nav>
+
+<style>
+.hero{padding-top:clamp(40px,6vw,84px);padding-bottom:20px}
+.hero .top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:36px;align-items:end}
+.hero h1{font-size:clamp(44px,6.6vw,92px);font-weight:600}
+.hero h1 span{color:var(--cy)}
+.hero .side{display:grid;gap:22px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.stage{position:relative;height:clamp(420px,62vw,760px);margin-top:clamp(18px,3vw,36px);border-radius:clamp(18px,2.4vw,34px);overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 50px 120px -40px rgba(0,0,0,.9)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:pan-y}
+.stage .fall{position:absolute;inset:0;background:url(wall.jpg) center/cover;display:none}
+.stage.nogl .fall{display:block}
+.cap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:16px;color:var(--mute);font-size:14px}
+@media(max-width:860px){.hero .top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ctas .btn{flex:1}.stage{height:min(78vh,560px)}}
+</style>
+<header class="hero band" id="top">
+  <div class="wrap">
+    <div class="top">
+      <h1>Linux, made of <span>light</span> and glass.</h1>
+      <div class="side">
+        <p class="lede">LuminOS is a Linux desktop with a Mac-level finish. It comes with offline AI, built-in safety for every browser and a full security toolkit, and the desktop builds itself every time it starts.</p>
+        <div class="ctas"><button class="btn solid" id="boot" type="button">Play the reveal</button><a class="btn lg" href="#build">Build the ISO</a></div>
+      </div>
+    </div>
+    <div class="stage" id="stage"><canvas id="gl" aria-label="3D glass windows of the LuminOS desktop floating over the Halo wallpaper"></canvas><div class="fall"></div></div>
+    <div class="cap"><span>Real-time 3D. The glass refracts the Halo wallpaper behind it. Move your mouse, tap a window, then scroll.</span><span>Wallpaper: Halo, the LuminOS mark rendered in 3D</span></div>
+  </div>
+</header>
+
+<style>
+.feat .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:36px;align-items:end;margin-bottom:56px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px}
+.card{grid-column:span 2;display:flex;flex-direction:column;gap:12px;padding:26px;border-radius:30px;transition:transform .6s cubic-bezier(.2,1.2,.3,1)}
+.card:hover{transform:translateY(-4px)}
+.card.w{grid-column:span 3}
+.card p{color:var(--mute);font-size:16px}
+.toy{margin-top:auto;padding:16px;border-radius:20px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.1)}
+.spot{display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+.spot input{flex:1;background:none;border:0;color:var(--ink);font:500 17px Inter,sans-serif;height:50px;outline:none}
+.kb{font-size:12px;padding:3px 8px;border-radius:7px;border:1px solid var(--edge);color:var(--mute);white-space:nowrap}
+.res{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.res li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;font-size:15px;animation:rise .45s cubic-bezier(.2,1.3,.4,1) both}
+.res li:first-child{background:rgba(70,224,255,.18)}
+.res b{width:24px;height:24px;border-radius:7px;flex:none}
+.res small{margin-left:auto;color:var(--mute);font-size:13px}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.cc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tl{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border-radius:18px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer;text-align:left;transition:transform .3s cubic-bezier(.2,1.6,.4,1),background .3s}
+.tl:active{transform:scale(.95)}
+.tl i{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);transition:background .3s}
+.tl i svg{width:18px;height:18px}
+.tl[aria-pressed=true] i{background:var(--cy);color:#03141a}
+.tl small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.sl{grid-column:span 2;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:26px;border-radius:13px;background:linear-gradient(90deg,rgba(255,255,255,.9) var(--v,60%),rgba(255,255,255,.14) var(--v,60%));cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff}
+.perm{display:grid;gap:12px;justify-items:center;text-align:center}
+.perm .ap{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(140deg,var(--co),#ff9a6b)}
+.perm .row{display:flex;gap:10px;width:100%}
+.perm button{flex:1;min-height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.1);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.perm .ok{background:var(--cy);color:#03141a;border-color:transparent}
+.perm .st{min-height:22px;font-size:14px;color:var(--mute)}
+.vault{display:flex;align-items:center;gap:16px}
+.lock{width:72px;height:72px;flex:none;border:0;background:none;padding:0;cursor:pointer}
+.lock .sh{transition:transform .6s cubic-bezier(.2,1.8,.4,1);transform-origin:44px 28px}
+.lock.open .sh{transform:translateY(-7px) rotate(20deg)}
+.store{display:grid;gap:8px}
+.app{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600}
+.app b{width:40px;height:40px;border-radius:12px;flex:none}
+.app small{display:block;color:var(--mute);font-weight:500;font-size:12px}
+.app button{margin-left:auto;min-width:76px;min-height:36px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:var(--cy);font:700 14px Inter,sans-serif;cursor:pointer}
+.app button.done{color:var(--ink);background:rgba(70,224,255,.25)}
+.snap{display:flex;gap:8px;align-items:flex-end;height:104px}
+.snap button{flex:1;border-radius:10px 10px 4px 4px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.12);color:var(--ink);font:600 12px Inter,sans-serif;cursor:pointer;padding-top:6px;display:flex;justify-content:center;align-items:flex-start;transition:background .3s,transform .4s cubic-bezier(.2,1.6,.4,1)}
+.snap button.on{background:linear-gradient(var(--go),var(--co));color:#03141a;transform:translateY(-6px)}
+.snapst{margin-top:10px;font-size:14px;color:var(--mute)}
+@media(max-width:980px){.card,.card.w{grid-column:span 3}}
+@media(max-width:680px){.grid{grid-template-columns:minmax(0,1fr)}.card,.card.w{grid-column:auto}.feat .head{grid-template-columns:minmax(0,1fr)}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="g-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.7" fill="currentColor"/></symbol>
+  <symbol id="g-bt" viewBox="0 0 24 24"><path d="M7 7l10 9-5 4V4l5 4-10 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="g-moon" viewBox="0 0 24 24"><path d="M20 15A8.5 8.5 0 0 1 9 4a8.5 8.5 0 1 0 11 11z" fill="currentColor"/></symbol>
+  <symbol id="g-shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z" fill="currentColor"/></symbol>
+  <symbol id="g-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+</defs></svg>
+<section class="feat band" id="features">
+  <div class="wrap">
+    <div class="head"><h2>Everything you love about a Mac. None of the walls.</h2><p class="lede">Each glass card is a working miniature of the real feature. Try them.</p></div>
+    <div class="grid">
+      <article class="card w lg"><h3>Luma Search</h3><p>Press Meta + Space. Apps, settings, files, sums and tools, instantly.</p>
+        <div class="toy"><label class="spot"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="q" value="ma" autocomplete="off" aria-label="Search"><span class="kb">Meta Space</span></label><ul class="res" id="res"></ul></div></article>
+      <article class="card w lg"><h3>Control Center</h3><p>Wi-Fi, Bluetooth, Focus, VPN and brightness, in one sheet of glass.</p>
+        <div class="toy cc">
+          <button class="tl" type="button" aria-pressed="true"><i><svg><use href="#g-wifi"/></svg></i><span>Wi-Fi<small>Home</small></span></button>
+          <button class="tl" type="button" aria-pressed="true"><i><svg><use href="#g-bt"/></svg></i><span>Bluetooth<small>Earbuds</small></span></button>
+          <button class="tl" type="button" aria-pressed="false" data-k="Do not disturb"><i><svg><use href="#g-moon"/></svg></i><span>Focus<small>Off</small></span></button>
+          <button class="tl" type="button" aria-pressed="false" data-k="Through Tor"><i><svg><use href="#g-shield"/></svg></i><span>Private route<small>Off</small></span></button>
+          <label class="sl"><svg width="20" height="20" aria-hidden="true"><use href="#g-sun"/></svg><input type="range" id="bri" min="0" max="100" value="64" aria-label="Brightness"></label>
+        </div></article>
+      <article class="card lg"><h3>Apps ask first</h3><p>No app touches your mic, camera, files or location until you say so.</p>
+        <div class="toy perm"><div class="ap"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="3" width="7" height="12" rx="3.5" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></div><b>“Waveform” would like to use the microphone</b><div class="row"><button type="button" id="deny">Don’t allow</button><button type="button" class="ok" id="allow">Allow</button></div><div class="st" id="pst"></div></div></article>
+      <article class="card lg"><h3>LuminOS Vault</h3><p>Encrypted folders that seal themselves when you step away.</p>
+        <div class="toy vault"><button class="lock" id="lock" type="button" aria-label="Lock or unlock the Vault"><svg viewBox="0 0 72 72" width="72" height="72"><defs><linearGradient id="lk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#46e0ff"/><stop offset="1" stop-color="#ff6b5a"/></linearGradient></defs><path class="sh" d="M22 32v-8a14 14 0 0 1 28 0v8" fill="none" stroke="#dff7ff" stroke-width="5" stroke-linecap="round"/><rect x="12" y="30" width="48" height="34" rx="11" fill="url(#lk)"/><circle cx="36" cy="45" r="4.5" fill="#fff"/><path d="M36 48v7" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg></button><div><b id="vt">Sealed</b><p id="vs" style="font-size:15px">Tap to open Taxes 2026.</p></div></div></article>
+      <article class="card lg"><h3>Luma Store</h3><p>Flatpak and Arch apps in one place, permissions shown up front.</p><div class="toy store" id="store"></div></article>
+      <article class="card w lg"><h3>Snapshots</h3><p>The system saves itself before every update. If something breaks, boot yesterday.</p>
+        <div class="toy"><div class="snap" id="snap"></div><div class="snapst" id="snapst">Today is running. Tap a day to roll back.</div></div></article>
+      <article class="card w lg"><h3>Built in glass</h3><p>Translucent panels, blur behind every window, rounded glass decorations and soft motion everywhere. It runs on KDE Plasma 6 and Wayland, tuned frame by frame.</p>
+        <div class="toy" style="display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:14px"><span>Window buttons on the left</span><span>Genie minimize</span><span>Overview hot corner</span><span>Inter + JetBrains Mono</span><span>Light and dark themes</span></div></article>
+    </div>
+  </div>
+</section>
+
+<style>
+.smart .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:44px}
+.smart .card{grid-column:auto}
+.chk{display:flex;gap:8px}
+.chk input{flex:1;min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:var(--ink);font:500 16px Inter,sans-serif;padding:0 14px}
+.chk button{min-height:48px;padding:0 16px;border-radius:14px;border:0;background:var(--ink);color:#03141a;font:600 15px Inter,sans-serif;cursor:pointer}
+.verdict{display:flex;gap:14px;align-items:center;margin-top:14px}
+.light{width:54px;height:54px;border-radius:50%;flex:none;display:grid;place-items:center;font:700 18px Sora,sans-serif;color:#03141a;transition:background .4s,box-shadow .4s}
+.verdict ul{margin:6px 0 0;padding-left:18px;color:var(--mute);font-size:14px}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ex button{padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:var(--mute);font:500 12px Inter,sans-serif;cursor:pointer}
+.plan{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.plan li{padding:8px 12px;border-radius:12px;background:rgba(70,224,255,.12);font-size:14px;animation:rise .4s cubic-bezier(.2,1.3,.4,1) both}
+@media(max-width:980px){.smart .grid3{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="smart band" id="smart">
+  <div class="wrap">
+    <h2>Safer browsing, smarter desktop.</h2>
+    <p class="lede" style="margin-top:18px">Every browser and app on LuminOS gets encrypted DNS that blocks malware and a system-wide ad and tracker blocklist. On top of that sit a site safety score and an AI that runs entirely on your computer.</p>
+    <div class="grid3">
+      <article class="card lg"><h3>Luma Shield</h3><p>A green, yellow or red score for every site, checked against live phishing and malware lists on your own machine.</p>
+        <div class="toy"><form class="chk" id="shf"><input id="shu" value="paypal-secure-login.xyz" aria-label="Website address"><button type="submit">Check</button></form>
+        <div class="ex"><button type="button">github.com</button><button type="button">http://example.com</button><button type="button">apple-id-verify.top</button></div>
+        <div class="verdict"><div class="light" id="shl">–</div><div><b id="sht">Checking…</b><ul id="shr"></ul></div></div></div></article>
+      <article class="card lg"><h3>Lumin Command</h3><p>Say what you want in plain English. A local AI turns it into safe system actions and shows you the plan first.</p>
+        <div class="toy"><form class="chk" id="lcf"><input id="lcu" value="make it nighttime, focus mode, play my music" aria-label="Lumin Command"><button type="submit">Plan</button></form><ul class="plan" id="lcp"></ul></div></article>
+      <article class="card lg"><h3>Any link, live</h3><p>Paste a web page, video or YouTube link and it becomes your wallpaper or a frosted-glass desktop widget.</p>
+        <div class="toy"><div class="code" style="margin:0"><pre>luminos-wallpaper https://…
+luminos-widget https://…</pre></div><p style="margin-top:12px;font-size:14px">Or right-click the desktop: Live Wallpaper (any link), and the Web Widget (any link) widget.</p></div></article>
+    </div>
+  </div>
+</section>
+
+<style>
+.kit{background:linear-gradient(rgba(3,20,26,.0),rgba(3,20,26,.75) 18%,rgba(3,20,26,.75) 82%,rgba(3,20,26,0))}
+.kit .lay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(28px,4vw,64px);align-items:start;margin-top:44px}
+.term{border-radius:22px;overflow:hidden;background:rgba(2,10,14,.72)}
+.term .tb{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px;color:var(--mute)}
+.term .tb i{width:12px;height:12px;border-radius:50%;background:#ff6b5a}.term .tb i+i{background:#ffc65a}.term .tb i+i+i{background:#3ee08f}
+.term .tb span{margin-left:8px}
+.term pre{margin:0;padding:18px;min-height:340px;overflow-x:auto;font:13.5px/1.65 "JetBrains Mono",ui-monospace,Menlo,monospace;color:#cfeef6;white-space:pre}
+.term .c{color:var(--cy)}.term .g{color:#3ee08f}.term .y{color:var(--go)}.term .m{color:#7d98a1}
+.cats{display:grid;gap:14px}
+.cat{padding:16px 18px;border-radius:20px}
+.cat h3{font-size:17px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{padding:4px 10px;border-radius:999px;font-size:13px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#dcefF5}
+.note{margin-top:22px;color:var(--mute);font-size:14px;max-width:70ch}
+@media(max-width:900px){.kit .lay{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="kit band" id="toolkit">
+  <div class="wrap">
+    <h2>A full security and OSINT lab, out of the box.</h2>
+    <p class="lede" style="margin-top:18px">About 120 tools are preinstalled from Arch’s official repositories. Turn on one switch and BlackArch adds thousands more.</p>
+    <div class="lay">
+      <div class="term lg"><div class="tb"><i></i><i></i><i></i><span>Terminal: sample session</span></div><pre id="tty"></pre></div>
+      <div class="cats" id="cats"></div>
+    </div>
+    <p class="note">The terminal shows a sample session against a lab network. Use these tools only on systems you own or have written permission to test.</p>
+  </div>
+</section>
+
+<style>
+.snd .lay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(28px,5vw,80px);align-items:center}
+.orbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,2.4vw,28px);padding:clamp(18px,3vw,36px);border-radius:34px}
+.orb{display:grid;justify-items:center;gap:10px;border:0;background:none;color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer;text-align:center}
+.orb b{width:min(100%,104px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95),rgba(255,255,255,.25) 18%,transparent 40%),radial-gradient(circle at 70% 80%,var(--c) ,transparent 70%),radial-gradient(circle,rgba(255,255,255,.12),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset -10px -14px 30px rgba(0,0,0,.25),0 18px 40px -16px var(--c);transition:transform .6s cubic-bezier(.2,1.8,.4,1)}
+.orb:hover b{transform:translateY(-6px) scale(1.04)}
+.orb.hit b{animation:ripple .9s cubic-bezier(.2,1.4,.4,1)}
+@keyframes ripple{20%{transform:scale(.9)}55%{transform:scale(1.08)}100%{transform:none}}
+@media(max-width:860px){.snd .lay{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:460px){.orbs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="snd band" id="sounds">
+  <div class="wrap lay">
+    <div><h2>Sounds like a xylophone made of glass.</h2><p class="lede" style="margin-top:18px">The startup sound breathes in as the desktop assembles, then four glass-mallet notes say “LU-MIN-O-S” over a soft swell. Every sound is generated in code. Tap the glass to listen.</p>
+      <div class="ctas" style="margin-top:26px"><button class="btn solid" type="button" data-mp3="desktop-login">Play the full startup</button></div></div>
+    <div class="orbs lg" id="orbs"></div>
+  </div>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:44px}
+.step{display:grid;gap:12px;align-content:start;padding:26px;border-radius:28px}
+.step .n{font:600 15px Sora,sans-serif;color:var(--cy)}
+.step p{color:var(--mute);font-size:16px}
+.code{position:relative;border-radius:16px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1)}
+.code pre{margin:0;padding:16px;overflow-x:auto;font:13px/1.6 ui-monospace,Menlo,monospace;color:#d8f4fb}
+.code button{position:absolute;top:8px;right:8px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--edge);background:rgba(255,255,255,.12);color:var(--ink);font:600 12px Inter,sans-serif;cursor:pointer}
+.flags{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.flags code{padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-size:14px}
+.road{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:40px}
+.ms{padding:20px;border-radius:24px;display:grid;gap:8px;align-content:start}
+.ms b{font:600 26px Sora,sans-serif}
+.ms p{color:var(--mute);font-size:15px}
+.ms.now{box-shadow:inset 0 0 0 1px rgba(70,224,255,.7),0 0 40px -10px rgba(70,224,255,.6)}
+footer{padding:40px max(5vw,16px);color:var(--mute);font-size:15px;background:rgba(3,20,26,.85)}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+@media(max-width:900px){.steps{grid-template-columns:minmax(0,1fr)}.road{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="build">
+  <div class="wrap">
+    <h2>Build it tonight.</h2>
+    <p class="lede" style="margin-top:18px">LuminOS 0.1 is a real, bootable ISO built on Arch Linux. There’s no public download yet, so you build it in three steps.</p>
+    <div class="steps">
+      <div class="step lg"><span class="n">Step 1</span><h3>Get an Arch box</h3><p>An Arch Linux computer or VM, or any machine with Docker. You need about 20 GB free with the toolkit.</p></div>
+      <div class="step lg"><span class="n">Step 2</span><h3>Run the build</h3><div class="code"><button type="button" data-copy>Copy</button><pre>docker run --rm -it --privileged \
+  -v "$PWD":/luminos archlinux:latest \
+  bash -c "pacman -Syu --noconfirm \
+  &amp;&amp; cd /luminos &amp;&amp; ./build.sh"</pre></div></div>
+      <div class="step lg"><span class="n">Step 3</span><h3>Boot it</h3><p>Open <code>out/luminos-*.iso</code> in VirtualBox, GNOME Boxes or UTM, or flash it to a USB stick. Then watch it assemble.</p></div>
+    </div>
+    <div class="flags"><code>WITH_SECURITY=0</code><code>WITH_BLACKARCH=1</code><code>WITH_AUR=0</code></div>
+    <h2 style="margin-top:clamp(64px,8vw,110px)">Where it goes next.</h2>
+    <div class="road">
+      <div class="ms lg now"><b>0.1</b><p>Bootable ISO, puzzle login, glass sounds, Halo wallpaper, security toolkit.</p></div>
+      <div class="ms lg"><b>0.2</b><p>Graphical installer, snapshots by default, custom login screen.</p></div>
+      <div class="ms lg"><b>0.3</b><p>Original icon set, welcome app, Quick Look.</p></div>
+      <div class="ms lg"><b>0.4</b><p>True liquid-glass KWin effect, Control Center, security hub app.</p></div>
+      <div class="ms lg"><b>1.0</b><p>The Luma desktop, with its own shell and compositor.</p></div>
+    </div>
+  </div>
+</section>
+<footer><div class="wrap"><a class="brand" href="#top"><img src="logo.svg" alt="">LuminOS</a><span>Free and open source. Original art and sounds. Not affiliated with Apple or Microsoft.</span></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= air & glass sound engine ================= */
+let AC=null,out=null,verb=null,soundOn=false,asked=false;
+function ac(){
+  if(!AC){
+    AC=new(window.AudioContext||window.webkitAudioContext)();
+    out=AC.createGain();out.gain.value=.7;out.connect(AC.destination);
+    // airy reverb from decaying noise
+    const len=AC.sampleRate*2.8,ir=AC.createBuffer(2,len,AC.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}
+    verb=AC.createConvolver();verb.buffer=ir;const wet=AC.createGain();wet.gain.value=.55;verb.connect(wet);wet.connect(AC.destination);
+  }
+  if(AC.state==='suspended')AC.resume();return AC;
+}
+const send=n=>{n.connect(out);n.connect(verb)};
+function glass(f,o={}){
+  /* glass mallet: xylophone-style strike (bar partials) + glassy ringing tail */
+  if(!soundOn)return;const a=ac(),t=a.currentTime+(o.at||0),dur=o.dur||1.4,vol=o.vol||.16,pan=o.pan||0;
+  const voice=(freq,amp,dk,type)=>{const os=a.createOscillator(),g=a.createGain();os.type=type||'sine';os.frequency.value=freq;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*amp,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+dk);
+    os.connect(g);let n=g;if(a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=pan;g.connect(p);n=p}send(n);os.start(t);os.stop(t+dk+.05)};
+  voice(f,1,dur*.55);            // bar fundamental
+  voice(f*3.93,.32,.09);         // xylophone "tock" partial, very short
+  voice(f*9.2,.08,.03);          // mallet click
+  voice(f*2,.14,dur);            // glassy octave ring
+  voice(f*1.0018,.35,dur*.9);    // slow beating shimmer
+}
+function air(o={}){
+  if(!soundOn)return;const a=ac(),t=a.currentTime+(o.at||0),dur=o.dur||.9;
+  const n=a.createBufferSource(),b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;
+  const bp=a.createBiquadFilter();bp.type='bandpass';bp.Q.value=.9;bp.frequency.setValueAtTime(o.f0||400,t);bp.frequency.exponentialRampToValueAtTime(o.f1||5000,t+dur*.8);
+  const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(o.vol||.12,t+dur*(o.peak||.55));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  n.connect(bp);bp.connect(g);send(g);n.start(t);n.stop(t+dur);
+}
+const NOTES=[587.3,659.3,740,880,987.8,1174.7,1318.5,1480,1760];
+const SCALE=[293.7,329.6,370,440,493.9,587.3,659.3,740,880,987.8,1174.7,1318.5,1480,1760,1975.5];
+function noteFor(el){
+  if(!el.dataset.note){const key=(el.id||'')+(el.getAttribute('aria-label')||'')+el.textContent.trim().slice(0,24)+[...document.querySelectorAll(el.tagName)].indexOf(el);let h=0;for(const c of key)h=(h*31+c.charCodeAt(0))>>>0;
+    const lo=el.closest('nav')?9:el.closest('.toy,.cc')?4:6;el.dataset.note=lo+(h%6)}
+  return SCALE[Math.min(SCALE.length-1,+el.dataset.note)];
+}
+const sfx={
+  hover:()=>glass(NOTES[5+Math.floor(Math.random()*4)],{vol:.04,dur:.6,atk:.02}),
+  tap:(i=0)=>{air({dur:.25,f0:2500,f1:7000,vol:.05});glass(NOTES[(i%5)+3],{vol:.12,dur:1.2})},
+  on:()=>{glass(880,{vol:.12});glass(1318.5,{vol:.1,at:.07})},
+  off:()=>{glass(1318.5,{vol:.1});glass(880,{vol:.1,at:.07})},
+  swoosh:(at=0)=>air({at,dur:1.1,f0:300,f1:4200,vol:.09,peak:.6}),
+  ting:(i,at=0)=>glass(NOTES[i%NOTES.length],{at,vol:.07,dur:1.4,pan:(i%3-1)*.6}),
+  sparkle:()=>[0,1,2,3].forEach(i=>glass(NOTES[4+i],{at:i*.06,vol:.06,dur:1.2}))
+};
+const mp3={};
+function playMp3(n){if(!soundOn)return;try{const a=mp3[n]||(mp3[n]=new Audio('s/'+n+'.mp3'));a.currentTime=0;a.play().catch(()=>{})}catch(e){}}
+const sndBtn=$('#snd');
+function setSound(on){soundOn=on;sndBtn.setAttribute('aria-pressed',on);sndBtn.querySelector('span').textContent=on?'Sound on':'Sound off';if(on)ac()}
+sndBtn.addEventListener('click',()=>{asked=true;setSound(!soundOn);if(soundOn)sfx.sparkle()});
+addEventListener('pointerdown',e=>{if(!asked&&!e.target.closest('#snd')){asked=true;setSound(true)}},{capture:true});
+const TAP='.btn,nav a,#snd,.tl,.perm button,.lock,.app button,.snap button,.code button,.spot,.chk button,.ex button';
+document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const b=e.target.closest(TAP+',.orb');if(b&&!b.contains(e.relatedTarget))glass(b.classList.contains('orb')?SCALE[12]:noteFor(b)*2,{vol:.025,dur:.5})});
+document.addEventListener('pointerdown',e=>{const b=e.target.closest(TAP);if(!b||b.matches('[data-mp3]'))return;
+  setTimeout(()=>{const f=noteFor(b);glass(f,{vol:.17});if(b.getAttribute('aria-pressed')==='false'||b.classList.contains('open')===false&&b.classList.contains('lock'))glass(f*1.5,{vol:.09,at:.07});else glass(f*1.25,{vol:.07,at:.07})},0)});
+
+/* ================= 3D reveal ================= */
+const stage=$('#stage'),cvs=$('#gl');
+function initGL(){
+  if(!window.THREE)throw new Error('three missing');
+  const T=THREE;
+  const R=new T.WebGLRenderer({canvas:cvs,antialias:true,powerPreference:'high-performance'});
+  R.setPixelRatio(Math.min(1.75,devicePixelRatio||1));R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+  const scene=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.1,200);
+  const wallTex=new T.TextureLoader().load('wall.jpg',t=>{const pm=new T.PMREMGenerator(R);scene.environment=pm.fromEquirectangular(t).texture;pm.dispose()});
+  wallTex.encoding=T.sRGBEncoding;wallTex.mapping=T.EquirectangularReflectionMapping;
+  const wallTex2=new T.TextureLoader().load('wall.jpg');wallTex2.encoding=T.sRGBEncoding;
+  const bg=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:wallTex2,toneMapped:false}));bg.position.z=-14;scene.add(bg);
+  scene.add(new T.AmbientLight(0xffffff,.4));const key=new T.DirectionalLight(0xffffff,1.2);key.position.set(-5,8,10);scene.add(key);
+
+  function rrect(w,h,r){const s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+  const glassMat=new T.MeshPhysicalMaterial({color:0xf4f8ff,metalness:0,roughness:.42,transmission:1,thickness:1.4,ior:1.45,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1.1,specularIntensity:1,sheen:.6,sheenColor:new T.Color(0xcfe9ff),sheenRoughness:.4,attenuationColor:new T.Color(0xeaf4ff),attenuationDistance:2.2});
+  function uiTex(w,h,draw,dark){const c=document.createElement('canvas'),s=2;c.width=w*s;c.height=h*s;const x=c.getContext('2d');x.scale(s,s);
+    const r=Math.min(48,h*.3*PX/PX*1);const frost=x.createLinearGradient(0,0,w*.4,h);frost.addColorStop(0,'rgba(255,255,255,.20)');frost.addColorStop(.5,'rgba(255,255,255,.07)');frost.addColorStop(1,'rgba(255,255,255,.12)');
+    rr(x,1,1,w-2,h-2,Math.min(46,h*.3),frost);
+    const rim=x.createLinearGradient(0,0,w,h);rim.addColorStop(0,'rgba(255,255,255,.95)');rim.addColorStop(.35,'rgba(255,255,255,.15)');rim.addColorStop(.7,'rgba(160,230,255,.12)');rim.addColorStop(1,'rgba(200,240,255,.6)');
+    x.lineWidth=2.5;x.strokeStyle=rim;x.stroke();
+    draw(x,w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t}
+  const F='600 ',FN='px Inter, system-ui, sans-serif';
+  function chrome(x,w,title){x.fillStyle='rgba(255,255,255,.9)';x.font='600 15'+FN;x.textAlign='center';x.fillText(title,w/2,26);x.textAlign='left';['#ff6b5a','#ffc65a','#3ee08f'].forEach((c,i)=>{x.fillStyle=c;x.beginPath();x.arc(22+i*20,21,6.5,0,7);x.fill()})}
+  function rr(x,a,b,w,h,r,f){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();x.fillStyle=f;x.fill()}
+  const wins=[
+    {name:'files',w:5.4,h:3.5,pos:[-2.4,.35,0],draw:(x,W,H)=>{chrome(x,W,'Files');x.fillStyle='rgba(255,255,255,.65)';x.font='500 14'+FN;['Home','Desktop','Documents','Projects','Vault','Trash'].forEach((s,i)=>x.fillText(s,24,80+i*30));
+      const cols=['#46e0ff','#ff6b5a','#ffc65a','#7cf0c8','#9fb4ff','#ff9ec0'];['Photos','Music','Lumen','Recon','Notes','Exports','ISO','Keys'].forEach((s,i)=>{const cx=190+(i%4)*112,cy=70+Math.floor(i/4)*120;rr(x,cx,cy+8,74,54,10,cols[i%6]);rr(x,cx,cy,34,16,6,cols[i%6]);x.fillStyle='rgba(255,255,255,.9)';x.font='500 13'+FN;x.textAlign='center';x.fillText(s,cx+37,cy+86);x.textAlign='left'})}},
+    {name:'term',w:4.6,h:2.9,pos:[2.85,-.95,.7],dark:true,draw:(x,W,H)=>{chrome(x,W,'Terminal');x.font='13px "JetBrains Mono", ui-monospace, monospace';
+      [['#46e0ff','$ nmap -sV 10.0.0.0/24'],['#a9c4cc','Nmap scan report for lab-router (10.0.0.1)'],['#3ee08f','22/tcp   open  ssh      OpenSSH 9.6'],['#3ee08f','80/tcp   open  http     nginx 1.26'],['#3ee08f','443/tcp  open  https    nginx 1.26'],['#a9c4cc','Nmap done: 256 IPs, 7 hosts up'],['#46e0ff','$ theHarvester -d example.com -b all'],['#ffc65a','[*] 14 hosts, 6 emails found'],['#46e0ff','$ ▍']].forEach((l,i)=>{x.fillStyle=l[0];x.fillText(l[1],22,66+i*22)})}},
+    {name:'search',w:5.2,h:.95,pos:[.25,2.7,1.3],draw:(x,W,H)=>{x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=3;x.beginPath();x.arc(34,H/2-2,10,0,7);x.stroke();x.beginPath();x.moveTo(41,H/2+5);x.lineTo(49,H/2+13);x.stroke();x.fillStyle='#fff';x.font='500 24'+FN;x.fillText('wiresh',66,H/2+8);x.fillStyle='rgba(255,255,255,.55)';x.fillText('ark',66+x.measureText('wiresh').width,H/2+8);x.font='500 14'+FN;x.textAlign='right';x.fillText('Meta Space',W-22,H/2+5)}},
+    {name:'cc',w:2.7,h:2.7,pos:[5.55,1.75,.35],draw:(x,W,H)=>{const t=[['Wi-Fi','#46e0ff',1],['Bluetooth','#46e0ff',1],['Focus','rgba(255,255,255,.2)',0],['Tor','#ff6b5a',1]];t.forEach((v,i)=>{const a=18+(i%2)*(W/2-8),b=18+Math.floor(i/2)*70;rr(x,a,b,W/2-26,58,16,'rgba(255,255,255,.14)');x.fillStyle=v[1];x.beginPath();x.arc(a+24,b+29,13,0,7);x.fill();x.fillStyle='#fff';x.font='600 13'+FN;x.fillText(v[0],a+44,b+34)});
+      ['Display','Sound'].forEach((s,i)=>{const b=172+i*52;rr(x,18,b,W-36,38,19,'rgba(255,255,255,.14)');rr(x,18,b,(W-36)*(i?.55:.75),38,19,'rgba(255,255,255,.85)');x.fillStyle='#03141a';x.font='600 12'+FN;x.fillText(s,32,b+24)})}},
+    {name:'music',w:2.9,h:1.35,pos:[-5.45,-2.35,.9],draw:(x,W,H)=>{const g=x.createLinearGradient(18,18,96,96);g.addColorStop(0,'#46e0ff');g.addColorStop(1,'#ff6b5a');rr(x,18,18,H-36,H-36,14,g);x.fillStyle='#fff';x.font='600 16'+FN;x.fillText('Air & Glass',H+4,48);x.fillStyle='rgba(255,255,255,.6)';x.font='500 13'+FN;x.fillText('LuminOS Sounds',H+4,70);rr(x,H+4,H-40,W-H-26,5,3,'rgba(255,255,255,.2)');rr(x,H+4,H-40,(W-H-26)*.4,5,3,'#fff')}},
+    {name:'clock',w:2.3,h:1.25,pos:[-5.6,2.55,.25],draw:(x,W,H)=>{const d=new Date();x.fillStyle='#fff';x.font='300 46px Sora, Inter, sans-serif';x.fillText(d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/i,''),22,66);x.fillStyle='rgba(255,255,255,.65)';x.font='500 14'+FN;x.fillText(d.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'}),24,96)}},
+    {name:'dock',w:7.4,h:1.05,pos:[0,-3.75,1.1],draw:(x,W,H)=>{const c=[['#46e0ff','#2a8cff'],['#3ee08f','#10a86a'],['#ff6b5a','#ff9a6b'],['#1b2a30','#0a1418'],['#ffc65a','#ff9e3d'],['#c9d6dc','#8aa0a8'],['#9fb4ff','#6f7dff']];const n=c.length,s=H-26,gap=(W-24-n*s)/(n-1);c.forEach((cc,i)=>{const g=x.createLinearGradient(0,13,0,13+s);g.addColorStop(0,cc[0]);g.addColorStop(1,cc[1]);rr(x,12+i*(s+gap),13,s,s,s*.28,g)})}}
+  ];
+  const PX=150,group=new T.Group();scene.add(group);
+  const items=wins.map((w,i)=>{
+    const o=new T.Group();
+    const slab=new T.Mesh(new T.ExtrudeGeometry(rrect(w.w,w.h,Math.min(.32,w.h*.3)),{depth:.08,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:5,curveSegments:16}),glassMat);
+    slab.position.z=-.09;o.add(slab);
+    if(w.dark){const tint=new T.Mesh(new T.ShapeGeometry(rrect(w.w-.02,w.h-.02,Math.min(.3,w.h*.3)),12),new T.MeshBasicMaterial({color:0x02090c,transparent:true,opacity:.55,toneMapped:false}));tint.position.z=.07;tint.material.opacity=.42;o.add(tint)}
+    const ui=new T.Mesh(new T.PlaneGeometry(w.w,w.h),new T.MeshBasicMaterial({map:uiTex(Math.round(w.w*PX),Math.round(w.h*PX),w.draw),transparent:true,toneMapped:false,depthWrite:false}));ui.position.z=.075;o.add(ui);
+    group.add(o);
+    const end=new T.Vector3(...w.pos);
+    let s=i*97+13;const r=()=>(s=s*16807%2147483647)/2147483647;
+    const start=new T.Vector3(end.x*1.9+(r()-.5)*6,end.y*1.6+(r()-.5)*5,-9-r()*10);
+    const q0=new T.Quaternion().setFromEuler(new T.Euler((r()-.5)*1.4,(r()-.5)*1.8,(r()-.5)*.6));
+    return {o,slab,end,start,q0,q1:new T.Quaternion(),delay:.15+i*.22,dur:1.9,pop:0,popV:0,popT:0,i,landed:false,dir:end.clone().setZ(end.z+3).normalize()};
+  });
+
+  let t0=performance.now()/1000,chimeAt=-1,running=true,last=t0;
+  const easeIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,easeOut=x=>1-Math.pow(1-x,4);
+  function play(sound){t0=performance.now()/1000;items.forEach(it=>it.landed=false);chimeAt=sound?3.15:-1;if(sound){items.forEach(it=>sfx.swoosh(it.delay))}}
+  const tilt={x:0,y:0,tx:0,ty:0};
+  cvs.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=cvs.getBoundingClientRect();tilt.tx=((e.clientX-r.left)/r.width-.5)*.32;tilt.ty=((e.clientY-r.top)/r.height-.5)*.2});
+  cvs.addEventListener('pointerleave',()=>{tilt.tx=0;tilt.ty=0});
+  const ray=new T.Raycaster(),mv=new T.Vector2();
+  cvs.addEventListener('click',e=>{const r=cvs.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(mv,cam);
+    const hit=ray.intersectObjects(items.map(i=>i.slab))[0];if(!hit)return;const it=items.find(i=>i.slab===hit.object);
+    it.popT=it.popT?0:1;it.popV+=it.popT?6:-4;sfx.tap(it.i)});
+
+  function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+    const f=Math.tan(cam.fov*Math.PI/360);baseZ=Math.max(9.6/2/f,16.4/2/(f*cam.aspect))*1.04;
+    const dz=baseZ+14,bh=2*dz*f*1.25;bg.scale.set(bh*Math.max(16/9,cam.aspect),bh*Math.max(1,cam.aspect/(16/9))*(9/16)*(16/9)/Math.max(1,cam.aspect/(16/9)),1);bg.scale.y=bh;bg.scale.x=Math.max(bh*16/9,bh*cam.aspect)}
+  let baseZ=14;const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+  const io=new IntersectionObserver(es=>{const was=running;running=es[0].isIntersecting;if(running&&!was){last=performance.now()/1000;requestAnimationFrame(loop)}});io.observe(stage);
+
+  function loop(ms){
+    if(!running)return;
+    const now=ms/1000,dt=Math.min(1/30,now-last),t=reduce?99:now-t0;last=now;
+    const rect=stage.getBoundingClientRect(),spread=Math.max(0,Math.min(1,-rect.top/(rect.height*.9)));
+    tilt.x+=(tilt.tx-tilt.x)*.06;tilt.y+=(tilt.ty-tilt.y)*.06;
+    const cp=easeIO(Math.min(1,t/3.2));
+    cam.position.set(Math.sin(now*.15)*.25+(1-cp)*-2.5,(1-cp)*1.2,baseZ*(.45+.55*cp));
+    cam.lookAt(0,0,0);cam.rotateZ((1-cp)*.08);
+    group.rotation.y=tilt.x+(1-cp)*.35;group.rotation.x=tilt.y;
+    bg.position.x=-tilt.x*3;bg.position.y=tilt.y*2;
+    for(const it of items){
+      const p=easeOut(Math.max(0,Math.min(1,(t-it.delay)/it.dur)));
+      it.o.position.lerpVectors(it.start,it.end,p);
+      it.o.quaternion.slerpQuaternions(it.q0,it.q1,p);
+      it.popV+=((it.popT*1.2-it.pop)*80-it.popV*9)*dt;it.pop+=it.popV*dt;
+      it.o.position.z+=it.pop+Math.sin(now*.8+it.i)*.06*p+spread*(2+it.i*.9);
+      it.o.position.x+=it.end.x*spread*.35;it.o.position.y+=Math.sin(now*.6+it.i*1.3)*.05*p+it.end.y*spread*.25;
+      it.o.rotation.y+=spread*(it.end.x>0?-.25:.25);
+      it.o.visible=t>it.delay-.05;
+      if(!it.landed&&p>.97){it.landed=true;if(chimeAt>0||t<4)sfx.ting(it.i+2)}
+    }
+    if(chimeAt>0&&t>chimeAt){chimeAt=-1;playMp3('luminos-chime')}
+    R.render(scene,cam);requestAnimationFrame(loop);
+  }
+  play(false);requestAnimationFrame(loop);
+  return {play};
+}
+let gl=null;try{gl=initGL()}catch(e){stage.classList.add('nogl')}
+$('#boot').addEventListener('click',()=>{asked=true;setSound(true);stage.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});setTimeout(()=>{if(gl)gl.play(true);else playMp3('luminos-chime')},reduce?0:350)});
+
+/* ================= feature toys ================= */
+const items=[['#46e0ff','Maigret','OSINT'],['#ff6b5a','Masscan','Scanner'],['#ffc65a','Music','App'],['#9fb4ff','Display settings','Settings'],['#3ee08f','Terminal','App'],['#ff9ec0','Taxes 2026','Folder'],['#46e0ff','Wireshark','Network'],['#ffc65a','Luma Store','App'],['#ff6b5a','Metasploit','Exploitation']];
+const q=$('#q'),res=$('#res');
+function search(){const v=q.value.trim().toLowerCase();let o;
+  if(/^[\d\s+\-*/().]+$/.test(v)&&/\d/.test(v)){let r=NaN;try{r=Function('"use strict";return('+v+')')()}catch(e){}o=Number.isFinite(r)?[['#ffc65a','= '+(+r.toFixed(6)),'Calculator']]:[]}
+  else o=items.filter(i=>!v||i[1].toLowerCase().includes(v)).slice(0,4);
+  res.innerHTML=o.length?o.map((i,n)=>`<li style="animation-delay:${n*.04}s"><b style="background:${i[0]}"></b><span></span><small>${i[2]}</small></li>`).join(''):'<li><span>No matches. Search the web?</span></li>';
+  [...res.querySelectorAll('li span')].forEach((s,n)=>{if(o[n])s.textContent=o[n][1]})}
+q.addEventListener('input',()=>{search();glass(NOTES[Math.min(8,q.value.length)],{vol:.05,dur:.7})});search();
+addEventListener('keydown',e=>{if(e.code==='Space'&&(e.metaKey||e.ctrlKey)){e.preventDefault();q.focus();q.select();sfx.on()}});
+document.querySelectorAll('.tl').forEach(t=>t.addEventListener('click',()=>{const on=t.getAttribute('aria-pressed')!=='true';t.setAttribute('aria-pressed',on);if(t.dataset.k)t.querySelector('small').textContent=on?t.dataset.k:'Off'}));
+const bri=$('#bri');let tick=0;const paint=()=>bri.style.setProperty('--v',bri.value+'%');paint();
+bri.addEventListener('input',()=>{paint();const n=performance.now();if(n-tick>90){tick=n;glass(500+bri.value*10,{vol:.04,dur:.5})}});
+$('#allow').addEventListener('click',()=>{$('#pst').textContent='Allowed. You can change this in Settings.';});
+$('#deny').addEventListener('click',()=>{$('#pst').textContent='Denied. Waveform can’t hear you.'});
+$('#lock').addEventListener('click',e=>{const o=e.currentTarget.classList.toggle('open');$('#vt').textContent=o?'Open':'Sealed';$('#vs').textContent=o?'Taxes 2026 seals itself in 5 minutes.':'Tap to open Taxes 2026.'});
+const apps=[['linear-gradient(140deg,#ff6b5a,#ff9a6b)','Waveform','Audio · asks for mic'],['linear-gradient(140deg,#46e0ff,#2a8cff)','Lumen Notes','Notes · no permissions'],['linear-gradient(140deg,#1b2a30,#0a1418)','Ghidra','Reverse engineering']];
+$('#store').innerHTML=apps.map(a=>`<div class="app"><b style="background:${a[0]}"></b><span>${a[1]}<small>${a[2]}</small></span><button type="button">Get</button></div>`).join('');
+$('#store').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('done'))return;b.textContent='…';setTimeout(()=>{b.textContent='Open';b.classList.add('done');glass(1760,{vol:.08})},900)});
+const days=['Mon','Tue','Wed','Thu','Fri','Sat','Today'];
+$('#snap').innerHTML=days.map((d,i)=>`<button type="button" class="${i===6?'on':''}" style="height:${45+((i*37)%50)}%">${d}</button>`).join('');
+$('#snap').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const all=[...$('#snap').children];all.forEach(x=>x.classList.toggle('on',x===b));$('#snapst').textContent=b.textContent==='Today'?'Today is running. Tap a day to roll back.':`Rolled back to ${b.textContent}. Everything is how it was.`});
+
+/* ================= Luma Shield + Lumin Command demos ================= */
+const RISKY=new Set(["zip","mov","xyz","top","click","country","gq","tk","ml","cf","ga","work","rest","fit","loan","download","racing","win","bid","stream","cam","quest","sbs","cfd"]);
+const BRANDS=["paypal","apple","icloud","google","microsoft","amazon","netflix","facebook","instagram","whatsapp","chase","coinbase","binance","metamask","steam","discord","roblox"];
+function shield(raw){let u;try{u=new URL(/^https?:\/\//.test(raw)?raw:'https://'+raw)}catch(e){return null}
+  const h=u.hostname.toLowerCase(),r=[];let s=100;const parts=h.split('.'),reg=parts.slice(-2).join('.'),label=parts.slice(-2)[0];
+  if(u.protocol==='http:'){s-=30;r.push('Not encrypted. Don’t type passwords here.')}
+  if(/^\d+\.\d+\.\d+\.\d+$/.test(h)){s-=30;r.push('A raw IP address instead of a name.')}
+  if(parts.some(p=>p.startsWith('xn--'))){s-=30;r.push('Look-alike letters (punycode).')}
+  if(RISKY.has(parts.at(-1))){s-=20;r.push('.'+parts.at(-1)+' domains are often used for scams.')}
+  for(const b of BRANDS)if(h.includes(b)&&label!==b){s-=45;r.push('Mentions “'+b+'” but isn’t '+b+'’s real site.');break}
+  if(/(login|signin|verify|account|secure|update|wallet)/.test(h)){s-=15;r.push('Urgency words in the name.')}
+  s=Math.max(0,s);if(!r.length)r.push('Encrypted, no warning signs, not on threat lists.');
+  return {s,level:s>=75?'green':s>=45?'yellow':'red',r,h}}
+function runShield(){const v=shield($('#shu').value.trim());if(!v)return;const C={green:'#2bd576',yellow:'#ffc531',red:'#ff4d5e'},L={green:'Looks safe',yellow:'Be careful',red:'Dangerous'};
+  const l=$('#shl');l.style.background=C[v.level];l.style.boxShadow='0 0 30px '+C[v.level];l.textContent=v.s;$('#sht').textContent=L[v.level]+' · '+v.h;
+  $('#shr').innerHTML='';v.r.forEach(x=>{const li=document.createElement('li');li.textContent=x;$('#shr').appendChild(li)});
+  glass(v.level==='green'?1318.5:v.level==='yellow'?880:440,{vol:.12})}
+$('#shf').addEventListener('submit',e=>{e.preventDefault();runShield()});
+document.querySelectorAll('.ex button').forEach(b=>b.addEventListener('click',()=>{$('#shu').value=b.textContent;runShield()}));runShield();
+function lumin(t){t=t.toLowerCase();const p=[];
+  if(/night|evening|dark/.test(t))p.push('Switch to dark mode','Night light on');
+  if(/morning|daytime|light mode/.test(t))p.push('Switch to light mode','Night light off');
+  if(/focus|do not disturb|dnd|quiet/.test(t))p.push('Do Not Disturb on');
+  if(/focus|distract/.test(t))p.push('Close distracting apps: Discord, Slack, Steam');
+  let m=t.match(/volume (?:to )?(\d+)/);if(m)p.push('Set volume to '+m[1]+'%');m=t.match(/brightness (?:to )?(\d+)/);if(m)p.push('Set brightness to '+m[1]+'%');
+  if(/music|playlist|\bplay\b/.test(t))p.push('Play music');if(/screenshot/.test(t))p.push('Take a screenshot');if(/\block\b/.test(t))p.push('Lock the screen');
+  if(/wifi|wi-fi/.test(t))p.push(/off/.test(t)?'Wi-Fi off':'Wi-Fi on');return p}
+function runLumin(){const p=lumin($('#lcu').value);$('#lcp').innerHTML='';(p.length?p:['Nothing I can do for that yet. Try “volume to 30”.']).forEach((x,i)=>{const li=document.createElement('li');li.style.animationDelay=i*.06+'s';li.textContent=x;$('#lcp').appendChild(li);glass(SCALE[5+i],{vol:.06,at:i*.06})})}
+$('#lcf').addEventListener('submit',e=>{e.preventDefault();runLumin()});runLumin();
+
+/* ================= toolkit ================= */
+const cats=[['Recon and scanning','nmap masscan arp-scan netdiscover amass subfinder whois dig mtr'],['Web apps','sqlmap nikto gobuster ffuf feroxbuster wfuzz whatweb nuclei ZAP'],['Traffic and MITM','Wireshark tcpdump termshark bettercap mitmproxy ettercap'],['Exploitation and passwords','Metasploit exploitdb John Hashcat Hydra Medusa crunch'],['Wireless and radio','Aircrack-ng Kismet Reaver hcxtools GNU Radio rtl-sdr'],['Reverse engineering','Ghidra radare2 rizin Cutter gdb binwalk YARA'],['Forensics','Sleuth Kit TestDisk ExifTool mat2 Volatility foremost'],['OSINT','theHarvester recon-ng SpiderFoot Sherlock Maigret Holehe Photon'],['Privacy','Tor Browser proxychains OnionShare WireGuard macchanger']];
+$('#cats').innerHTML=cats.map(c=>`<div class="cat lg"><h3>${c[0]}</h3><div class="chips">${c[1].split(' ').map(s=>`<span>${s.replace('_',' ')}</span>`).join('')}</div></div>`).join('');
+const lines=[['c','$ nmap -sV --top-ports 100 10.0.0.0/24'],['m','Starting Nmap 7.95'],['','Nmap scan report for lab-router (10.0.0.1)'],['g','22/tcp   open  ssh     OpenSSH 9.6'],['g','80/tcp   open  http    nginx 1.26.0'],['g','443/tcp  open  https   nginx 1.26.0'],['m','Nmap done: 256 IP addresses (7 hosts up)'],['',''],['c','$ sherlock lumen_dev'],['y','[+] GitHub: https://github.com/lumen_dev'],['y','[+] Reddit: https://reddit.com/user/lumen_dev'],['m','[*] Search completed with 2 results'],['',''],['c','$ hashcat -m 0 hashes.txt rockyou.txt'],['g','Status...........: Cracked  (3/3)'],['c','$ ▍']];
+const tty=$('#tty');let li=0,ch=0,buf='';
+function typeTick(){
+  if(li>=lines.length){setTimeout(()=>{li=0;ch=0;buf='';tty.innerHTML='';typeTick()},4000);return}
+  const [cls,txt]=lines[li],isCmd=cls==='c';
+  if(isCmd&&ch<txt.length){ch++;tty.innerHTML=buf+`<span class="c"></span>`;tty.lastChild.textContent=txt.slice(0,ch);setTimeout(typeTick,28+Math.random()*40);return}
+  const span=document.createElement('span');if(cls)span.className=cls;span.textContent=txt+'\n';const tmp=document.createElement('div');tmp.appendChild(span);buf+=tmp.innerHTML;tty.innerHTML=buf;li++;ch=0;setTimeout(typeTick,isCmd?420:90);
+}
+if(reduce){tty.textContent=lines.map(l=>l[1]).join('\n')}else{const io2=new IntersectionObserver(es=>{if(es[0].isIntersecting){io2.disconnect();typeTick()}});io2.observe(tty)}
+
+/* ================= sounds ================= */
+const orbs=[['Startup','luminos-chime','#46e0ff'],['Message','message-new-instant','#9fb4ff'],['Plug in','device-added','#3ee08f'],['Charging','power-plug','#ffc65a'],['Done','complete','#ff9ec0'],['Screenshot','screen-capture','#c9d6dc'],['Empty trash','trash-empty','#ff6b5a'],['Volume','audio-volume-change','#7cf0c8']];
+$('#orbs').innerHTML=orbs.map(o=>`<button class="orb" type="button" data-mp3="${o[1]}" style="--c:${o[2]}"><b></b>${o[0]}</button>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mp3]');if(!b)return;asked=true;setSound(true);playMp3(b.dataset.mp3);if(b.classList.contains('orb')){b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit')}});
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{const t=b.nextElementSibling.textContent;navigator.clipboard?.writeText(t).then(()=>{b.textContent='Copied'},()=>{b.textContent='Select to copy'}).finally(()=>setTimeout(()=>b.textContent='Copy',1600))}));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Ransomware shield: hides decoy files in every home folder. If anything changes or deletes one,
+# Luma Guard instantly snapshots /home (so you can roll back), cuts the network so data can't
+# leave, and alerts you. Restore with: snapper -c home list / snapper -c home undochange
+set -u
+DECOY=".~lumaguard-decoy.docx"
+for h in /home/*/; do
+  for d in "$h" "$h/Documents" "$h/Desktop" "$h/Pictures"; do
+    [[ -d $d && ! -f $d/$DECOY ]] && head -c 64K /dev/urandom > "$d/$DECOY" && chown --reference="$h" "$d/$DECOY"
+  done
+done
+mapfile -t files < <(ls -1d /home/*/{,Documents/,Desktop/,Pictures/}"$DECOY" 2>/dev/null)
+[[ ${#files[@]} -gt 0 ]] || exit 0
+inotifywait -q -m -e modify,delete_self,move_self,attrib "${files[@]}" | while read -r f ev; do
+  snapper -c home create --description "Luma Guard: ransomware alarm $(date +%T)" 2>/dev/null || true
+  nmcli networking off 2>/dev/null || true
+  /usr/local/bin/luma-guard event "Possible ransomware ($ev)" "$f"
+  logger -t luma-guard "Ransomware decoy touched: $f ($ev). Network disabled, /home snapshotted."
+  sleep 30
+done
