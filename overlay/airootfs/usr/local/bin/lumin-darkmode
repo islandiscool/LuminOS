@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# lumin-darkmode — system dark mode, and force it on apps that ignore the setting.
+# Sets the real freedesktop/GTK/Qt/KDE dark preference, then exports overrides so
+# even apps that don't honor the portal render dark. Honest: a few apps hard-code
+# their own light theme and can't be forced without breaking them; those are left.
+set -euo pipefail
+on() {
+  command -v gsettings >/dev/null && {
+    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface gtk-theme 'Breeze-Dark' 2>/dev/null || true; }
+  command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme BreezeDark 2>/dev/null || true
+  # force overrides for stragglers (written to the user environment)
+  local env="$HOME/.config/environment.d/90-luminos-dark.conf"; mkdir -p "$(dirname "$env")"
+  cat > "$env" <<E
+GTK_THEME=Breeze-Dark
+QT_STYLE_OVERRIDE=Breeze
+QT_QPA_PLATFORMTHEME=kde
+E
+  echo "Dark mode on. Overrides written for apps that ignore the system setting (takes effect on next launch)."
+}
+off() {
+  command -v gsettings >/dev/null && gsettings set org.gnome.desktop.interface color-scheme 'default' 2>/dev/null || true
+  command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme BreezeLight 2>/dev/null || true
+  rm -f "$HOME/.config/environment.d/90-luminos-dark.conf"
+  echo "Dark mode off (purple + white)."
+}
+case "${1:-status}" in
+  on) on;; off) off;;
+  status) echo "color-scheme: $(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || echo unknown)";;
+  *) echo "usage: lumin-darkmode {on|off|status}";;
+esac

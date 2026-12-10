@@ -3,93 +3,130 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lumin</title>
 <style>
-/* LuminOS design system — purple & white, professional.
-   Purple is an accent used with intent (active state, focus, the mark), never a
-   glow wash. White surfaces, hairline separators, tabular data, generous air. */
+/* Purple + white, professional. One violet accent, warm white surfaces, soft
+   elevation (not glow), real icons, tabular data. Light by default; dark optional. */
 :root{
-  --bg:#ffffff; --panel:#ffffff; --raise:#faf9ff; --line:#eceaf4; --line2:#e2dff0;
-  --ink:#1b1630; --dim:#6b6680; --faint:#9c97ad;
-  --violet:#6d4aff; --violet-ink:#5a38e8; --violet-soft:#f1edff; --violet-line:#ded5ff;
+  --bg:#f6f5fb; --panel:#ffffff; --line:#e9e8f2; --ink:#1a1830; --dim:#6a6880;
+  --faint:#9794ad; --accent:#6d5efc; --accent-weak:#f2f0ff;
+  --shadow:0 1px 2px rgba(26,24,48,.04),0 8px 24px rgba(26,24,48,.05);
   --mono:ui-monospace,"SF Mono",Menlo,monospace; --sans:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;
-  --shadow:0 1px 2px rgba(27,22,48,.04),0 8px 24px rgba(27,22,48,.05);
 }
-.dark{--bg:#100d1a;--panel:#171327;--raise:#1d1831;--line:#272036;--line2:#2f2742;
-  --ink:#f2f0f8;--dim:#a39dba;--faint:#6f6885;--violet:#8f74ff;--violet-soft:#211a3a;--violet-line:#352a56;--shadow:none}
+.dark{--bg:#0f0e17;--panel:#17162130;--panel:#191826;--line:#272539;--ink:#f0eefb;--dim:#9a97b4;--faint:#67647e;--accent:#8b7cff;--accent-weak:#211f36;--shadow:0 1px 2px rgba(0,0,0,.3)}
 *{margin:0;box-sizing:border-box}
-body{font-family:var(--sans);background:var(--bg);color:var(--ink);min-height:100vh;
-  display:flex;flex-direction:column;align-items:center;padding:13vh 24px 40px}
-.time{font:600 70px/1 var(--sans);letter-spacing:-2.5px;font-variant-numeric:tabular-nums}
-.date{color:var(--dim);margin-top:10px;font-size:14px}
-form.q{width:min(600px,92vw);margin:32px 0 6px;position:relative}
-form.q input{width:100%;background:var(--panel);border:1px solid var(--line2);border-radius:13px;
-  padding:14px 16px 14px 44px;color:var(--ink);font-size:15px;outline:none;box-shadow:var(--shadow);transition:border-color .15s}
-form.q input:focus{border-color:var(--violet);box-shadow:0 0 0 3px var(--violet-soft)}
-form.q svg{position:absolute;left:16px;top:15px;width:16px;height:16px;stroke:var(--faint)}
-.modes{display:flex;gap:2px;background:var(--raise);border:1px solid var(--line);border-radius:11px;padding:3px;margin-top:16px}
-.modes button{background:none;border:0;color:var(--dim);font:500 13px var(--sans);padding:7px 17px;border-radius:8px;cursor:pointer;transition:.12s}
-.modes button[aria-pressed=true]{background:var(--violet);color:#fff}
-.grid{width:min(600px,92vw);display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:22px}
-.tile{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--line);
-  border-radius:14px;padding:15px;color:var(--ink);text-decoration:none;box-shadow:var(--shadow);transition:.15s}
-.tile:hover{border-color:var(--violet-line);transform:translateY(-2px)}
-.tile .ib{width:34px;height:34px;border-radius:9px;background:var(--violet-soft);display:flex;align-items:center;justify-content:center}
-.tile svg{width:18px;height:18px;stroke:var(--violet);fill:none;stroke-width:1.7}
-.tile span{font-size:12.5px;color:var(--dim)}
-.stats{width:min(600px,92vw);margin-top:9px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;box-shadow:var(--shadow)}
-.stat{display:flex;align-items:baseline;justify-content:space-between;padding:13px 17px;border-top:1px solid var(--line)}
-.stat:first-child{border-top:0}.stat .k{font-size:13px;color:var(--dim)}
-.stat .v{font:600 15px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
-.stat .v.on{color:var(--violet-ink)}.stat .s{font-size:11px;color:var(--faint);margin-left:9px}
-.foot{margin-top:26px;color:var(--faint);font-size:11.5px}
-.theme{position:fixed;top:18px;right:18px;background:var(--panel);border:1px solid var(--line2);color:var(--dim);
-  border-radius:10px;width:34px;height:34px;cursor:pointer;font-size:14px;box-shadow:var(--shadow)}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);min-height:100vh;padding:9vh 40px 40px}
+.wrap{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:start}
+.col-head{font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:1.4px;font-weight:600;margin:0 0 14px 2px}
+.left{display:flex;flex-direction:column}
+.right{display:flex;flex-direction:column}
+.hello{font-size:15px;color:var(--accent);font-weight:600;letter-spacing:.2px;margin-bottom:4px}
+.time{font:650 68px/1 var(--sans);letter-spacing:-2.5px;font-variant-numeric:tabular-nums}
+.date{color:var(--dim);margin-top:8px;font-size:14px}
+form.q{width:100%;margin:0 0 14px;position:relative}
+form.q input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:15px 16px 15px 44px;color:var(--ink);font-size:15px;outline:none;box-shadow:var(--shadow)}
+form.q input:focus{border-color:var(--accent)}
+form.q svg{position:absolute;left:16px;top:16px;width:17px;height:17px;stroke:var(--faint);fill:none}
+.modes{display:flex;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;margin-top:14px;box-shadow:var(--shadow)}
+.modes button{background:none;border:0;color:var(--dim);font:600 13px var(--sans);padding:7px 17px;border-radius:9px;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--accent);color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{display:flex;align-items:center;gap:11px;background:var(--panel);border:1px solid var(--line);
+  border-radius:13px;padding:14px;color:var(--ink);text-decoration:none;box-shadow:var(--shadow);transition:transform .14s,border-color .14s}
+.tile:hover{transform:translateY(-2px);border-color:var(--accent)}
+.tile .ib{width:34px;height:34px;border-radius:9px;background:var(--accent-weak);display:flex;align-items:center;justify-content:center;flex:none}
+.tile svg{width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:1.7}
+.tile span{font-size:13px;font-weight:500}
+.side{display:flex;flex-direction:column;gap:10px}
+.wx{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;box-shadow:var(--shadow)}
+.wx .t{font:650 30px/1 var(--sans);font-variant-numeric:tabular-nums}
+.wx .c{color:var(--dim);font-size:12.5px;margin-top:3px}
+.wx .loc{font-size:12px;color:var(--faint);margin-top:8px}
+.aotd{background:linear-gradient(135deg,var(--accent),#9a7bff);color:#fff;border-radius:13px;padding:15px;box-shadow:var(--shadow)}
+.aotd .k{font-size:11px;opacity:.85;text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.aotd .n{font-size:17px;font-weight:650;margin-top:6px}
+.aotd .d{font-size:12px;opacity:.9;margin-top:3px;line-height:1.4}
+.stats{margin-top:12px;border:1px solid var(--line);border-radius:13px;background:var(--panel);overflow:hidden;box-shadow:var(--shadow)}
+.stat{display:flex;align-items:baseline;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--line)}
+.stat:first-child{border-top:0}
+.stat .k{font-size:13px;color:var(--dim)}
+.stat .v{font:600 14px/1 var(--mono);font-variant-numeric:tabular-nums}
+.stat .s{font-size:11px;color:var(--faint);margin-left:8px}
+.foot{margin-top:24px;color:var(--faint);font-size:11.5px}
+.theme{position:fixed;top:18px;right:18px;background:var(--panel);border:1px solid var(--line);
+  color:var(--dim);border-radius:10px;width:34px;height:34px;cursor:pointer;box-shadow:var(--shadow)}
+@media(max-width:760px){.wrap{grid-template-columns:1fr;gap:28px}.time{font-size:56px}}
 </style></head>
 <body>
-<button class="theme" id="theme" title="Light / dark" aria-label="Toggle theme">◐</button>
-<div class="time" id="time">--:--</div>
-<div class="date" id="date"></div>
-<form class="q" id="qf">
-  <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
-  <input id="q" placeholder="Search privately, or type an address" autocomplete="off" autofocus>
-</form>
-<div class="modes" id="modes" role="tablist"></div>
-<div class="grid" id="grid"></div>
-<div class="stats" id="stats"></div>
-<div class="foot">Private by default. Nothing on this page leaves your machine.</div>
+<button class="theme" id="theme" title="Theme" aria-label="Toggle theme">◐</button>
+<div class="wrap">
+  <!-- LEFT: apps -->
+  <section class="left">
+    <div class="col-head">Apps</div>
+    <div class="modes" id="modes" role="tablist"></div>
+    <div class="grid" id="grid" style="margin-top:14px"></div>
+    <div class="aotd" id="aotd" style="margin-top:12px"><div class="k">App of the day</div><div class="n">—</div><div class="d"></div></div>
+  </section>
+
+  <!-- RIGHT: search + context -->
+  <section class="right">
+    <div class="hello" id="hello"></div>
+    <div class="time" id="time">--:--</div>
+    <div class="date" id="date" style="margin-bottom:22px"></div>
+    <form class="q" id="qf">
+      <svg viewBox="0 0 24 24" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+      <input id="q" placeholder="Search privately, or type an address" autocomplete="off" autofocus>
+    </form>
+    <div class="wx" id="wx"><div class="t">—</div><div class="c">Loading weather…</div><div class="loc"></div></div>
+    <div class="stats" id="stats"></div>
+    <div class="foot">Private by default. Weather is fetched from Open-Meteo; nothing else leaves your machine.</div>
+  </section>
+</div>
+
 <script>
 const ICON={
- calendar:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
- notes:'<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/>',
- mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
- tasks:'<path d="M4 6h16M4 12h16M4 18h10"/>',
- vpn:'<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/>',
- shield:'<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>',
- lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
- globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18"/>',
- term:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',
- store:'<path d="M4 7h16l-1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
- files:'<path d="M4 6h5l2 2h9v11H4z"/>',
- play:'<circle cx="12" cy="12" r="9"/><path d="M10 9l5 3-5 3z"/>'};
+  calendar:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+  notes:'<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/>', mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  tasks:'<path d="M4 6h16M4 12h16M4 18h10"/>', vpn:'<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/>',
+  shield:'<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>', lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18"/>', term:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',
+  store:'<path d="M4 7h16l-1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>', files:'<path d="M4 6h5l2 2h9v11H4z"/>',
+  play:'<circle cx="12" cy="12" r="9"/><path d="M10 9l5 3-5 3z"/>'
+};
 const MODES={
- Focus:[['calendar','Calendar','lumin://calendar'],['notes','Notes','lumin://notes'],['mail','Mail','lumin://mail'],['tasks','Tasks','lumin://tasks']],
- Private:[['vpn','VPN','lumin://vpn'],['shield','Trust','lumin://trust'],['lock','Vault','lumin://vault'],['globe','Tor','lumin://tor']],
- Work:[['files','Files','lumin://files'],['term','Terminal','lumin://term'],['store','Store','lumin://store'],['mail','Mail','lumin://mail']],
- Play:[['play','Media','lumin://media'],['globe','Browse','lumin://web'],['store','Games','lumin://games'],['notes','Read','lumin://read']]};
+  Focus:[['calendar','Calendar','lumin://calendar'],['notes','Notes','lumin://notes'],['mail','Mail','lumin://mail'],['tasks','Tasks','lumin://tasks']],
+  Private:[['vpn','VPN','lumin://vpn'],['shield','Trust','lumin://trust'],['lock','Vault','lumin://vault'],['globe','Tor','lumin://tor']],
+  Work:[['files','Files','lumin://files'],['term','Terminal','lumin://term'],['store','Store','lumin://store'],['mail','Mail','lumin://mail']],
+  Play:[['play','Media','lumin://media'],['globe','Browse','lumin://web'],['store','Games','lumin://games'],['notes','Read','lumin://read']]
+};
 let mode='Focus';const $=s=>document.querySelector(s);
+function hello(){const h=new Date().getHours();const g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+  const name=(location.hash.match(/name=([^&]+)/)||[])[1]; $('#hello').textContent=g+(name?`, ${decodeURIComponent(name)}`:'');}
 function clock(){const d=new Date();$('#time').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
- $('#date').textContent=d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});}
-setInterval(clock,1000);clock();
-function modes(){$('#modes').innerHTML='';for(const m in MODES){const b=document.createElement('button');
- b.textContent=m;b.setAttribute('role','tab');b.setAttribute('aria-pressed',m===mode);
- b.onclick=()=>{mode=m;modes();grid();};$('#modes').appendChild(b);}}
-function grid(){$('#grid').innerHTML='';MODES[mode].forEach(([ic,nm,href])=>{const a=document.createElement('a');
- a.className='tile';a.href=href;a.innerHTML=`<div class="ib"><svg viewBox="0 0 24 24">${ICON[ic]}</svg></div><span>${nm}</span>`;$('#grid').appendChild(a);});}
-function stats(){const S=[['Trackers blocked','0','session',0],['Ads filtered','0','session',0],['VPN','off','per-app ready',0],['Fingerprint','randomized','session',1]];
- $('#stats').innerHTML=S.map(([k,v,s,on])=>`<div class="stat"><span class="k">${k}</span><span><span class="v${on?' on':''}">${v}</span><span class="s">${s}</span></span></div>`).join('');
- try{const d=JSON.parse(localStorage.getItem('lumin_sec')||'{}');if(d.trk!=null)$('#stats').children[0].querySelector('.v').textContent=d.trk;if(d.ads!=null)$('#stats').children[1].querySelector('.v').textContent=d.ads;}catch(e){}}
+  $('#date').textContent=d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});}
+setInterval(clock,1000);clock();hello();
+function modes(){$('#modes').innerHTML='';for(const m in MODES){const b=document.createElement('button');b.textContent=m;
+  b.setAttribute('role','tab');b.setAttribute('aria-pressed',m===mode);b.onclick=()=>{mode=m;modes();grid();};$('#modes').appendChild(b);}}
+function grid(){$('#grid').innerHTML='';MODES[mode].forEach(([ic,nm,href])=>{const a=document.createElement('a');a.className='tile';a.href=href;
+  a.innerHTML=`<span class="ib"><svg viewBox="0 0 24 24">${ICON[ic]}</svg></span><span>${nm}</span>`;$('#grid').appendChild(a);});}
+function stats(){const S=[['Trackers blocked','0','session'],['Ads filtered','0','session'],['Device trust','—','scan to rate'],['VPN','off','per-app ready']];
+  $('#stats').innerHTML=S.map(([k,v,s])=>`<div class="stat"><span class="k">${k}</span><span><span class="v">${v}</span><span class="s">${s}</span></span></div>`).join('');}
+const AOTD=[['Lumin Rewind','Snapshot your whole system, roll back any change in seconds.'],
+  ['Per-app VPN','Route one app through another country while the rest stays local.'],
+  ['Lumix Appgen','Describe an app; a local model writes and sandbox-tests it.'],
+  ['Theme Studio','Repaint the whole desktop without touching a config file.']];
+function aotd(){const i=new Date().getDate()%AOTD.length;$('#aotd').querySelector('.n').textContent=AOTD[i][0];$('#aotd').querySelector('.d').textContent=AOTD[i][1];}
+async function weather(){
+  try{
+    const geo=await fetch('https://ipapi.co/json/').then(r=>r.json()).catch(()=>null);
+    const lat=geo?.latitude??40.71, lon=geo?.longitude??-74.0, city=geo?.city??'New York';
+    const w=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&temperature_unit=fahrenheit`).then(r=>r.json());
+    const code=w.current.weather_code, desc={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',51:'Drizzle',61:'Rain',71:'Snow',80:'Showers',95:'Thunderstorm'}[code]||'—';
+    $('#wx').innerHTML=`<div class="t">${Math.round(w.current.temperature_2m)}°</div><div class="c">${desc}</div><div class="loc">${city}</div>`;
+  }catch(e){$('#wx').innerHTML='<div class="t">—</div><div class="c">Weather unavailable offline</div>';}
+}
 $('#qf').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;
- location.href=/^([a-z]+:\/\/|[^\s]+\.[a-z]{2,})/i.test(q)?(q.includes('://')?q:'https://'+q):'https://duckduckgo.com/?q='+encodeURIComponent(q);};
-let dark=matchMedia('(prefers-color-scheme:dark)').matches;const apply=()=>document.body.classList.toggle('dark',dark);
-$('#theme').onclick=()=>{dark=!dark;apply();};apply();
-modes();grid();stats();
+  const url=/^([a-z]+:\/\/|[^\s]+\.[a-z]{2,})/i.test(q)?(q.includes('://')?q:'https://'+q):'https://duckduckgo.com/?q='+encodeURIComponent(q);location.href=url;};
+let dark=location.hash.includes('dark');document.body.classList.toggle('dark',dark);
+$('#theme').onclick=()=>{dark=!dark;document.body.classList.toggle('dark',dark);};
+modes();grid();stats();aotd();weather();
 </script></body></html>

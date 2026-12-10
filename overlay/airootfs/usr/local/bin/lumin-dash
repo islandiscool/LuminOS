@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
-# lumin-dash — open the Lumin browser dashboard (new-tab / start page)
+# lumin-dash — open the Lumin dashboard (new-tab / start page), greeting you by name.
 set -euo pipefail
 PAGE="/usr/share/luminos/dash/index.html"
 [[ -f "$PAGE" ]] || PAGE="$HOME/.local/share/luminos/dash/index.html"
+# real name from GECOS, else username
+NAME="$(getent passwd "$USER" 2>/dev/null | cut -d: -f5 | cut -d, -f1)"
+[[ -z "$NAME" ]] && NAME="$USER"
+FIRST="${NAME%% *}"
+HASH="#name=$(printf %s "$FIRST" | sed 's/ /%20/g')"
 case "${1:-open}" in
-  open) xdg-open "file://$PAGE" 2>/dev/null || echo "open $PAGE in your browser";;
+  open) xdg-open "file://$PAGE$HASH" 2>/dev/null || echo "open $PAGE in your browser";;
   path) echo "$PAGE";;
-  set-home) echo "Set your browser's home/new-tab page to: file://$PAGE";;
+  set-home) echo "Set your browser home/new-tab to: file://$PAGE$HASH";;
   *) echo "usage: lumin-dash {open|path|set-home}";;
 esac

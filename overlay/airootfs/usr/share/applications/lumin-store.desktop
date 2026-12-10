@@ -1,7 +1,7 @@
 [Desktop Entry]
-Type=Application
 Name=Lumin Store
-Comment=Install apps for LuminOS
-Icon=/usr/share/luminos/icons/store.svg
-Exec=lumin-store
+Comment=Install apps — shown with their real icons, never downloaded twice
+Exec=lumin-webapp open file:///usr/share/luminos/store/index.html
+Icon=system-software-install
+Type=Application
 Categories=System;PackageManager;

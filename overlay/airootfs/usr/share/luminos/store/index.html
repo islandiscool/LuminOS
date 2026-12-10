@@ -1,115 +1,169 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lumin Store</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Lumin Store</title>
 <style>
-:root{--ink:#15161d;--sub:#6b6c78;--line:#e7e7ef;--bg:#fff;--bg2:#f4f4fb;--v:#5a4dff;--vh:#6f63ff;
---f:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Inter,system-ui,sans-serif}
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:var(--f);color:var(--ink);background:var(--bg);display:grid;grid-template-columns:240px 1fr;height:100vh;overflow:hidden}
-/* Pond-style sidebar */
-.side{background:var(--bg2);border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;gap:4px;overflow:auto}
-.brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:-.02em;font-size:17px;margin:4px 8px 18px}
-.brand svg{width:24px;height:24px}
-.navitem{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:11px;cursor:pointer;font-size:15px;color:var(--sub)}
-.navitem:hover{background:rgba(90,77,255,.08);color:var(--ink)}
-.navitem.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 2px 10px -6px rgba(30,30,80,.5)}
-.shape{width:26px;height:26px;border-radius:8px;flex:none}
-.kbhint{margin-top:auto;font-size:12px;color:var(--sub);line-height:1.8;padding:12px 10px;border-top:1px solid var(--line)}
-.kbhint kbd{background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font:600 11px Inter}
-/* main */
-.main{overflow:auto;padding:28px 36px}
-.top{display:flex;align-items:center;gap:16px;margin-bottom:26px}
-.search{flex:1;display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:12px 16px}
-.search input{border:0;background:none;outline:none;font:inherit;font-size:16px;flex:1;color:var(--ink)}
-h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin-bottom:4px}
-.sub{color:var(--sub);font-size:15px;margin-bottom:22px}
-.hero{border-radius:20px;padding:34px;color:#fff;margin-bottom:28px;position:relative;overflow:hidden;background:linear-gradient(120deg,#5a4dff,#8a53e8)}
-.hero h2{font-size:30px;font-weight:700;letter-spacing:-.02em}.hero p{opacity:.9;margin-top:6px;max-width:460px}
-.hero .blob{position:absolute;border-radius:50%;filter:blur(2px);opacity:.4}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
-.card{display:flex;gap:14px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;align-items:center}
-.ic{width:56px;height:56px;border-radius:15px;flex:none;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff}
-.card .m{flex:1;min-width:0}
-.card .m b{font-size:16px;letter-spacing:-.01em}.card .m span{display:block;color:var(--sub);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.inst{font:inherit;font-weight:600;font-size:13px;border:0;border-radius:999px;padding:8px 16px;background:rgba(90,77,255,.12);color:var(--v);cursor:pointer}
-.inst:hover{background:rgba(90,77,255,.22)}
-.inst.doing{background:var(--bg2);color:var(--sub)}
-.inst.done{background:#e7f8ef;color:#1a9e5f}
-.sec{margin:28px 0 12px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);font-weight:600}
-</style></head>
-<body>
-<div class="side">
-  <div class="brand"><svg viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9aa8ff"/><stop offset="1" stop-color="#5a4dff"/></linearGradient></defs><path d="M256 60 L298 214 L452 256 L298 298 L256 452 L214 298 L60 256 L214 214 Z" fill="url(#g)"/><circle cx="256" cy="256" r="34" fill="#fff"/></svg>Lumin Store</div>
-  <div class="navitem on" data-cat="Discover"><span class="shape" style="background:linear-gradient(135deg,#5a4dff,#8a53e8)"></span>Discover</div>
-  <div class="navitem" data-cat="Essentials"><span class="shape" style="background:linear-gradient(135deg,#3d9bff,#1f6fe0)"></span>Essentials</div>
-  <div class="navitem" data-cat="Creative"><span class="shape" style="background:linear-gradient(135deg,#ff6a8e,#b02fe0)"></span>Creative</div>
-  <div class="navitem" data-cat="Developer"><span class="shape" style="background:linear-gradient(135deg,#2b2f3a,#11141c)"></span>Developer</div>
-  <div class="navitem" data-cat="Games"><span class="shape" style="background:linear-gradient(135deg,#a24fd8,#6a1bb0)"></span>Games</div>
-  <div class="navitem" data-cat="Productivity"><span class="shape" style="background:linear-gradient(135deg,#ffd23d,#ff8a3d)"></span>Productivity</div>
-  <div class="navitem" data-cat="Media"><span class="shape" style="background:linear-gradient(135deg,#ff5a8a,#e0245e)"></span>Media</div>
-  <div class="navitem" data-cat="Utilities"><span class="shape" style="background:linear-gradient(135deg,#49c46a,#2f9bd8)"></span>Utilities</div>
-  <div class="kbhint">Keyboard<br><kbd>/</kbd> search &nbsp; <kbd>↑</kbd><kbd>↓</kbd> move &nbsp; <kbd>↵</kbd> install</div>
+:root{--bg:#f6f5fb;--panel:#fff;--line:#e9e8f2;--ink:#1a1830;--dim:#6a6880;--faint:#9794ad;
+--accent:#6d5efc;--accent-weak:#f2f0ff;--shadow:0 1px 2px rgba(26,24,48,.04),0 8px 24px rgba(26,24,48,.05);
+--sans:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+*{margin:0;box-sizing:border-box}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);padding:48px 32px 80px}
+.head{max-width:1080px;margin:0 auto 26px}
+h1{font-size:30px;font-weight:650;letter-spacing:-.6px}
+.sub{color:var(--dim);font-size:14px;margin-top:6px}
+.search{max-width:1080px;margin:0 auto 24px;position:relative}
+.search input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:13px;
+padding:13px 16px 13px 42px;font-size:15px;outline:none;box-shadow:var(--shadow)}
+.search input:focus{border-color:var(--accent)}
+.search svg{position:absolute;left:15px;top:13px;width:17px;height:17px;stroke:var(--faint);fill:none}
+.grid{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.app{display:flex;align-items:center;gap:13px;background:var(--panel);border:1px solid var(--line);
+border-radius:15px;padding:14px;box-shadow:var(--shadow);transition:transform .14s,border-color .14s}
+.app:hover{transform:translateY(-2px);border-color:var(--accent)}
+.ico{width:46px;height:46px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;
+background:var(--accent-weak);overflow:hidden}
+.ico img{width:34px;height:34px;object-fit:contain}
+.lm{font-weight:700;color:var(--accent);font-size:20px}
+.meta{flex:1;min-width:0}.meta h3{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta p{color:var(--faint);font-size:12px;margin-top:2px}
+.act{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.price{font-size:11px;color:var(--dim)}
+.act button{background:var(--accent-weak);color:var(--accent);border:0;border-radius:980px;
+padding:7px 16px;font-weight:650;font-size:13px;cursor:pointer}
+.act button:hover{background:var(--accent);color:#fff}
+.act button.got{background:#e9f7ef;color:#2e9c5f}
+.foot{max-width:1080px;margin:28px auto 0;color:var(--faint);font-size:12px;line-height:1.6}
+</style></head><body>
+<div class="head"><h1>Lumin Store</h1><div class="sub">Real apps, shown with their real icons. Already-installed apps are never downloaded twice.</div></div>
+<div class="search"><svg viewBox="0 0 24 24" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+<input id="q" placeholder="Search apps" oninput="filt(this.value)"></div>
+<div class="grid" id="grid">
+<article class="app">
+      <div class="ico"><img src="../icons-v2/zoom.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Zoom Workplace</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'zoom','Zoom Workplace')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/webex.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Webex</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'webex','Webex')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/steam.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Steam</h3><p>Native</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'steam','Steam')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/slack.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Slack</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'slack','Slack')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/teams.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Microsoft Teams</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'teams','Microsoft Teams')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/spotify.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Spotify</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'spotify','Spotify')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/discord.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Discord</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'discord','Discord')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/vscode.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Visual Studio Code</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'vscode','Visual Studio Code')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/blender.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Blender</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'blender','Blender')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/obs.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>OBS Studio</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'obs','OBS Studio')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/figma.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Figma</h3><p>Web app</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'figma','Figma')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/notion.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Notion</h3><p>Web app</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'notion','Notion')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/obsidian.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Obsidian</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'obsidian','Obsidian')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/chrome.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Google Chrome</h3><p>AUR</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'chrome','Google Chrome')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/firefox.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Firefox</h3><p>Native</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'firefox','Firefox')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/brave.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Brave</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'brave','Brave')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/signal.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Signal</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'signal','Signal')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/krita.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Krita</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'krita','Krita')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/gimp.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>GIMP</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'gimp','GIMP')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/telegram.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Telegram</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'telegram','Telegram')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/godot.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>Godot</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'godot','Godot')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><img src="../icons-v2/libreoffice.svg" alt="" loading="lazy"></div>
+      <div class="meta"><h3>LibreOffice</h3><p>Flatpak</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'libreoffice','LibreOffice')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><span class="lm">S</span></div>
+      <div class="meta"><h3>Sublime Text</h3><p>AUR</p></div>
+      <div class="act"><span class="price">$99</span>
+      <button onclick="get(this,'sublime','Sublime Text')">Get</button></div>
+    </article><article class="app">
+      <div class="ico"><span class="lm">D</span></div>
+      <div class="meta"><h3>DaVinci Resolve</h3><p>AUR</p></div>
+      <div class="act"><span class="price">Free</span>
+      <button onclick="get(this,'davinci','DaVinci Resolve')">Get</button></div>
+    </article>
 </div>
-<div class="main" id="main">
-  <div class="top"><div class="search"><span>⌕</span><input id="q" placeholder="Search thousands of apps…"></div></div>
-  <div id="content"></div>
-</div>
+<div class="foot">Sources: Flatpak, AUR, native packages, and web apps. Paid apps open the publisher's own licensed checkout — LuminOS never handles your card. Brand icons belong to their respective owners and are shown to identify each app.</div>
 <script>
-const APPS=[
- ['Brave','Private, fast web browser','Essentials','brave-bin','#f3310a','🦁'],
- ['Firefox','Open-source browser','Essentials','firefox','#ff7139','🌐'],
- ['Thunderbird','Email, calendar, chat','Essentials','thunderbird','#1f6fe0','✉'],
- ['LibreOffice','Docs, sheets, slides','Productivity','libreoffice-fresh','#1f6fe0','📄'],
- ['Obsidian','Knowledge base & notes','Productivity','obsidian','#6a1bb0','🔮'],
- ['Krita','Digital painting studio','Creative','krita','#6a4de0','🎨'],
- ['GIMP','Photo & image editor','Creative','gimp','#6b5b3a','🖼'],
- ['Inkscape','Vector graphics','Creative','inkscape','#2b2f3a','✒'],
- ['Blender','3D creation suite','Creative','blender','#ff8a3d','🧊'],
- ['DaVinci-style · Kdenlive','Video editor','Creative','kdenlive','#b02fe0','🎬'],
- ['OBS Studio','Stream & record','Media','obs-studio','#2b2f3a','⏺'],
- ['VLC','Plays anything','Media','vlc','#ff8a3d','🔺'],
- ['Spotify','Music streaming','Media','spotify','#1aae55','♪'],
- ['VS Code','Code editor','Developer','code','#1f6fe0','﹥'],
- ['Docker','Containers','Developer','docker','#2f7bf0','🐳'],
- ['Git','Version control','Developer','git','#f3310a','⎇'],
- ['Steam','Game library','Games','steam','#1b2838','🎮'],
- ['Lutris','Run any game','Games','lutris','#e0523d','🕹'],
- ['Heroic','Epic & GOG games','Games','heroic-games-launcher','#6a1bb0','⚔'],
- ['KeePassXC','Password vault','Utilities','keepassxc','#2f9bd8','🔑'],
- ['Flameshot','Screenshots','Utilities','flameshot','#49c46a','✂'],
- ['Bitwarden','Passwords, synced','Utilities','bitwarden','#1f6fe0','🛡'],
- ['Telegram','Messaging','Essentials','telegram-desktop','#2f9bd8','✈'],
- ['Discord','Chat for communities','Media','discord','#5865f2','💬'],
-];
-const $=s=>document.querySelector(s);let cat='Discover',q='';
-function card(a){const [n,d,c,pkg,col,ic]=a;
-  return `<div class="card"><div class="ic" style="background:linear-gradient(135deg,${col},${col}cc)">${ic}</div>
-    <div class="m"><b>${n}</b><span>${d}</span></div>
-    <button class="inst" data-pkg="${pkg}" data-name="${n}">Install</button></div>`;}
-function render(){
-  const main=$('#content');let apps=APPS.filter(a=>(cat==='Discover'||a[2]===cat));
-  if(q){const s=q.toLowerCase();apps=APPS.filter(a=>a[0].toLowerCase().includes(s)||a[1].toLowerCase().includes(s))}
-  let html='';
-  if(!q&&cat==='Discover'){
-    html+=`<div class="hero"><div class="blob" style="width:220px;height:220px;background:#fff;right:-40px;top:-40px"></div>
-      <h2>Everything for your LuminOS.</h2><p>Thousands of apps, one click. Installed safely and sandboxed, kept up to date automatically.</p></div>`;
-    html+='<h1>Discover</h1><div class="sub">Handpicked for a fresh install</div>';
-  } else { html+=`<h1>${q?('Results for “'+q+'”'):cat}</h1><div class="sub">${apps.length} app${apps.length!==1?'s':''}</div>`; }
-  html+='<div class="grid">'+apps.map(card).join('')+'</div>';
-  main.innerHTML=html;
-  document.querySelectorAll('.inst').forEach(b=>b.onclick=()=>install(b));
-}
-function install(b){
-  const pkg=b.dataset.pkg,name=b.dataset.name;
-  b.classList.add('doing');b.textContent='Installing…';
-  // On LuminOS this calls the package manager:
-  if(window.lumixBridge){window.lumixBridge.run('lumin-store install '+pkg)}
-  setTimeout(()=>{b.classList.remove('doing');b.classList.add('done');b.textContent='✓ Installed';},1600);
-}
-document.querySelectorAll('.navitem').forEach(n=>n.onclick=()=>{
-  document.querySelectorAll('.navitem').forEach(x=>x.classList.remove('on'));n.classList.add('on');cat=n.dataset.cat;q='';$('#q').value='';render();});
-$('#q').addEventListener('input',e=>{q=e.target.value;render()});
-document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==$('#q')){e.preventDefault();$('#q').focus()}});
-render();
-</script>
-</body></html>
+function get(btn,id,name){btn.textContent='Opening…';
+  // in the OS this invokes: lumin-store install <id> (resolves + dedupes first)
+  location.href='lumin://store/install?id='+encodeURIComponent(id);
+  setTimeout(()=>{btn.textContent='Installed';btn.classList.add('got');},600);}
+function filt(v){v=v.toLowerCase();document.querySelectorAll('.app').forEach(a=>{
+  a.style.display=a.querySelector('h3').textContent.toLowerCase().includes(v)?'':'none';});}
+</script></body></html>

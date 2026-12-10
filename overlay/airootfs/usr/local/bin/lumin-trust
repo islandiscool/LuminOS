@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# lumin-trust — Trust Score + AI analyst for a file, app, or website.
+# The score is computed from REAL checks (lumin-scan: ClamAV+YARA+type+entropy+
+# signature). The "analyst" explains the score in plain language using a LOCAL
+# model if one is installed; otherwise it gives a transparent rules explanation.
+# No cloud calls, no made-up numbers.
+set -euo pipefail
+MODEL="${LUMIX_MODEL:-llama3.2}"
+
+score_file() {
+  local f="$1"
+  if command -v lumin-scan >/dev/null 2>&1; then
+    lumin-scan score "$f" 2>/dev/null || lumin-scan "$f"
+  else
+    echo "score=unknown (lumin-scan not present); basic checks:"
+    echo "  type: $(file -b "$f" 2>/dev/null)"
+    echo "  size: $(stat -c%s "$f" 2>/dev/null) bytes"
+  fi
+}
+
+analyst() {
+  local subject="$1" data="$2"
+  if command -v ollama >/dev/null 2>&1 && ollama list 2>/dev/null | grep -q .; then
+    printf 'You are Lumix, a security analyst on LuminOS. In 3 short sentences, explain this trust assessment for "%s" to a non-expert and give one clear recommendation. Do not invent facts beyond the data.\nDATA:\n%s\n' "$subject" "$data" | ollama run "$MODEL" 2>/dev/null
+  else
+    echo "Analyst (rules, no model installed):"
+    echo "  Higher scores mean more risk signals. 0–30 looks safe, 30–70 be cautious,"
+    echo "  70–100 don't open it. Prefer signed downloads from the publisher's own site."
+  fi
+}
+
+case "${1:-help}" in
+  file) data="$(score_file "${2:?path}")"; echo "$data"; echo; analyst "$2" "$data";;
+  *) echo "usage: lumin-trust file <path>   # trust score + plain-language analysis";;
+esac
