@@ -33,6 +33,10 @@ for _ in range(3): key("ret"); wait(4.5)
 key("spc"); wait(1.5); key("ret"); mark("installed: setup done")
 wait(20); shot("i-desktop"); key("esc"); wait(2); key("esc"); wait(3)
 run("About This PC", 6); shot("i-about"); wait(5); key("alt", "f4"); wait(2)
+# the new Settings app: walk down the sidebar
+run("Settings", 6); shot("i-settings"); mark("settings")
+for _ in range(14): key("down"); wait(1.6)
+shot("i-settings-end"); key("alt", "f4"); wait(2)
 # shut the lid (sleep) and open it again: the closing and opening animations
 mark("lid: close"); run("systemctl suspend", 0); wait(7); shot("asleep")
 q.cmd("system_wakeup"); mark("lid: open"); wait(5); shot("i-woke")

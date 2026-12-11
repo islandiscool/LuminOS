@@ -258,6 +258,10 @@ function show(k){if(!R[k])k="wifi";document.querySelectorAll(".nav").forEach(n=>
   const m=$("#main");m.innerHTML=`<div class="page" id="pg"></div>`;R[k]($("#pg"));history.replaceState(null,"","#"+k)}
 document.addEventListener("click",e=>{const n=e.target.closest("[data-p]");if(n&&!n.closest("main"))show(n.dataset.p)});
 $("#moreBtn").onclick=()=>call("more");
+// keyboard: up and down move through the sidebar, like Finder and System Settings
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||!/Arrow(Up|Down)/.test(e.key))return;e.preventDefault();
+  const items=[...document.querySelectorAll("#nav .nav:not(.hide)")];const i=items.findIndex(n=>n.classList.contains("sel"));
+  const j=Math.max(0,Math.min(items.length-1,i+(e.key==="ArrowDown"?1:-1)));if(j!==i)show(items[j].dataset.p)});
 $("#q").oninput=e=>{const q=e.target.value.trim().toLowerCase();const K={wifi:"internet network wireless",bluetooth:"headphones mouse keyboard pair",display:"screen resolution scale brightness night",sound:"volume speakers headphones mute audio",battery:"power energy sleep",appearance:"dark light theme accent colour color glass",wallpaper:"background desktop picture",privacy:"security firewall tracker lumix camera microphone",users:"account name password picture",update:"software upgrade",drivers:"hardware graphics nvidia wifi",about:"pc computer version memory storage"};
   document.querySelectorAll("#nav .nav").forEach(n=>n.classList.toggle("hide",!!q&&!(P[n.dataset.p][1].toLowerCase().includes(q)||K[n.dataset.p].includes(q))))};
 call("me").then(d=>{ME=d;drawMe();show(location.hash.slice(1)||"wifi")});
