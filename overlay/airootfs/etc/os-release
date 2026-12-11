@@ -1,0 +1,10 @@
+NAME="LuminOS"
+PRETTY_NAME="LuminOS"
+ID=luminos
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;139;92;246"
+HOME_URL="https://github.com/islandiscool/LuminOS"
+SUPPORT_URL="https://github.com/islandiscool/LuminOS/issues"
+BUG_REPORT_URL="https://github.com/islandiscool/LuminOS/issues"
+LOGO=luminos
