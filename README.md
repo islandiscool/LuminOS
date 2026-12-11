@@ -2,6 +2,17 @@
 
 *Linux, but ridiculously polished.*
 
+## Download
+
+Get the latest boot-tested ISO from **[Releases](https://github.com/islandiscool/LuminOS/releases/latest)**. Every release is built by GitHub Actions from this repository and booted in a UEFI virtual machine; the screenshots are attached to the release.
+
+GitHub limits release files to 2 GB, so the ISO (about 3.2 GB) is split into parts. Download every part into one folder, then join them:
+
+- **Windows:** `copy /b LuminOS-standard-x86_64.iso.part00 + LuminOS-standard-x86_64.iso.part01 LuminOS.iso`
+- **macOS / Linux:** `cat LuminOS-standard-x86_64.iso.part* > LuminOS.iso`
+
+Check it with `sha256sum` against `SHA256SUMS`, write it to a USB stick (8 GB or larger) with balenaEtcher, Rufus (DD mode) or `dd`, and boot from it.
+
 This is a real, bootable Linux distro. It is built on Arch Linux with KDE Plasma 6 on Wayland, and it is set up to look and behave like the LuminOS concept:
 
 | Concept feature | How 0.1 does it |
@@ -60,10 +71,10 @@ See the "Why people switch" table at the top of **FEATURES.md**. Short version:
 - **Weekly updates.** Every Sunday night (on AC power) `luminos-update` takes a snapshot, then updates system packages, Flatpaks, firmware info and the blocklist, and tells you when it's done. Every pacman change is also snapshotted automatically (snap-pac). If an update goes wrong, roll back with snapper or from the boot menu. Run it any time with `sudo luminos-update`.
 - **Switch editions without losing data.** `sudo luminos-edition pro` (or `gaming`, `standard`) snapshots first, then only adds or removes apps. `/home` is never touched.
 - **LuminOS To Go.** `sudo luminos-to-go /dev/sdX luminos.iso` turns a USB stick into a portable LuminOS that keeps every file, app and setting on the stick. Boot it on any PC and choose *LuminOS To Go* in the boot menu. On any LuminOS machine, right-click a file and choose **Copy to my LuminOS USB**, or run `luminos-copy-to-usb FILE…`. Use a 32 GB+ stick and set a password the first time.
-- **Brave preinstalled and set as the default browser** (from the AUR as `brave-bin`), with Luma Shield loaded and uBlock Origin Lite. Firefox and Chromium are included too.
-- **Windows apps.** Double-click a `.exe` or `.msi` to run it with Wine, or right-click it and choose **Install in Bottles** for games and tricky installers. Bottles is installed from Flathub on first boot. Most apps work. Apps with kernel anti-cheat or heavy DRM don't. For those, run a licensed Windows 11 VM (below).
+- **Brave preinstalled and set as the default browser** (from the AUR as `brave-bin`), with Luma Shield loaded and uBlock Origin Lite. Firefox is included too (Chromium is in the Pro edition).
+- **Windows apps.** Double-click a `.exe` or `.msi` to run it with Wine (the first time, LuminOS offers to install Wine, about 600 MB, so the download stays small), or right-click it and choose **Install in Bottles** for games and tricky installers. Bottles is installed from Flathub on first boot. Most apps work. Apps with kernel anti-cheat or heavy DRM don't. For those, run a licensed Windows 11 VM (below).
 - **macOS apps.** No Linux system can run them natively today. A macOS VM is technically possible, but Apple's license only allows it on Apple hardware, so LuminOS doesn't ship one.
-- **Virtual machines.** GNOME Boxes (one-click downloads of many OSes) and virt-manager/QEMU/KVM, with TPM 2.0 (swtpm) and UEFI/Secure Boot (OVMF), so Windows 11 installs cleanly. `quickemu` is included when the AUR extras build.
+- **Virtual machines (Pro edition).** GNOME Boxes (one-click downloads of many OSes) and virt-manager/QEMU/KVM, with TPM 2.0 (swtpm) and UEFI/Secure Boot (OVMF), so Windows 11 installs cleanly. `quickemu` is included when the AUR extras build.
 - **Lumin Cloud.** `lumin-cloud sync` gives encrypted device-to-device sync (Syncthing, no server). `lumin-cloud connect gdrive|dropbox|onedrive|…` mounts a cloud drive at `~/Cloud/NAME` (rclone, works offline after first use). `lumin-cloud host` runs your own Nextcloud with Docker, for files, photos, calendar and contacts. Put it behind Tailscale or a Cloudflare Tunnel to reach it from anywhere.
 
 ## Luma Guard (antivirus and protection suite)

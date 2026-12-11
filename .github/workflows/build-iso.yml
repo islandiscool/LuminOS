@@ -78,8 +78,11 @@ jobs:
           name: LuminOS ${{ env.EDITION }} — build ${{ github.run_number }} (${{ github.event.repository.updated_at }})
           body: |
             Bootable LuminOS ISO (${{ env.EDITION }} edition), built from this commit by GitHub Actions.
-            Flash it to a USB stick with balenaEtcher, Rufus (DD mode) or `dd`, then boot from it.
-            Verify with: `sha256sum -c SHA256SUMS`
+            If the ISO is larger than 2 GB it comes in parts (GitHub's file limit). Download every part into one folder and join them:
+            - Windows: `copy /b LuminOS-${{ env.EDITION }}-x86_64.iso.part00 + LuminOS-${{ env.EDITION }}-x86_64.iso.part01 LuminOS-${{ env.EDITION }}-x86_64.iso`
+            - macOS / Linux: `cat LuminOS-${{ env.EDITION }}-x86_64.iso.part* > LuminOS-${{ env.EDITION }}-x86_64.iso`
+            Verify with: `sha256sum -c SHA256SUMS` (the checksum is for the joined ISO).
+            Flash it to a USB stick (8 GB+) with balenaEtcher, Rufus (DD mode) or `dd`, then boot from it.
           files: |
             out/*.iso
             out/*.iso.part*
