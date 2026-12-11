@@ -55,6 +55,22 @@ jobs:
           sleep 2
           kill -INT $FF; wait $FF || true
           kill $QEMU || true; sleep 2
+      - name: Read the installed system's logs from its disk
+        continue-on-error: true
+        run: |
+          [ -f disk.qcow2 ] || exit 0
+          sudo modprobe nbd max_part=8 && sudo qemu-nbd --read-only -c /dev/nbd0 disk.qcow2 && sleep 2
+          if [ -b /dev/nbd0p3 ]; then
+            sudo mkdir -p /mnt/inst && sudo mount -o ro,subvol=@var_log /dev/nbd0p3 /mnt/inst
+            sudo ls -laR /mnt/inst/journal | head -20 > rec/installed-journal.txt || true
+            for b in -2 -1 0; do
+              echo "===== boot $b =====" >> rec/installed-journal.txt
+              sudo journalctl --directory=$(sudo find /mnt/inst/journal -mindepth 1 -maxdepth 1 -type d | head -1) -b $b --no-pager -o short-monotonic 2>&1 | tail -n 600 >> rec/installed-journal.txt || true
+            done
+            sudo umount /mnt/inst
+          fi
+          sudo qemu-nbd -d /dev/nbd0 || true
+          wc -l rec/installed-journal.txt || true
       - name: Mux and shrink
         run: |
           off=$(cat rec/qemu_start.txt)
@@ -67,5 +83,5 @@ jobs:
           rel="rec-${TAG}-${TOUR}-${GITHUB_RUN_NUMBER}"
           tar -cf rec/shots.tar -C rec shots
           gh release create "$rel" -R "$GITHUB_REPOSITORY" --draft --title "Recording $rel" --notes "Screen recording of $TAG ($TOUR tour). Draft: not public." \
-            rec/tour.mp4 rec/timeline.tsv rec/shots.tar rec/serial.log
+            rec/tour.mp4 rec/timeline.tsv rec/shots.tar rec/serial.log $(ls rec/installed-journal.txt 2>/dev/null)
           echo "Draft release: $rel" >> "$GITHUB_STEP_SUMMARY"

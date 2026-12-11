@@ -87,7 +87,21 @@ rm -f "$MNT"/etc/mkinitcpio.conf.d/archiso.conf "$MNT"/etc/sudoers.d/liveuser "$
 rm -f "$MNT"/etc/systemd/system/*/livecd-*.service 2>/dev/null || true
 rm -f "$MNT"/home/liveuser/Desktop/luminos-*.desktop "$MNT"/etc/skel/Desktop/luminos-*.desktop 2>/dev/null || true
 # keep the theme, drop auto-login
-printf '[Theme]\nCurrent=breeze\nCursorTheme=breeze_cursors\n\n[General]\nDisplayServer=wayland\n' > "$MNT/etc/sddm.conf.d/luminos.conf"
+# The live session logs in automatically, so it never shows the login screen. An installed system does:
+# SDDM's Wayland greeter defaults to the Weston compositor, which LuminOS doesn't ship, so point it at KWin.
+cat > "$MNT/etc/sddm.conf.d/luminos.conf" <<'SDDM'
+[Theme]
+Current=breeze
+CursorTheme=breeze_cursors
+
+[General]
+DisplayServer=wayland
+GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
+
+[Wayland]
+CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1
+SDDM
+mkdir -p "$MNT/var/log/journal"
 if [[ $TOGO == 0 ]]; then
   rm -f "$MNT"/etc/systemd/journald.conf.d/volatile-storage.conf
 else
