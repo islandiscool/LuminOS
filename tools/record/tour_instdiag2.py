@@ -1,0 +1,23 @@
+# Install tour (screen-size aware): boot the live USB, go through setup, install with the graphical
+# installer, restart into the installed system, sign in, run setup for the new account.
+mark("boot: firmware"); wait(5); key("ret"); mark("boot: chose LuminOS")
+ok = until_bright(150, 420, "wait-setup"); mark(f"setup visible={ok}")
+from PIL import Image
+W, H = Image.open(shot("size")).size; mark(f"screen {W}x{H}")
+wait(4); key("ret"); wait(2.5)
+for _ in range(2): key("ret"); wait(2.2)            # language, region
+key("ret"); wait(3); key("ret"); wait(2.4)          # keyboard, network
+type_("Alex Rivera"); wait(1); key("ret"); wait(2.4)
+for _ in range(3): key("ret"); wait(2.2)            # look, layout, privacy
+key("spc"); wait(1); key("ret"); mark("live setup done"); wait(16); key("esc"); wait(2); key("esc"); wait(3)
+
+mark("install: start"); run("Install LuminOS", 8); shot("inst-welcome"); wait(3); key("ret"); wait(4); shot("inst-disk"); wait(2.5); key("ret"); wait(2.5)
+key("ctrl", "a"); type_("Alex Rivera"); wait(.8); key("tab"); wait(.3); key("tab"); type_("luminos"); key("tab"); type_("luminos"); wait(1.2); shot("inst-account"); key("ret"); wait(3)
+shot("inst-confirm"); wait(3)
+ex, ey = (1301, 797) if W >= 1900 else (981, 657)
+click(ex, ey); mark("install: running"); wait(12); shot("inst-progress")
+wait(240); shot("inst-done?")
+cmd = ("sh -c \"sudo -n mount -o subvol=@ /dev/vda3 /mnt && sudo -n sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT=\\\"console=tty0 console=ttyS0,115200 systemd.show_status=1 systemd.journald.forward_to_console=1 plymouth.enable=0\\\"/' /mnt/etc/default/grub && "
+       "sudo -n mount /dev/vda2 /mnt/boot/efi && sudo -n arch-chroot /mnt grub-mkconfig -o /boot/grub/grub.cfg; echo DIAG-GRUB $? | sudo -n tee /dev/ttyS0; sudo -n umount -R /mnt\"")
+run(cmd, 30); wait_serial("DIAG-GRUB", 120, every=5)
+key("alt", "tab"); wait(2); key("ret"); mark("restart"); wait(240); shot("after")
