@@ -73,7 +73,13 @@
       "browser.warnOnQuitShortcut": {
         "Value": false,
         "Status": "default"
+      },
+      "browser.aboutwelcome.enabled": {
+        "Value": false,
+        "Status": "default"
       }
-    }
+    },
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": ""
   }
 }
