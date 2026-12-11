@@ -6,6 +6,7 @@ log() { echo "[luminos-update] $*"; }
 if command -v snapper >/dev/null && snapper list-configs 2>/dev/null | grep -q root; then
   snapper -c root create --type single --cleanup-algorithm number --description "Before weekly update $(date +%F)" && log "Snapshot taken."
 fi
+[[ -s /etc/pacman.d/gnupg/pubring.gpg ]] || { pacman-key --init && pacman-key --populate archlinux; } >/dev/null 2>&1
 log "Updating system packages…"
 pacman -Syu --noconfirm --needed || { log "Package update failed; nothing was changed after the snapshot."; exit 1; }
 log "Updating Flatpak apps…"
