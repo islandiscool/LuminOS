@@ -18,9 +18,8 @@ padding:13px 16px 13px 42px;font-size:15px;outline:none;box-shadow:var(--shadow)
 .app{display:flex;align-items:center;gap:13px;background:var(--panel);border:1px solid var(--line);
 border-radius:15px;padding:14px;box-shadow:var(--shadow);transition:transform .14s,border-color .14s}
 .app:hover{transform:translateY(-2px);border-color:var(--accent)}
-.ico{width:46px;height:46px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;
-background:var(--accent-weak);overflow:hidden}
-.ico img{width:34px;height:34px;object-fit:contain}
+.ico{width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center}
+.ico img{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(26,24,48,.12))}
 .lm{font-weight:700;color:var(--accent);font-size:20px}
 .meta{flex:1;min-width:0}.meta h3{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta p{color:var(--faint);font-size:12px;margin-top:2px}
@@ -37,122 +36,122 @@ padding:7px 16px;font-weight:650;font-size:13px;cursor:pointer}
 <input id="q" placeholder="Search apps" oninput="filt(this.value)"></div>
 <div class="grid" id="grid">
 <article class="app">
-      <div class="ico"><img src="../icons-v2/zoom.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/zoom.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Zoom Workplace</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'zoom','Zoom Workplace')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/webex.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/webex.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Webex</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'webex','Webex')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/steam.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/steam.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Steam</h3><p>Native</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'steam','Steam')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/slack.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/slack.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Slack</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'slack','Slack')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/teams.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/teams.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Microsoft Teams</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'teams','Microsoft Teams')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/spotify.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/spotify.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Spotify</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'spotify','Spotify')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/discord.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/discord.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Discord</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'discord','Discord')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/vscode.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/vscode.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Visual Studio Code</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'vscode','Visual Studio Code')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/blender.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/blender.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Blender</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'blender','Blender')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/obs.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/obs.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>OBS Studio</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'obs','OBS Studio')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/figma.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/figma.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Figma</h3><p>Web app</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'figma','Figma')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/notion.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/notion.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Notion</h3><p>Web app</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'notion','Notion')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/obsidian.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/obsidian.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Obsidian</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'obsidian','Obsidian')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/chrome.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/chrome.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Google Chrome</h3><p>AUR</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'chrome','Google Chrome')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/firefox.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/firefox.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Firefox</h3><p>Native</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'firefox','Firefox')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/brave.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/brave.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Brave</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'brave','Brave')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/signal.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/signal.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Signal</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'signal','Signal')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/krita.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/krita.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Krita</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'krita','Krita')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/gimp.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/gimp.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>GIMP</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'gimp','GIMP')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/telegram.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/telegram.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Telegram</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'telegram','Telegram')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/godot.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/godot.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Godot</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'godot','Godot')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><img src="../icons-v2/libreoffice.svg" alt="" loading="lazy"></div>
+      <div class="ico"><img src="../icons-ws/libreoffice.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>LibreOffice</h3><p>Flatpak</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'libreoffice','LibreOffice')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><span class="lm">S</span></div>
+      <div class="ico"><img src="../icons-ws/sublime.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>Sublime Text</h3><p>AUR</p></div>
       <div class="act"><span class="price">$99</span>
       <button onclick="get(this,'sublime','Sublime Text')">Get</button></div>
     </article><article class="app">
-      <div class="ico"><span class="lm">D</span></div>
+      <div class="ico"><img src="../icons-ws/davinci.svg" alt="" loading="lazy"></div>
       <div class="meta"><h3>DaVinci Resolve</h3><p>AUR</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'davinci','DaVinci Resolve')">Get</button></div>

@@ -107,6 +107,26 @@ if [[ "${WITH_BLACKARCH:-0}" == "1" ]]; then
   { echo blackarch-keyring; echo blackarch-mirrorlist; grep -v '^#' "$HERE/blackarch.groups"; } >> "$PROFILE/packages.x86_64"
 fi
 
+# 8b. Icons: WhiteSur (macOS-style, GPL-3.0, by vinceliuice) in its purple variant,
+#     fetched at build time and installed with our own copy step (no upstream script run).
+WS="$WORK/whitesur"; WSD="$PROFILE/airootfs/usr/share/icons/WhiteSur-purple"
+if git clone --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme.git "$WS" 2>/dev/null; then
+  mkdir -p "$WSD/status"
+  cp "$WS/src/index.theme" "$WSD/" && sed -i 's/WhiteSur/WhiteSur-purple/g' "$WSD/index.theme"
+  sed -i 's/^Inherits=.*/Inherits=Papirus,breeze,hicolor/' "$WSD/index.theme"
+  cp -r "$WS"/src/{actions,animations,apps,categories,devices,emotes,emblems,mimes,places,preferences} "$WSD/"
+  cp -r "$WS"/src/status/{16,22,24,32,symbolic} "$WSD/status/"
+  cp -r "$WS"/plasma/* "$WSD/" 2>/dev/null || true
+  cp "$WS"/colors/color-purple/*.svg "$WSD/places/scalable/"
+  rm -f "$WSD"/places/scalable/user-trash{,-full}-dark.svg
+  cp -r "$WS"/links/{actions,apps,categories,devices,emotes,emblems,mimes,places,status,preferences} "$WSD/"
+  cp "$WS/COPYING" "$WSD/COPYING"
+  echo "   installed WhiteSur-purple icons"
+else
+  echo "   WhiteSur icons unavailable, keeping Papirus"
+  sed -i 's/^Theme=WhiteSur-purple$/Theme=Papirus/' "$PROFILE/airootfs/etc/xdg/kdeglobals"
+fi
+
 # 9. Drop anything the repositories don't have, so one renamed package can't break the build.
 pacman --config "$PROFILE/pacman.conf" -Sy >/dev/null
 tmp="$(mktemp)"

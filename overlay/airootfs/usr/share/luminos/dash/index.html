@@ -37,6 +37,7 @@ form.q svg{position:absolute;left:16px;top:16px;width:17px;height:17px;stroke:va
 .tile .ib{width:34px;height:34px;border-radius:9px;background:var(--accent-weak);display:flex;align-items:center;justify-content:center;flex:none}
 .tile svg{width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:1.7}
 .tile span{font-size:13px;font-weight:500}
+.tile .ai{width:40px;height:40px;flex:none;filter:drop-shadow(0 2px 3px rgba(26,24,48,.14))}
 .side{display:flex;flex-direction:column;gap:10px}
 .wx{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;box-shadow:var(--shadow)}
 .wx .t{font:650 30px/1 var(--sans);font-variant-numeric:tabular-nums}
@@ -94,10 +95,10 @@ const ICON={
   play:'<circle cx="12" cy="12" r="9"/><path d="M10 9l5 3-5 3z"/>'
 };
 const MODES={
-  Focus:[['calendar','Calendar','lumin://calendar'],['notes','Notes','lumin://notes'],['mail','Mail','lumin://mail'],['tasks','Tasks','lumin://tasks']],
-  Private:[['vpn','VPN','lumin://vpn'],['shield','Trust','lumin://trust'],['lock','Vault','lumin://vault'],['globe','Tor','lumin://tor']],
-  Work:[['files','Files','lumin://files'],['term','Terminal','lumin://term'],['store','Store','lumin://store'],['mail','Mail','lumin://mail']],
-  Play:[['play','Media','lumin://media'],['globe','Browse','lumin://web'],['store','Games','lumin://games'],['notes','Read','lumin://read']]
+  Focus:[['calendar','Calendar','lumin://calendar'],['notes','Notes','lumin://notes'],['mail','Mail','lumin://mail'],['calculator','Calculator','lumin://calc']],
+  Private:[['vpn','VPN','lumin://vpn'],['passwords','Passwords','lumin://vault'],['backup','Backup','lumin://rewind'],['monitor','Monitor','lumin://monitor']],
+  Work:[['files','Files','lumin://files'],['terminal','Terminal','lumin://term'],['store','Store','lumin://store'],['editor','Editor','lumin://editor']],
+  Play:[['music','Music','lumin://music'],['photos','Photos','lumin://photos'],['video','Videos','lumin://video'],['games','Games','lumin://games']]
 };
 let mode='Focus';const $=s=>document.querySelector(s);
 function hello(){const h=new Date().getHours();const g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
@@ -108,7 +109,7 @@ setInterval(clock,1000);clock();hello();
 function modes(){$('#modes').innerHTML='';for(const m in MODES){const b=document.createElement('button');b.textContent=m;
   b.setAttribute('role','tab');b.setAttribute('aria-pressed',m===mode);b.onclick=()=>{mode=m;modes();grid();};$('#modes').appendChild(b);}}
 function grid(){$('#grid').innerHTML='';MODES[mode].forEach(([ic,nm,href])=>{const a=document.createElement('a');a.className='tile';a.href=href;
-  a.innerHTML=`<span class="ib"><svg viewBox="0 0 24 24">${ICON[ic]}</svg></span><span>${nm}</span>`;$('#grid').appendChild(a);});}
+  a.innerHTML=`<img class="ai" src="../icons-ws/${ic}.svg" alt=""><span>${nm}</span>`;$('#grid').appendChild(a);});}
 function stats(){const S=[['Trackers blocked','0','session'],['Ads filtered','0','session'],['Device trust','—','scan to rate'],['VPN','off','per-app ready']];
   $('#stats').innerHTML=S.map(([k,v,s])=>`<div class="stat"><span class="k">${k}</span><span><span class="v">${v}</span><span class="s">${s}</span></span></div>`).join('');}
 const AOTD=[['Lumin Rewind','Snapshot your whole system, roll back any change in seconds.'],

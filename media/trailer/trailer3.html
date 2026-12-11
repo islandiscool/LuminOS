@@ -1,0 +1,272 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family:-apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.L{position:absolute;inset:0;opacity:0}
+/* GRUB */
+#grub{background:#0a0a0e url(assets/grub-bg.png) center/cover}
+#grub .logo{position:absolute;left:900px;top:240px;width:120px}
+#grub .name{position:absolute;top:410px;width:100%;text-align:center;color:#f4f4fb;font:700 30px "DejaVu Sans",Arial,sans-serif}
+#grub .menu{position:absolute;left:700px;top:520px;width:520px}
+#grub .it{height:44px;line-height:44px;padding:0 18px;margin-bottom:6px;border-radius:10px;color:#a9a9c2;font:400 19px "DejaVu Sans",Arial,sans-serif}
+#grub .it.sel{background:rgba(139,92,246,.22);color:#fff;box-shadow:inset 0 0 0 1px rgba(160,140,255,.45)}
+#grub .bar{position:absolute;left:760px;top:930px;width:400px;height:4px;background:#1c1c28;border-radius:2px;overflow:hidden}
+#grub .bar i{display:block;height:100%;background:#8b5cf6}
+#grub .hint{position:absolute;top:990px;width:100%;text-align:center;color:#6a6a85;font:13px "DejaVu Sans",Arial,sans-serif}
+/* Plymouth */
+#plym{background:#0a0a0e}
+#plym img{position:absolute}
+#plym .lg{left:840px;top:420px;width:240px}
+#plym .orb{left:780px;top:360px;width:360px;display:none}
+#plym .pb{position:absolute;left:730px;top:760px;width:460px;height:2px;background:rgba(255,255,255,.1)}
+#plym .pb i{display:block;height:100%;background:rgba(220,210,255,.85)}
+/* Lock */
+#lock{overflow:hidden}
+#lock .wp{position:absolute;inset:-40px;background:url(assets/wall.png) center/cover}
+#lock .dim{position:absolute;inset:0;background:rgba(6,5,12,.35)}
+#lock .ui{position:absolute;inset:0;color:#fff;text-align:center}
+#lock .date{position:absolute;top:150px;width:100%;font:500 26px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;opacity:.85}
+#lock .clk{position:absolute;top:185px;width:100%;font:600 190px/1 -apple-system,"SF Pro Display",Inter,sans-serif;letter-spacing:-6px}
+#lock .av{position:absolute;left:910px;top:690px;width:100px;height:100px;border-radius:50%;background:linear-gradient(135deg,#8b7cff,#5b46e8);display:flex;align-items:center;justify-content:center;font:600 42px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#lock .nm{position:absolute;top:810px;width:100%;font:600 24px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif}
+#lock .pw{position:absolute;left:820px;top:860px;width:280px;height:44px;border-radius:22px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;gap:12px}
+#lock .pw b{width:10px;height:10px;border-radius:50%;background:#fff;opacity:0}
+#lock .pw span{color:rgba(255,255,255,.6);font-size:16px}
+/* Desktop */
+#desk{background:#07060b}
+#desk .wp{position:absolute;inset:0;background:url(assets/wall2.png) center/cover}
+#top{position:absolute;left:0;top:0;width:1920px;height:34px;background:rgba(20,16,36,.55);backdrop-filter:blur(20px);color:#fff;font:500 14px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;display:flex;align-items:center;padding:0 18px;gap:22px}
+#top img{width:18px}
+#top .r{margin-left:auto;display:flex;gap:18px;align-items:center;opacity:.95}
+#dock{position:absolute;left:50%;bottom:14px;height:86px;padding:10px 14px;border-radius:26px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(24px);display:flex;align-items:flex-end;gap:10px;transform-origin:50% 100%}
+#dock .d{width:64px;height:64px;transform-origin:50% 100%;position:relative}
+#dock .d img{width:100%;height:100%;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+#dock .d i{position:absolute;bottom:-8px;left:29px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:0}
+.win{position:absolute;left:800px;top:190px;width:1000px;border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);opacity:0;transform-origin:50% 100%}
+.win .tb{height:36px;background:#ececf2;display:flex;align-items:center;padding:0 14px;gap:8px;font:600 13px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;color:#3a3850}
+.win.dk .tb{background:#1e1c2a;color:#c9c6e0}
+.win .tb b{width:12px;height:12px;border-radius:50%}
+.win .tb .t{margin-left:auto;margin-right:auto;transform:translateX(-30px)}
+.win img.s{display:block;width:1000px}
+.cap{position:absolute;left:110px;top:430px;width:620px;color:#fff;opacity:0}
+.cap h2{font:700 58px/1.05 -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;letter-spacing:-1.6px}
+.cap p{margin-top:18px;font:400 25px/1.4 -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;color:rgba(230,226,255,.78)}
+.cap .k{font:600 15px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;letter-spacing:2.4px;text-transform:uppercase;color:#a99bff;margin-bottom:16px}
+#cur{position:absolute;width:26px;height:26px;opacity:0;z-index:50}
+/* Lumix */
+#lumix{position:absolute;right:36px;top:60px;width:500px;height:760px;border-radius:24px;background:rgba(250,249,255,.94);box-shadow:0 30px 80px rgba(0,0,0,.5);padding:26px;opacity:0;color:#1a1830}
+#lumix .h{display:flex;align-items:center;gap:12px;font:700 22px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif}
+#lumix .h img{width:34px}
+#lumix .h small{display:block;font:500 13px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;color:#7a77a0}
+#lumix .bub{margin-top:22px;padding:14px 18px;border-radius:18px;font:400 18px/1.45 -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;max-width:90%}
+#lumix .u{margin-left:auto;background:#6d5efc;color:#fff;border-bottom-right-radius:6px;width:fit-content}
+#lumix .a{background:#eeebff;border-bottom-left-radius:6px;opacity:0}
+#lumix .btns{display:flex;gap:10px;margin-top:14px;opacity:0}
+#lumix .btns span{padding:10px 16px;border-radius:12px;font:600 15px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;background:#6d5efc;color:#fff}
+#lumix .btns span+span{background:#e6e3f7;color:#3a3850}
+#lumix .in{position:absolute;left:26px;right:26px;bottom:26px;height:50px;border-radius:25px;background:#fff;border:1px solid #e3e0f2;display:flex;align-items:center;padding:0 20px;color:#9a97b4;font:16px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif}
+/* Control centre */
+#cc{position:absolute;right:30px;top:46px;width:380px;border-radius:22px;background:rgba(30,26,46,.82);backdrop-filter:blur(30px);padding:16px;opacity:0;color:#fff;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#cc .row{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.08);border-radius:14px;padding:14px 16px;margin-bottom:10px;font:600 17px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif}
+#cc .tg{width:52px;height:30px;border-radius:15px;background:rgba(255,255,255,.25);position:relative}
+#cc .tg i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff}
+/* Notification */
+#nt{position:absolute;right:30px;top:52px;width:440px;border-radius:20px;background:rgba(248,247,255,.95);box-shadow:0 20px 60px rgba(0,0,0,.45);padding:16px 18px;opacity:0;color:#1a1830}
+#nt .hd{display:flex;align-items:center;gap:10px;font:600 13px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;color:#7a77a0;text-transform:uppercase;letter-spacing:.6px}
+#nt .hd img{width:22px}
+#nt .m{margin-top:8px;font:600 18px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif}
+#nt .m span{display:block;font:400 17px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;color:#3a3850;margin-top:3px}
+#nt .rp{margin-top:12px;height:40px;border-radius:20px;background:#efedf9;display:flex;align-items:center;padding:0 16px;font:16px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;color:#1a1830;opacity:0}
+#call{position:absolute;right:30px;top:52px;width:440px;border-radius:20px;background:rgba(30,26,46,.9);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:14px;opacity:0;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+#call .c{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#f6a,#a6f);display:flex;align-items:center;justify-content:center;font:600 18px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif}
+#call b{display:block;font:600 18px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif}#call small{font:14px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;opacity:.7}
+#call .ok{margin-left:auto;width:44px;height:44px;border-radius:50%;background:#34c759}
+#call .no{width:44px;height:44px;border-radius:50%;background:#ff3b30}
+/* Features */
+#feat{position:absolute;inset:0;opacity:0}
+#feat .g{position:absolute;left:760px;top:200px;width:1060px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+#feat .f{height:220px;border-radius:24px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(20px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;font:600 19px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;text-align:center;opacity:0}
+#feat .f img{width:88px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+/* End */
+#end{background:#07060b}
+#end svg{position:absolute;left:810px;top:230px;width:300px;height:300px;overflow:visible}
+#end .wm{position:absolute;top:560px;width:100%;text-align:center;color:#f6f5fb;font:700 96px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif}
+#end .tl{position:absolute;top:690px;width:100%;text-align:center;color:#a99bff;font:500 34px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;opacity:0}
+#end .ft{position:absolute;top:780px;width:100%;text-align:center;color:rgba(255,255,255,.5);font:400 21px -apple-system,"SF Pro Display",Inter,"Helvetica Neue",Arial,sans-serif;opacity:0}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#blk{position:absolute;inset:0;background:#000;opacity:1;pointer-events:none;z-index:99}
+</style></head><body>
+
+<div id="grub" class="L">
+  <img class="logo" src="assets/mark-120.png">
+  <div class="name">LuminOS</div>
+  <div class="menu">
+    <div class="it sel">LuminOS</div><div class="it">LuminOS (safe graphics)</div>
+    <div class="it">LuminOS To Go — persistent USB</div><div class="it">UEFI Firmware Settings</div>
+  </div>
+  <div class="bar"><i id="gbar"></i></div>
+  <div class="hint">↑↓ choose · Enter boot · e edit · c console</div>
+</div>
+
+<div id="plym" class="L"><div id="orbs"></div><img class="lg" src="assets/logo.png"><div class="pb"><i id="pbar"></i></div></div>
+
+<div id="lock" class="L"><div class="wp" id="lwp"></div><div class="dim"></div>
+  <div class="ui" id="lui"><div class="date">Thursday, December 10</div><div class="clk">7:32</div>
+    <div class="av">A</div><div class="nm">Alex</div>
+    <div class="pw" id="pw"><span id="pwh">Enter passcode</span><b></b><b></b><b></b><b></b><b></b><b></b></div></div></div>
+
+<div id="desk" class="L"><div class="wp"></div>
+  <div id="top"><img src="assets/mark-120.png"><b>Files</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span>
+    <div class="r"><span>⌘ Lumix</span><span>Wi‑Fi</span><span>87%</span><span>Thu Dec 10  7:32 PM</span></div></div>
+  <div class="win" id="w1"><div class="tb"><b style="background:#ff5f57"></b><b style="background:#febc2e"></b><b style="background:#28c840"></b><span class="t">Lumin Dashboard</span></div><img class="s" src="assets/win-dash.png"></div>
+  <div class="win dk" id="w1d"><div class="tb"><b style="background:#ff5f57"></b><b style="background:#febc2e"></b><b style="background:#28c840"></b><span class="t">Lumin Dashboard</span></div><img class="s" src="assets/win-dash-dark.png"></div>
+  <div class="win" id="w2"><div class="tb"><b style="background:#ff5f57"></b><b style="background:#febc2e"></b><b style="background:#28c840"></b><span class="t">Lumin Store</span></div><img class="s" src="assets/win-store.png"></div>
+  <div class="win dk" id="w3"><div class="tb"><b style="background:#ff5f57"></b><b style="background:#febc2e"></b><b style="background:#28c840"></b><span class="t">Luma Guard</span></div><img class="s" src="assets/win-sec.png"></div>
+  <div class="cap" id="c1"><div class="k">Dashboard</div><h2>Your day,<br>at a glance.</h2><p>A greeting by name, live weather, privacy stats and your apps — the first thing you see.</p></div>
+  <div class="cap" id="c2"><div class="k">Lumin Store</div><h2>Real apps.<br>Installed once.</h2><p>Every app with its real icon. Already have it? LuminOS knows, and never downloads it twice.</p></div>
+  <div class="cap" id="c3"><div class="k">Lumix</div><h2>An assistant that<br>runs on your machine.</h2><p>Ask in plain words. It explains, plans, and asks before it changes anything.</p></div>
+  <div class="cap" id="c4"><div class="k">Luma Guard</div><h2>Security you can<br>actually see.</h2><p>Trackers blocked, downloads scanned, every status tied to a real check.</p></div>
+  <div class="cap" id="c5"><div class="k">Appearance</div><h2>Light or dark.<br>Your call.</h2><p>One switch — and it even reaches apps that ignore the setting.</p></div>
+  <div class="cap" id="c6"><div class="k">Phone link</div><h2>Your phone,<br>on your desktop.</h2><p>Calls, texts and notifications. Pair once with a QR code.</p></div>
+  <div class="cap" id="c7"><div class="k">And more</div><h2>Everything you'd<br>expect. Then some.</h2><p>Built in, private by default, fast on old hardware.</p></div>
+  <div id="lumix"><div class="h"><img src="assets/mark-120.png"><div>Lumix<small>On-device · nothing leaves this computer</small></div></div>
+    <div class="bub u" id="lq"></div>
+    <div class="bub a" id="la">Firefox is using <b>2.1 GB</b> across 14 tabs. 9 of them haven't been touched in over an hour. I can put those to sleep — they'll reload when you click them.</div>
+    <div class="btns" id="lb"><span>Sleep 9 tabs</span><span>Not now</span></div>
+    <div class="in">Ask Lumix anything…</div></div>
+  <div id="cc"><div class="row">Wi‑Fi<span style="opacity:.7;font-weight:500">Home</span></div><div class="row">Per‑app VPN<div class="tg" style="background:#6d5efc"><i style="left:25px"></i></div></div>
+    <div class="row">Dark mode<div class="tg" id="dtg"><i id="dtk"></i></div></div><div class="row">Focus<div class="tg"><i></i></div></div></div>
+  <div id="call"><div class="c">M</div><div><b>Mom</b><small>iPhone · incoming call</small></div><div class="no"></div><div class="ok"></div></div>
+  <div id="nt"><div class="hd"><img src="assets/ic/messages.svg">Messages · iPhone</div><div class="m">Mom<span>Dinner at 7? I'm making lasagna 🙂</span></div><div class="rp" id="rp"></div></div>
+  <div id="feat"><div class="g">
+    <div class="f"><img src="assets/ic/vpn.svg">Per‑app VPN</div><div class="f"><img src="assets/ic/backup.svg">Rewind snapshots</div>
+    <div class="f"><img src="assets/ic/wine.svg">Windows apps</div><div class="f"><img src="assets/ic/passwords.svg">Password vault</div>
+    <div class="f"><img src="assets/ic/games.svg">Gaming mode</div><div class="f"><img src="assets/ic/terminal.svg">Developer tools</div>
+    <div class="f"><img src="assets/ic/music.svg">Music & media</div><div class="f"><img src="assets/ic/monitor.svg">Runs on old hardware</div></div></div>
+  <div id="dock"></div>
+  <svg id="cur" viewBox="0 0 24 24"><path d="M3 2l15 9-6.5 1.5L8 19z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>
+</div>
+
+<div id="end" class="L">
+  <svg viewBox="0 0 512 512"><defs>
+    <linearGradient id="pl" x1="0" y1="1" x2=".6" y2="0"><stop offset="0" stop-color="#3a1fd0"/><stop offset=".6" stop-color="#6f52ff"/><stop offset="1" stop-color="#b7a6ff"/></linearGradient>
+    <linearGradient id="pr" x1="1" y1="1" x2=".4" y2="0"><stop offset="0" stop-color="#4a26e0"/><stop offset=".6" stop-color="#8a6cff"/><stop offset="1" stop-color="#d9ccff"/></linearGradient>
+    <radialGradient id="sp" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#fff4ea"/><stop offset="1" stop-color="#ffc9a3"/></radialGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ffe3cc" stop-opacity=".9"/><stop offset="1" stop-color="#ffb07a" stop-opacity="0"/></radialGradient></defs>
+    <g id="rays" opacity="0"></g>
+    <circle id="gl" cx="256" cy="226" r="120" fill="url(#glow)" opacity="0"/>
+    <path id="pL" d="M246 452 C106 440 42 318 72 176 C76 160 92 156 100 170 C128 268 170 352 246 404Z" fill="url(#pl)"/>
+    <path id="pR" d="M266 452 C406 440 470 318 440 176 C436 160 420 156 412 170 C384 268 342 352 266 404Z" fill="url(#pr)"/>
+    <path id="spk" d="M0,-1 C.09,-.32 .32,-.09 1,0 C.32,.09 .09,.32 0,1 C-.09,.32 -.32,.09 -1,0 C-.32,-.09 -.09,-.32 0,-1Z" fill="url(#sp)"/>
+  </svg>
+  <div class="wm" id="wm">LuminOS</div><div class="tl" id="tl">Free. Open. Yours.</div><div class="ft" id="ft">Open source · Build the ISO from github.com/islandiscool/luminos</div>
+</div>
+<div id="flash"></div><div id="blk"></div>
+
+<script>
+const D=61;
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), sg=(t,a,b)=>cl((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3), eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, lp=(a,b,p)=>a+(b-a)*p;
+const back=x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const win=(a,b,fi=.5,fo=.5,t)=>cl(sg(t,a,a+fi))*cl(1-sg(t,b-fo,b));
+// build orbit frames + dock
+const orbs=$('orbs');for(let i=0;i<60;i++){const im=document.createElement('img');im.className='orb';im.src='assets/orbit-'+String(i).padStart(2,'0')+'.png';orbs.appendChild(im);}
+const DOCK=['files','store','calendar','mail','notes','music','photos','video','terminal','settings','vpn','passwords','games'];
+const dock=$('dock');DOCK.forEach(n=>{const d=document.createElement('div');d.className='d';d.innerHTML='<img src="assets/ic/'+n+'.svg"><i></i>';dock.appendChild(d);});
+// sun rays for logo
+const rays=$('rays');for(let i=0;i<16;i++){const a=i/16*Math.PI*2;const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+  l.setAttribute('x1',256+Math.cos(a)*70);l.setAttribute('y1',226+Math.sin(a)*70);l.setAttribute('x2',256+Math.cos(a)*(i%2?150:200));l.setAttribute('y2',226+Math.sin(a)*(i%2?150:200));
+  l.setAttribute('stroke','#ffe9d6');l.setAttribute('stroke-width',i%2?2:3.5);l.setAttribute('stroke-linecap','round');rays.appendChild(l);}
+window.__ready=()=>[...document.images].every(i=>i.complete&&i.naturalWidth>0);
+
+function cursor(t,pts){ // pts:[[t,x,y],...]
+  let x=pts[0][1],y=pts[0][2];
+  for(let i=0;i<pts.length-1;i++){const [t0,x0,y0]=pts[i],[t1,x1,y1]=pts[i+1];
+    if(t>=t0&&t<=t1){const p=eio(sg(t,t0,t1));x=lp(x0,x1,p);y=lp(y0,y1,p);}else if(t>t1){x=x1;y=y1;}}
+  return [x,y];}
+function typed(s,t,a,b){const n=Math.floor(s.length*sg(t,a,b));return s.slice(0,n);}
+function winShow(el,t,a,b){const op=win(a,b,.55,.5,t);const p=eo(sg(t,a,a+.6));
+  el.style.opacity=op;el.style.transform=`translateY(${lp(60,0,p)}px) scale(${lp(.92,1,p)})`;}
+function capShow(el,t,a,b){const op=win(a,b,.6,.45,t);el.style.opacity=op;el.style.transform=`translateX(${lp(-30,0,eo(sg(t,a,a+.8)))}px)`;}
+
+function frame(t){
+  // master black: open 0-1.2, between GRUB/plym, end
+  let blk=1;
+  if(t>=1.0&&t<5.9) blk=1-sg(t,1.0,1.5); else if(t>=5.9&&t<6.5) blk=sg(t,5.9,6.2);
+  if(t>=6.3) blk=1-sg(t,6.3,6.7);
+  if(t>=60.4) blk=sg(t,60.4,61);
+  $('blk').style.opacity=blk;
+  // GRUB 1.0-6.2
+  $('grub').style.opacity=t<6.2?1:0;
+  $('gbar').style.width=(100*(1-sg(t,1.6,5.3)))+'%';
+  document.querySelector('#grub .it.sel').style.background=(t>5.3&&t<5.7)?'rgba(160,140,255,.5)':'';
+  // Plymouth 6.3-11.6
+  const pl=t>=6.3&&t<11.6;$('plym').style.opacity=pl?1-sg(t,11.0,11.6):0;
+  const fi=Math.floor(t*30*0.9)%60;[...orbs.children].forEach((o,i)=>o.style.display=(pl&&i===fi)?'block':'none');
+  $('pbar').style.width=(100*eo(sg(t,6.7,10.8)))+'%';
+  // Lock 11.4-16.4
+  const lk=t>=11.4&&t<16.6;$('lock').style.opacity=lk?sg(t,11.4,12.0)*(1-sg(t,15.9,16.6)):0;
+  $('lwp').style.transform=`scale(${lp(1.08,1.0,eo(sg(t,11.4,13)))})`;$('lwp').style.filter=`blur(${lp(18,22,sg(t,11.4,13))-22*sg(t,15.2,16.2)}px)`;
+  const dots=document.querySelectorAll('#pw b');dots.forEach((d,i)=>d.style.opacity=t>13.3+i*0.22?1:0);
+  $('pwh').style.display=t>13.3?'none':'inline';
+  $('lui').style.transform=`translateY(${-60*eio(sg(t,15.2,16.2))}px)`;$('lui').style.opacity=1-sg(t,15.2,15.9);
+  $('pw').style.transform=(t>14.7&&t<15.1)?`translateX(${Math.sin((t-14.7)*60)*0})px`:'';
+  // Desktop 15.9+
+  const dk=t>=15.9&&t<54.6;$('desk').style.opacity=dk?sg(t,15.9,16.6)*(1-sg(t,54.0,54.6)):0;
+  $('top').style.transform=`translateY(${lp(-40,0,eo(sg(t,16.3,16.9)))}px)`;
+  const dp=sg(t,16.5,17.3);dock.style.transform=`translateX(-50%) translateY(${lp(140,0,back(dp))}px)`;
+  // cursor path
+  const cp=[[17.6,1200,700],[18.6,960,1010],[19.3,1040,1010],[19.9,1180,700],[25.0,1180,700],[25.7,760,1010],[26.2,760,1010],[26.9,1300,640],[30.3,1300,640],[30.9,1700,500],[41.0,1700,500],[41.6,1760,250],[42.4,1810,220],[42.9,1500,700]];
+  const [cx,cy]=cursor(t,cp);const cur=$('cur');cur.style.left=cx+'px';cur.style.top=cy+'px';cur.style.opacity=(t>17.6&&t<44)?1:0;
+  // dock magnification
+  const kids=[...dock.children];const rect0=1920/2-(kids.length*74)/2;
+  kids.forEach((k,i)=>{const ix=rect0+14+i*74+32;const near=(cy>920)?Math.exp(-Math.pow(cx-ix,2)/(2*80*80)):0;
+    const s=1+0.6*near;k.style.transform=`scale(${s})`;k.style.marginLeft=k.style.marginRight=(near*12)+'px';
+    const pop=back(sg(t,16.7+i*0.05,17.2+i*0.05));k.style.opacity=cl(pop);
+    k.querySelector('i').style.opacity=(['store','files'].includes(DOCK[i])&&t>20)?.9:0;});
+  // click flash on dock open
+  // windows + captions
+  winShow($('w1'),t,20.3,25.6);capShow($('c1'),t,20.5,25.4);
+  winShow($('w2'),t,25.9,30.8);capShow($('c2'),t,26.1,30.6);
+  // Lumix
+  const lx=win(30.9,36.2,.5,.5,t);$('lumix').style.opacity=lx;$('lumix').style.transform=`translateX(${lp(80,0,eo(sg(t,30.9,31.5)))}px)`;
+  capShow($('c3'),t,31.1,36.0);
+  $('lq').textContent=typed("What's using all my memory?",t,31.5,32.9)||' ';$('lq').style.opacity=t>31.5?1:0;
+  $('la').style.opacity=sg(t,33.3,33.8);$('la').style.transform=`translateY(${lp(12,0,eo(sg(t,33.3,33.9)))}px)`;
+  $('lb').style.opacity=sg(t,34.2,34.6);
+  winShow($('w3'),t,36.4,41.0);capShow($('c4'),t,36.6,40.8);
+  // dark mode 41.1-45.8
+  capShow($('c5'),t,41.3,45.6);
+  const ccv=win(41.4,44.4,.4,.4,t);$('cc').style.opacity=ccv;$('cc').style.transform=`translateY(${lp(-20,0,eo(sg(t,41.4,41.9)))}px)`;
+  const flip=eio(sg(t,42.5,42.8));$('dtk').style.left=lp(3,25,flip)+'px';$('dtg').style.background=flip>0.5?'#6d5efc':'rgba(255,255,255,.25)';
+  const wl=win(41.2,45.8,.5,.5,t), dm=sg(t,42.8,43.6);
+  $('w1').style.opacity=t>41&&t<46?wl*(1-dm):$('w1').style.opacity;
+  if(t>41&&t<46){$('w1').style.transform='none';$('w1d').style.opacity=wl*dm;}else $('w1d').style.opacity=0;
+  // phone 45.9-50.2
+  capShow($('c6'),t,46.1,50.0);
+  $('call').style.opacity=win(46.2,47.9,.4,.35,t);$('call').style.transform=`translateY(${lp(-30,0,eo(sg(t,46.2,46.7)))}px)`;
+  $('nt').style.opacity=win(48.0,50.2,.4,.4,t);$('nt').style.transform=`translateY(${lp(-30,0,eo(sg(t,48.0,48.5)))}px)`;
+  const rtxt=typed('On my way! 💜',t,48.8,49.6);$('rp').textContent=rtxt;$('rp').style.opacity=t>48.7?1:0;
+  // features 50.3-54.3
+  capShow($('c7'),t,50.4,54.2);$('feat').style.opacity=win(50.3,54.3,.3,.4,t);
+  document.querySelectorAll('#feat .f').forEach((f,i)=>{const p=back(sg(t,50.5+i*0.12,51.1+i*0.12));f.style.opacity=cl(p*3);f.style.transform=`translateY(${lp(40,0,cl(p,0,1.2))}px) scale(${lp(.85,1,cl(p,0,1.2))})`;});
+  // End 54.3-61 — logo: hands rise, spark ignites
+  const en=t>=54.2;$('end').style.opacity=en?sg(t,54.2,54.7):0;
+  const pa=eo(sg(t,54.8,56.0)), pb=eo(sg(t,55.0,56.2));
+  $('pL').setAttribute('transform',`translate(${lp(-60,0,pa)} ${lp(80,0,pa)}) rotate(${lp(-14,0,pa)} 246 452)`);$('pL').style.opacity=pa;
+  $('pR').setAttribute('transform',`translate(${lp(60,0,pb)} ${lp(80,0,pb)}) rotate(${lp(14,0,pb)} 266 452)`);$('pR').style.opacity=pb;
+  const ig=sg(t,56.0,56.6), s=ig<1?back(ig)*92*1.08:lp(99,92,sg(t,56.6,57.2));
+  $('spk').setAttribute('transform',`translate(256 226) scale(${t<56?0.001:s})`);
+  $('gl').setAttribute('opacity',(t<56?0:cl(ig*1.4))*(1-0.35*sg(t,56.6,57.4)));
+  $('gl').setAttribute('r',lp(60,120,eo(ig))+20*(1-sg(t,56.4,57.2)));
+  $('rays').setAttribute('opacity',(t<56?0:sg(t,56.0,56.3))*(1-sg(t,56.5,57.4)));
+  $('rays').setAttribute('transform',`rotate(${(t-56)*20} 256 226)`);
+  $('flash').style.opacity=t>55.95?0.10*cl(1-sg(t,56.0,56.5))*sg(t,55.95,56.05):0;
+  const w=sg(t,56.7,57.6);$('wm').style.opacity=w;$('wm').style.letterSpacing=lp(0.42,-0.02,eo(w))+'em';
+  $('tl').style.opacity=sg(t,57.6,58.2);$('tl').style.transform=`translateY(${lp(10,0,eo(sg(t,57.6,58.3)))}px)`;
+  $('ft').style.opacity=sg(t,58.4,59.0)*0.9;
+}
+window.__frame=frame;window.__D=D;
+if(!location.search.includes('capture')){const t0=performance.now();(function L(){frame(((performance.now()-t0)/1000)%D);requestAnimationFrame(L);})();}
+</script></body></html>
