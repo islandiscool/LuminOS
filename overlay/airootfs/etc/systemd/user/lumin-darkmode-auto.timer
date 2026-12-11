@@ -1,0 +1,7 @@
+[Unit]
+Description=Check whether it's time for light or dark
+[Timer]
+OnStartupSec=20s
+OnCalendar=*:0/15
+[Install]
+WantedBy=timers.target

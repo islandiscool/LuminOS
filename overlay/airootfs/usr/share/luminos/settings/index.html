@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Settings</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ac:#6d5efc;--ink:#1d1c22;--dim:#6e6c78;--faint:#a3a1ad;--line:rgba(20,15,40,.08);--card:#fff;--bg:#f4f3f7;--side:rgba(236,234,242,.78);--hover:rgba(20,15,40,.045);
+  --sans:"Inter","SF Pro Text",system-ui,sans-serif;--ease:cubic-bezier(.2,.8,.2,1)}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f1f6;--dim:#a5a3b2;--faint:#6f6d7b;--line:rgba(255,255,255,.08);--card:#24232b;--bg:#1a1920;--side:rgba(34,33,41,.82);--hover:rgba(255,255,255,.05)}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{font:13.5px/1.35 var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;user-select:none;display:grid;grid-template-columns:248px 1fr}
+button,input,select{font:inherit;color:inherit}
+/* ---------- sidebar ---------- */
+aside{background:var(--side);backdrop-filter:blur(30px);border-right:1px solid var(--line);padding:52px 10px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.search{display:flex;align-items:center;gap:6px;height:30px;border-radius:9px;background:rgba(120,110,150,.10);padding:0 9px;margin:0 2px 10px}
+.search svg{width:13px;height:13px;color:var(--faint);flex:none}.search input{border:0;background:none;outline:0;width:100%;font-size:13px}
+.search input::placeholder{color:var(--faint)}
+.me{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;margin-bottom:10px;cursor:default}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:16px;flex:none;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+.me b{display:block;font-weight:600;font-size:13.5px}.me small{color:var(--dim);font-size:11.5px}
+.nav{display:flex;align-items:center;gap:9px;height:30px;padding:0 8px;border-radius:7px;cursor:default;transition:background .15s}
+.nav:hover{background:var(--hover)}
+.nav.sel{background:var(--ac);color:#fff}
+.nav.hide{display:none}
+.gap{height:12px}
+.ic{width:21px;height:21px;border-radius:6px;display:grid;place-items:center;flex:none;color:#fff;box-shadow:inset 0 -1px 0 rgba(0,0,0,.08),0 .5px 1px rgba(0,0,0,.12)}
+.ic svg{width:13px;height:13px}
+.more{margin-top:auto;padding-top:12px}
+/* ---------- content ---------- */
+main{overflow-y:auto;padding:46px 0 40px}
+.page{max-width:620px;margin:0 auto;padding:0 28px;animation:in .35s var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+h1{font-size:21px;font-weight:650;letter-spacing:-.35px;margin:8px 0 18px;display:flex;align-items:center;gap:11px}
+h1 .ic{width:30px;height:30px;border-radius:8px}h1 .ic svg{width:18px;height:18px}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 0 22px}
+.hero .ic{width:60px;height:60px;border-radius:15px;margin-bottom:12px}.hero .ic svg{width:34px;height:34px}
+.hero h2{font-size:19px;font-weight:650;letter-spacing:-.3px}.hero p{color:var(--dim);max-width:420px;margin-top:5px;font-size:13px}
+.group{background:var(--card);border-radius:12px;box-shadow:0 0 0 .5px var(--line),0 1px 2px rgba(20,10,50,.04);margin-bottom:20px;overflow:hidden}
+.label{font-size:12px;font-weight:600;color:var(--dim);margin:0 12px 7px;text-transform:none}
+.row{display:flex;align-items:center;gap:12px;min-height:42px;padding:9px 14px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:14px;right:0;height:1px;background:var(--line)}
+.row .t{flex:1;min-width:0}.row .t b{font-weight:500;display:block}.row .t small{display:block;color:var(--dim);font-size:12px;margin-top:1px}
+.row .v{color:var(--dim)}
+.row.click{cursor:default}.row.click:hover{background:var(--hover)}
+.chev{width:7px;height:12px;color:var(--faint)}
+.note{color:var(--dim);font-size:12px;margin:-12px 12px 20px;line-height:1.45}
+/* toggle */
+.tg{width:38px;height:22px;border-radius:11px;background:rgba(120,115,140,.28);position:relative;flex:none;transition:background .25s var(--ease);cursor:default}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.22),0 0 0 .5px rgba(0,0,0,.04);transition:transform .28s var(--ease)}
+.tg.on{background:var(--ac)}.tg.on::after{transform:translateX(16px)}
+/* segmented */
+.seg{display:inline-flex;background:rgba(120,115,140,.13);border-radius:8px;padding:2px;gap:2px}
+.seg button{border:0;background:none;height:24px;padding:0 13px;border-radius:6px;font-size:12.5px;cursor:default;transition:background .2s}
+.seg button.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.05);font-weight:500}
+/* slider */
+.sl{flex:1;display:flex;align-items:center;gap:10px}
+.sl svg{width:14px;height:14px;color:var(--faint);flex:none}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:2px;background:linear-gradient(var(--ac),var(--ac)) 0/var(--p,50%) 100% no-repeat,rgba(120,115,140,.22);outline:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25),0 0 0 .5px rgba(0,0,0,.06)}
+select{border:0;background:rgba(120,115,140,.12);border-radius:7px;height:26px;padding:0 8px;outline:0}
+.btn{border:0;height:28px;padding:0 14px;border-radius:7px;background:rgba(120,115,140,.13);font-weight:500;cursor:default;transition:filter .15s}
+.btn.pri{background:var(--ac);color:#fff}.btn:active{filter:brightness(.92)}.btn:disabled{opacity:.45}
+.dot{width:8px;height:8px;border-radius:50%;background:#34c759;display:inline-block;margin-right:6px}
+.sig{width:16px;height:12px;color:var(--ink)}
+.lock{width:11px;height:11px;color:var(--faint)}
+/* swatches + wallpapers */
+.sw{display:flex;gap:10px}.sw b{width:22px;height:22px;border-radius:50%;cursor:default;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12);transition:transform .2s var(--ease)}
+.sw b.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px currentColor}.sw b:hover{transform:scale(1.08)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:16px}
+.mode{text-align:center;font-size:12.5px;cursor:default}
+.mode .pv{height:74px;border-radius:9px;margin-bottom:7px;box-shadow:0 0 0 .5px var(--line);overflow:hidden;position:relative;transition:box-shadow .2s}
+.mode.on .pv{box-shadow:0 0 0 2.5px var(--ac)}
+.mode .pv i{position:absolute;left:12%;top:18%;width:62%;height:56%;border-radius:5px}
+.mode .pv i::before{content:"";position:absolute;left:7%;top:12%;width:30%;height:9%;border-radius:3px;background:var(--ac)}
+.walls{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:14px}
+.wall{cursor:default;text-align:center;font-size:11.5px;color:var(--dim)}
+.wall img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px;display:block;margin-bottom:6px;box-shadow:0 0 0 .5px var(--line);transition:box-shadow .2s,transform .25s var(--ease)}
+.wall:hover img{transform:scale(1.02)}.wall.on img{box-shadow:0 0 0 2.5px var(--ac)}
+.big{display:flex;gap:18px;align-items:center;padding:18px}
+.big img{width:240px;aspect-ratio:16/10;object-fit:cover;border-radius:10px;box-shadow:0 4px 18px rgba(30,20,70,.16)}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--ac) 22%,transparent);border-top-color:var(--ac);animation:sp 1s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.empty{color:var(--dim);padding:22px;text-align:center}
+.pw{display:flex;gap:8px;padding:0 14px 12px}.pw input{flex:1;height:28px;border-radius:7px;border:0;background:rgba(120,115,140,.12);padding:0 10px;outline:0}
+.name{border:0;background:none;outline:0;text-align:right;color:var(--dim);width:220px}
+.name:focus{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head>
+<body>
+<aside>
+  <label class="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14" stroke-linecap="round"/></svg><input id="q" placeholder="Search"></label>
+  <div class="me" data-p="users"><div class="av" id="meav">A</div><div><b id="mename">You</b><small>Your account · on this PC</small></div></div>
+  <nav id="nav"></nav>
+  <div class="more"><div class="nav" id="moreBtn"><span class="ic" style="background:linear-gradient(#a5a3b0,#8b8996)"></span>More settings…</div></div>
+</aside>
+<main id="main"></main>
+<script>
+const $=s=>document.querySelector(s);
+const G=(p)=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+// one glyph per pane, on a soft vertical gradient: the same family as the app icons
+const PANES=[
+ ["wifi","Wi-Fi","#3d8bfd,#1f6ff0",'<path d="M1.8 6.2a9 9 0 0 1 12.4 0M4 8.6a5.8 5.8 0 0 1 8 0M6.2 11a2.6 2.6 0 0 1 3.6 0"/><circle cx="8" cy="13" r=".6" fill="currentColor"/>'],
+ ["bluetooth","Bluetooth","#3d8bfd,#1f6ff0",'<path d="M5 5l6 6-3 3V2l3 3-6 6"/>'],
+ 0,
+ ["display","Displays","#4fb7ff,#2a8ff2",'<rect x="1.8" y="3" width="12.4" height="8.2" rx="1.4"/><path d="M6 13.6h4M8 11.2v2.4"/>'],
+ ["sound","Sound","#ff5f7a,#f0365a",'<path d="M2.5 6.2v3.6h2.4L8.4 13V3L4.9 6.2z"/><path d="M10.8 5.6a3.4 3.4 0 0 1 0 4.8M12.6 3.8a6 6 0 0 1 0 8.4"/>'],
+ ["battery","Battery","#4cd37a,#22b55a",'<rect x="1.8" y="4.8" width="10.6" height="6.4" rx="1.6"/><path d="M14.2 7v2"/><rect x="3.4" y="6.4" width="5" height="3.2" rx=".6" fill="currentColor" stroke="none"/>'],
+ 0,
+ ["appearance","Appearance","#3a3946,#15141b",'<circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/>'],
+ ["wallpaper","Wallpaper","#53c9e8,#26a5d6",'<path d="M2 11.5l3.6-3.6 2.6 2.6L10.6 8 14 11.5"/><rect x="1.8" y="2.6" width="12.4" height="10.8" rx="1.8"/><circle cx="10.6" cy="5.4" r="1"/>'],
+ 0,
+ ["privacy","Privacy & Security","#7f74ff,#5b4df0",'<path d="M8 1.8l5 2v3.8c0 3.2-2.1 5.6-5 6.6-2.9-1-5-3.4-5-6.6V3.8z"/><path d="M5.8 8l1.6 1.6L10.4 6.6"/>'],
+ ["users","Users","#a3a1ae,#83818e",'<circle cx="8" cy="5.6" r="2.6"/><path d="M2.8 14a5.2 5.2 0 0 1 10.4 0"/>'],
+ 0,
+ ["update","Software Update","#a3a1ae,#83818e",'<path d="M13.2 8A5.2 5.2 0 1 1 11.6 4.2"/><path d="M13.4 2.4v2.6h-2.6"/>'],
+ ["drivers","Drivers","#a98bff,#7d5cf3",'<rect x="4" y="4" width="8" height="8" rx="1.6"/><path d="M6.2 1.8v2.2M9.8 1.8v2.2M6.2 12v2.2M9.8 12v2.2M1.8 6.2H4M1.8 9.8H4M12 6.2h2.2M12 9.8h2.2"/>'],
+ ["about","About","#a3a1ae,#83818e",'<circle cx="8" cy="8" r="5.8"/><path d="M8 7.2v4"/><circle cx="8" cy="4.9" r=".5" fill="currentColor"/>']];
+const P=Object.fromEntries(PANES.filter(Boolean).map(p=>[p[0],p]));
+const icon=(k,cls="ic")=>{const p=P[k];const [a,b]=p[2].split(",");return `<span class="${cls}" style="background:linear-gradient(${a},${b})">${G(p[3])}</span>`};
+$("#nav").innerHTML=PANES.map(p=>p?`<div class="nav" data-p="${p[0]}">${icon(p[0])}${p[1]}</div>`:'<div class="gap"></div>').join("");
+$("#moreBtn").querySelector(".ic").innerHTML=G('<circle cx="4" cy="8" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="12" cy="8" r=".9" fill="currentColor"/>');
+
+// ---- bridge to the system (lumin-settings); in a plain browser, sample data so the page can be designed
+let N=0;const W={};
+window.reply=(id,r)=>{W[id]&&W[id](r);delete W[id]};
+const call=(cmd,args={})=>new Promise(res=>{const id=++N;W[id]=res;
+  if(window.webkit&&webkit.messageHandlers.luminos)webkit.messageHandlers.luminos.postMessage(JSON.stringify({id,cmd,args}));
+  else setTimeout(()=>res(SAMPLE[cmd]!==undefined?SAMPLE[cmd]:true),120)});
+const SAMPLE={me:{name:"Alex Rivera",user:"alexrivera",avatar:0,host:"luminos"},
+ wifi:{radio:true,hasWifi:true,wired:false,nets:[{ssid:"Rivera Home",on:true,signal:84,secure:true},{ssid:"Rivera Home 5G",signal:71,secure:true},{ssid:"Café Lumen",signal:48,secure:false},{ssid:"DIRECT-4F Printer",signal:30,secure:true}]},
+ bluetooth:{present:true,on:true,devices:[{mac:"1",name:"AirPods Pro",connected:true,icon:"audio-headphones"},{mac:"2",name:"MX Master 3S",connected:false,icon:"input-mouse"}]},
+ sound:{volume:62,muted:false,outputs:[{id:"a",name:"Speakers",default:true},{id:"b",name:"AirPods Pro"}]},
+ display:{outputs:[{name:"eDP-1",label:"Built-in Display",scale:1.5,size:"2880 × 1800",hz:120}],night:false,brightness:70},
+ appearance:{mode:"light",accent:"#6d5efc",glass:60,wall:"LuminOS",walls:[]},
+ battery:{battery:{percent:82,status:"Discharging"},profile:"balanced",profiles:["performance","balanced","power-saver"]},
+ privacy:{blocker:true,firewall:true,lumix:true,gpc:true,telemetry:"off"},
+ update:{last:"2026-12-11 09:20",pending:0,auto:true},
+ drivers:{items:[{kind:"Graphics",device:"Intel Iris Xe Graphics",missing:[]},{kind:"Wi-Fi",device:"Intel Wi-Fi 6E AX211",missing:[]},{kind:"Bluetooth",device:"Bluetooth",missing:[]},{kind:"Processor",device:"Intel Core i7-1360P",missing:[]},{kind:"Battery",device:"Laptop power management",missing:[]},{kind:"Fingerprint",device:"Fingerprint reader",missing:["fprintd"]}]},
+ about:{Computer:"Framework Laptop 13",Processor:"Intel Core i7-1360P · 12 cores",Memory:"32 GB",Graphics:"Intel Iris Xe Graphics",Storage:"812 GB available of 1 TB",Version:"LuminOS"}};
+
+const AV=["#6d5efc","#ec4899","#10b981","#f59e0b","#3b82f6","#64748b"];
+const ACC=[["Purple","#6d5efc"],["Blue","#1f7bf2"],["Pink","#e8457f"],["Orange","#f08a24"],["Green","#22a35a"],["Graphite","#6b6a75"]];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tg=(id,on)=>`<span class="tg${on?" on":""}" id="${id}" role="switch" aria-checked="${!!on}"></span>`;
+const CHEV='<svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>';
+const LOCK='<svg class="lock" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.2" y="5.2" width="7.6" height="5.4" rx="1.2"/><path d="M4 5.2V3.8a2 2 0 0 1 4 0v1.4"/></svg>';
+const sig=s=>{const n=s>70?3:s>45?2:1;return `<svg class="sig" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">${[["M1.5 4.2a9.5 9.5 0 0 1 13 0",3],["M3.8 6.8a6.2 6.2 0 0 1 8.4 0",2],["M6.1 9.3a2.8 2.8 0 0 1 3.8 0",1]].map(([d,k])=>`<path d="${d}" opacity="${n>=k?1:.25}"/>`).join("")}</svg>`};
+const head=(k,extra="")=>`<h1>${icon(k)}${P[k][1]}${extra}</h1>`;
+const hero=(k,t,p)=>`<div class="hero">${icon(k)}<h2>${t}</h2><p>${p}</p></div>`;
+function onTg(id,fn){const el=$("#"+id);if(!el)return;el.onclick=async()=>{const v=!el.classList.contains("on");el.classList.toggle("on",v);if(await fn(v)===false)el.classList.toggle("on",!v)}}
+function slider(el,fn){const set=()=>el.style.setProperty("--p",el.value+"%");set();let t;el.oninput=()=>{set();clearTimeout(t);t=setTimeout(()=>fn(+el.value),60)}}
+
+// ---------------------------------------------------------------- panes
+const R={
+async wifi(m){const d=await call("wifi");
+  m.innerHTML=head("wifi")+`<div class="group"><div class="row"><div class="t"><b>Wi-Fi</b></div>${tg("wr",d.radio)}</div>
+   ${d.wired?`<div class="row"><div class="t"><b>Ethernet</b><small><span class="dot"></span>Connected</small></div></div>`:""}</div>
+   ${!d.hasWifi?`<p class="note">This PC has no Wi-Fi adapter${d.wired?", and it's online with a cable":""}.</p>`:""}
+   ${d.radio&&d.nets.length?`<p class="label">Networks</p><div class="group" id="nets">${d.nets.map((n,i)=>`<div class="row click" data-i="${i}"><div class="t"><b>${esc(n.ssid)}</b>${n.on?'<small><span class="dot"></span>Connected</small>':""}</div>${n.secure?LOCK:""}${sig(n.signal)}</div>`).join("")}</div>`:""}`;
+  onTg("wr",async v=>{await call("wifi-radio",{on:v});setTimeout(()=>R.wifi(m),900)});
+  const box=$("#nets");if(box)box.onclick=e=>{const r=e.target.closest(".row");if(!r)return;const n=d.nets[+r.dataset.i];if(n.on)return;
+    if(!n.secure){r.querySelector(".t").insertAdjacentHTML("beforeend",'<small>Joining… <span class="spin"></span></small>');call("wifi-join",{ssid:n.ssid}).then(()=>R.wifi(m));return}
+    if(r.nextElementSibling&&r.nextElementSibling.classList.contains("pw"))return;
+    r.insertAdjacentHTML("afterend",`<div class="pw"><input type="password" placeholder="Password for ${esc(n.ssid)}" id="pwi"><button class="btn pri" id="pwj">Join</button></div>`);
+    $("#pwi").focus();const go=()=>{$("#pwj").disabled=true;$("#pwj").innerHTML='<span class="spin"></span>';call("wifi-join",{ssid:n.ssid,pw:$("#pwi").value}).then(ok=>ok?R.wifi(m):($("#pwj").disabled=false,$("#pwj").textContent="Try again"))};
+    $("#pwj").onclick=go;$("#pwi").onkeydown=e=>e.key==="Enter"&&go()}},
+async bluetooth(m){const d=await call("bluetooth");
+  if(!d.present){m.innerHTML=head("bluetooth")+hero("bluetooth","No Bluetooth","This PC doesn't have Bluetooth, or it's switched off in the firmware settings.");return}
+  m.innerHTML=head("bluetooth")+`<div class="group"><div class="row"><div class="t"><b>Bluetooth</b><small>${d.on?`Visible to nearby devices as “${esc(ME.host)}”`:"Off"}</small></div>${tg("bt",d.on)}</div></div>
+   ${d.on?`<p class="label">My devices</p><div class="group">${d.devices.length?d.devices.map((x,i)=>`<div class="row"><div class="t"><b>${esc(x.name)}</b><small>${x.connected?"Connected":"Not connected"}</small></div><button class="btn" data-i="${i}">${x.connected?"Disconnect":"Connect"}</button></div>`).join(""):'<div class="empty">No devices yet.</div>'}
+   <div class="row"><div class="t"></div><button class="btn pri" id="pair">Pair a new device…</button></div></div>`:""}`;
+  onTg("bt",async v=>{await call("bt-power",{on:v});R.bluetooth(m)});
+  m.querySelectorAll("button[data-i]").forEach(b=>b.onclick=async()=>{const x=d.devices[+b.dataset.i];b.innerHTML='<span class="spin"></span>';await call("bt-toggle",x);R.bluetooth(m)});
+  $("#pair")&&($("#pair").onclick=()=>call("bt-pair"))},
+async display(m){const d=await call("display");const S=[1,1.25,1.5,1.75,2];
+  m.innerHTML=head("display")+(d.brightness!=null?`<div class="group"><div class="row"><div class="sl">${G('<circle cx="8" cy="8" r="2.4"/>')}<input type="range" id="br" min="5" max="100" value="${d.brightness}">${G('<circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/>')}</div></div></div>`:"")+
+   d.outputs.map((o,i)=>`<p class="label">${esc(o.label)}</p><div class="group"><div class="row"><div class="t"><b>Resolution</b></div><span class="v">${o.size}${o.hz?` · ${o.hz} Hz`:""}</span></div>
+   <div class="row"><div class="t"><b>Text and app size</b><small>Larger is easier to read; smaller fits more</small></div><div class="seg" data-o="${i}">${S.map(s=>`<button data-s="${s}" class="${Math.abs(o.scale-s)<.01?"on":""}">${Math.round(s*100)}%</button>`).join("")}</div></div></div>`).join("")+
+   `<div class="group"><div class="row"><div class="t"><b>Night Shift</b><small>Warmer colours after sunset, easier on your eyes</small></div>${tg("ns",d.night)}</div></div>
+   <div class="group"><div class="row click" id="adv"><div class="t"><b>Arrangement, rotation and more</b></div>${CHEV}</div></div>`;
+  $("#br")&&slider($("#br"),v=>call("brightness",{v}));
+  m.querySelectorAll(".seg[data-o]").forEach(sg=>sg.onclick=e=>{const b=e.target.closest("button");if(!b)return;sg.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));call("scale",{name:d.outputs[+sg.dataset.o].name,scale:+b.dataset.s})});
+  onTg("ns",v=>call("night",{on:v}));$("#adv").onclick=()=>call("more",{kcm:"kcm_kscreen"})},
+async sound(m){const d=await call("sound");
+  m.innerHTML=head("sound")+`<div class="group"><div class="row"><div class="sl">${G('<path d="M3 6.4v3.2h2.2L8.4 12.5v-9L5.2 6.4z"/>')}<input type="range" id="vol" min="0" max="100" value="${d.volume}">${G('<path d="M2.5 6.2v3.6h2.4L8.4 13V3L4.9 6.2z"/><path d="M10.8 5.6a3.4 3.4 0 0 1 0 4.8M12.6 3.8a6 6 0 0 1 0 8.4"/>')}</div></div>
+   <div class="row"><div class="t"><b>Mute</b></div>${tg("mu",d.muted)}</div></div>
+   <p class="label">Play sound through</p><div class="group" id="outs">${d.outputs.length?d.outputs.map((o,i)=>`<div class="row click" data-i="${i}"><div class="t"><b>${esc(o.name)}</b></div>${o.default?'<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--ac)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.4l3 3 6-6.6"/></svg>':""}</div>`).join(""):'<div class="empty">No speakers or headphones found.</div>'}</div>`;
+  slider($("#vol"),v=>call("volume",{v}));onTg("mu",v=>call("mute",{on:v}));
+  $("#outs").onclick=async e=>{const r=e.target.closest(".row[data-i]");if(!r)return;await call("output",{id:d.outputs[+r.dataset.i].id});R.sound(m)}},
+async battery(m){const d=await call("battery");const L={"power-saver":"Battery saver",balanced:"Balanced",performance:"Performance"};
+  m.innerHTML=head("battery")+(d.battery?`<div class="group"><div class="row"><div class="t"><b>${d.battery.percent}%</b><small>${{Charging:"Charging",Full:"Fully charged",Discharging:"On battery","Not charging":"Plugged in, not charging"}[d.battery.status]||d.battery.status}</small></div>
+   <svg width="44" height="20" viewBox="0 0 44 20"><rect x="1" y="1" width="38" height="18" rx="5" fill="none" stroke="var(--faint)" stroke-width="1.4"/><rect x="40.5" y="7" width="2.4" height="6" rx="1" fill="var(--faint)"/><rect x="3.5" y="3.5" width="${Math.max(2,33*d.battery.percent/100)}" height="13" rx="3" fill="${d.battery.percent<=20?"#ff453a":"#34c759"}"/></svg></div></div>`:`<p class="note" style="margin:0 12px 18px">This PC runs on mains power.</p>`)+
+   (d.profiles.length?`<p class="label">Energy mode</p><div class="group"><div class="row"><div class="t"><b>Mode</b><small>Battery saver lasts longest; Performance is fastest</small></div><div class="seg" id="pp">${["power-saver","balanced","performance"].filter(p=>d.profiles.includes(p)).map(p=>`<button data-p="${p}" class="${d.profile===p?"on":""}">${L[p]}</button>`).join("")}</div></div></div>`:"")+
+   `<div class="group"><div class="row click" id="adv"><div class="t"><b>Sleep and screen timing</b></div>${CHEV}</div></div>`;
+  $("#pp")&&($("#pp").onclick=e=>{const b=e.target.closest("button");if(!b)return;$("#pp").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));call("profile",{p:b.dataset.p})});
+  $("#adv").onclick=()=>call("more",{kcm:"kcm_powerdevilprofilesconfig"})},
+async appearance(m){const d=await call("appearance");
+  const pv=(bg,win)=>`<div class="pv" style="background:${bg}"><i style="background:${win}"></i></div>`;
+  m.innerHTML=head("appearance")+`<div class="group"><div class="modes" id="modes">
+   <div class="mode${d.mode==="light"?" on":""}" data-m="light">${pv("linear-gradient(135deg,#e9e4ff,#fde8f1)","#fff")}Light</div>
+   <div class="mode${d.mode==="dark"?" on":""}" data-m="dark">${pv("linear-gradient(135deg,#2a2440,#141320)","#2a2933")}Dark</div>
+   <div class="mode${d.mode==="auto"?" on":""}" data-m="auto">${pv("linear-gradient(90deg,#e9e4ff 50%,#1d1a2c 50%)","linear-gradient(90deg,#fff 50%,#2a2933 50%)")}Auto</div></div></div>
+   <div class="group"><div class="row"><div class="t"><b>Accent colour</b></div><div class="sw" id="acc">${ACC.map(([n,c])=>`<b title="${n}" data-c="${c}" style="background:${c};color:${c}" class="${d.accent.toLowerCase()===c?"on":""}"></b>`).join("")}</div></div>
+   <div class="row"><div class="t"><b>Glass</b><small>How much of the desktop shows through panels and the dock</small></div></div>
+   <div class="row" style="padding-top:0"><div class="sl"><span style="font-size:11.5px;color:var(--dim)">Solid</span><input type="range" id="gl" min="0" max="100" value="${d.glass}"><span style="font-size:11.5px;color:var(--dim)">Clear</span></div></div></div>
+   <div class="group"><div class="row click" id="adv"><div class="t"><b>Fonts, icons and cursors</b></div>${CHEV}</div></div>`;
+  $("#modes").onclick=e=>{const x=e.target.closest(".mode");if(!x)return;m.querySelectorAll(".mode").forEach(y=>y.classList.toggle("on",y===x));call("mode",{mode:x.dataset.m})};
+  $("#acc").onclick=e=>{const b=e.target.closest("b");if(!b)return;m.querySelectorAll("#acc b").forEach(y=>y.classList.toggle("on",y===b));document.documentElement.style.setProperty("--ac",b.dataset.c);call("accent",{c:b.dataset.c})};
+  slider($("#gl"),v=>call("glass",{v}));$("#adv").onclick=()=>call("more",{kcm:"kcm_fonts"})},
+async wallpaper(m){const d=await call("appearance");const cur=d.walls.find(w=>w.id===d.wall)||d.walls[0];
+  m.innerHTML=head("wallpaper")+(cur?`<div class="group"><div class="big"><img id="wbig" src="${cur.thumb}"><div><b id="wname" style="font-size:15px">${esc(cur.name)}</b><p style="color:var(--dim);margin-top:4px">Switches to its dark version in Dark mode.</p></div></div></div>`:"")+
+   `<p class="label">LuminOS</p><div class="group"><div class="walls" id="walls">${d.walls.map((w,i)=>`<div class="wall${w.id===(cur&&cur.id)?" on":""}" data-i="${i}"><img loading="lazy" src="${w.thumb}">${esc(w.name)}</div>`).join("")||'<div class="empty">No wallpapers found.</div>'}</div></div>`;
+  $("#walls").onclick=e=>{const x=e.target.closest(".wall");if(!x)return;const w=d.walls[+x.dataset.i];m.querySelectorAll(".wall").forEach(y=>y.classList.toggle("on",y===x));
+    $("#wbig")&&($("#wbig").src=w.thumb,$("#wname").textContent=w.name);call("wallpaper",{dir:w.dir})}},
+async privacy(m){const d=await call("privacy");
+  const st=(on,a,b)=>`<span class="v">${on?a:b}</span>`;
+  m.innerHTML=head("privacy")+hero("privacy","Private by design","LuminOS doesn't collect anything about you. There's no account, no ads and nothing sent home.")+
+   `<div class="group"><div class="row"><div class="t"><b>Usage data sent to LuminOS</b><small>There's nothing to send: LuminOS has no telemetry</small></div>${st(0,"","None")}</div>
+   <div class="row"><div class="t"><b>Ad and tracker blocking</b><small>A blocklist that covers every app, updated daily</small></div>${st(d.blocker,"On","Off")}</div>
+   <div class="row"><div class="t"><b>Firewall</b><small>Blocks connections nobody asked for</small></div>${st(d.firewall,"On","Off")}</div>
+   <div class="row"><div class="t"><b>Websites</b><small>Firefox blocks trackers and fingerprinting, and asks sites not to sell your data</small></div>${st(1,"Protected","")}</div></div>
+   <p class="label">Assistant</p><div class="group"><div class="row"><div class="t"><b>Lumix</b><small>Runs on this PC. What you ask never leaves it.</small></div>${tg("lx",d.lumix)}</div></div>
+   <div class="group"><div class="row click" id="adv"><div class="t"><b>Camera, microphone and app permissions</b></div>${CHEV}</div></div>`;
+  onTg("lx",v=>call("lumix",{on:v}));$("#adv").onclick=()=>call("more",{kcm:"kcm_app-permissions"})},
+async users(m){
+  m.innerHTML=head("users")+`<div class="hero"><div class="av" style="width:72px;height:72px;font-size:30px;background:${AV[ME.avatar]||AV[0]}">${esc((ME.name||"?")[0])}</div><h2 style="margin-top:12px">${esc(ME.name)}</h2><p>${esc(ME.user)} · Administrator</p></div>
+   <div class="group"><div class="row"><div class="t"><b>Name</b></div><input class="name" id="nm" value="${esc(ME.name)}"></div>
+   <div class="row"><div class="t"><b>Picture colour</b></div><div class="sw" id="avs">${AV.map((c,i)=>`<b data-i="${i}" style="background:${c};color:${c}" class="${i===ME.avatar?"on":""}"></b>`).join("")}</div></div>
+   <div class="row click" id="pwd"><div class="t"><b>Change password…</b></div>${CHEV}</div></div>
+   <div class="group"><div class="row click" id="adv"><div class="t"><b>Other people on this PC</b></div>${CHEV}</div></div>`;
+  let t;$("#nm").oninput=e=>{clearTimeout(t);t=setTimeout(()=>{ME.name=e.target.value.trim()||ME.name;call("name",{name:ME.name});drawMe()},500)};
+  $("#avs").onclick=e=>{const b=e.target.closest("b");if(!b)return;ME.avatar=+b.dataset.i;m.querySelectorAll("#avs b").forEach(y=>y.classList.toggle("on",y===b));call("avatar",{i:ME.avatar});drawMe();m.querySelector(".hero .av").style.background=AV[ME.avatar]};
+  $("#pwd").onclick=()=>call("password");$("#adv").onclick=()=>call("more",{kcm:"kcm_users"})},
+async update(m){m.innerHTML=head("update")+`<div class="empty"><span class="spin"></span></div>`;const d=await call("update");
+  const up=d.pending===0;
+  m.innerHTML=head("update")+hero("update",d.pending?`${d.pending} update${d.pending>1?"s":""} available`:up?"LuminOS is up to date":"Check for updates",
+   d.last?`Last updated ${new Date(d.last.replace(" ","T")).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}. A snapshot is saved before every update, so you can always go back.`:"A snapshot is saved before every update, so you can always go back.")+
+   `<div class="group"><div class="row"><div class="t"><b>${d.pending?"Install updates":"Check now"}</b></div><button class="btn pri" id="go">${d.pending?"Update now":"Check now"}</button></div>
+   <div class="row"><div class="t"><b>Update automatically</b><small>Once a week, in the background</small></div>${tg("au",d.auto)}</div></div>`;
+  $("#go").onclick=async()=>{$("#go").disabled=true;$("#go").innerHTML='<span class="spin"></span>';await call("update-now");R.update(m)};
+  onTg("au",v=>call("update-auto",{on:v}))},
+async drivers(m){m.innerHTML=head("drivers")+`<div class="empty"><span class="spin"></span></div>`;const d=await call("drivers");const need=d.items.filter(i=>i.missing&&i.missing.length);
+  m.innerHTML=head("drivers")+hero("drivers",need.length?`${need.length} driver${need.length>1?"s":""} to install`:"Everything's set up","LuminOS looks at this PC's own hardware and installs exactly what it needs.")+
+   `<div class="group">${d.items.map(it=>`<div class="row"><div class="t"><b>${esc(it.kind)}</b><small>${esc(it.device)}</small></div><span class="v">${it.missing&&it.missing.length?"Not installed":it.packages&&!it.packages.length&&it.note?"See note":"Ready"}</span></div>`).join("")}</div>
+   ${d.items.filter(i=>i.note&&(!i.packages||!i.packages.length)).map(i=>`<p class="note">${esc(i.note)}</p>`).join("")}
+   ${need.length?`<div class="group"><div class="row"><div class="t"><b>Install missing drivers</b><small>Needs an internet connection</small></div><button class="btn pri" id="go">Install</button></div></div>`:""}`;
+  $("#go")&&($("#go").onclick=async()=>{$("#go").disabled=true;$("#go").innerHTML='<span class="spin"></span>';await call("drivers-install");R.drivers(m)})},
+async about(m){const d=await call("about");
+  m.innerHTML=`<div class="hero" style="padding-top:18px"><img src="file:///usr/share/luminos/setup/mark.svg" style="width:84px;height:84px;margin-bottom:14px" onerror="this.style.display='none'"><h2 style="font-size:24px">LuminOS</h2><p>Free. Open. Yours.</p></div>
+   <div class="group">${Object.entries(d).map(([k,v])=>`<div class="row"><div class="t"><b>${esc(k)}</b></div><span class="v">${esc(v)}</span></div>`).join("")}
+   <div class="row"><div class="t"><b>Name</b></div><span class="v">${esc(ME.host)}</span></div></div>
+   <div class="group"><div class="row click" data-legal="terms"><div class="t"><b>Terms</b></div>${CHEV}</div><div class="row click" data-legal="privacy"><div class="t"><b>Privacy policy</b></div>${CHEV}</div></div>`;
+  m.querySelectorAll("[data-legal]").forEach(r=>r.onclick=()=>call("open",{argv:["luminos-legal",r.dataset.legal]}))}
+};
+
+let ME={name:"",user:"",avatar:0,host:"luminos"};
+function drawMe(){$("#mename").textContent=ME.name||ME.user;$("#meav").textContent=(ME.name||ME.user||"?")[0].toUpperCase();$("#meav").style.background=AV[ME.avatar]||AV[0]}
+function show(k){if(!R[k])k="wifi";document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("sel",n.dataset.p===k));
+  const m=$("#main");m.innerHTML=`<div class="page" id="pg"></div>`;R[k]($("#pg"));history.replaceState(null,"","#"+k)}
+document.addEventListener("click",e=>{const n=e.target.closest("[data-p]");if(n&&!n.closest("main"))show(n.dataset.p)});
+$("#moreBtn").onclick=()=>call("more");
+$("#q").oninput=e=>{const q=e.target.value.trim().toLowerCase();const K={wifi:"internet network wireless",bluetooth:"headphones mouse keyboard pair",display:"screen resolution scale brightness night",sound:"volume speakers headphones mute audio",battery:"power energy sleep",appearance:"dark light theme accent colour color glass",wallpaper:"background desktop picture",privacy:"security firewall tracker lumix camera microphone",users:"account name password picture",update:"software upgrade",drivers:"hardware graphics nvidia wifi",about:"pc computer version memory storage"};
+  document.querySelectorAll("#nav .nav").forEach(n=>n.classList.toggle("hide",!!q&&!(P[n.dataset.p][1].toLowerCase().includes(q)||K[n.dataset.p].includes(q))))};
+call("me").then(d=>{ME=d;drawMe();show(location.hash.slice(1)||"wifi")});
+</script></body></html>

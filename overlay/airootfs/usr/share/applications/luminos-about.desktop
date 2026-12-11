@@ -2,5 +2,5 @@
 Type=Application
 Name=About This PC
 Exec=luminos-about
-Icon=computer
+Icon=lumin-about
 Categories=System;

@@ -1,9 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Settings
-GenericName=System Settings
+Name=Advanced Settings
+GenericName=Advanced Settings
 Exec=systemsettings
 Icon=preferences-system
 Terminal=false
 StartupNotify=true
+NoDisplay=true
 Categories=Settings;

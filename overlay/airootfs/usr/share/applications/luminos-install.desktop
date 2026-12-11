@@ -2,6 +2,6 @@
 Type=Application
 Name=Install LuminOS
 Comment=Install LuminOS on this computer
-Icon=system-software-install
+Icon=lumin-install
 Exec=luminos-installer
 Categories=System;

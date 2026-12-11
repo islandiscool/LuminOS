@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""LuminOS Settings: one clean window for the settings people actually change.
+
+The page (/usr/share/luminos/settings/index.html) asks this program for the current state and to make
+changes over a small message bridge. Every control maps to a real system command: NetworkManager for
+Wi-Fi, BlueZ for Bluetooth, PipeWire for sound, KScreen for displays, power-profiles-daemon for battery,
+AccountsService for your name, and the LuminOS tools for appearance, wallpaper, drivers and updates.
+Anything rarer opens the full KDE System Settings ("More settings…").
+
+  lumin-settings [page]      page: wifi, bluetooth, display, sound, appearance, wallpaper, battery,
+                             privacy, users, update, drivers, about
+"""
+import glob, json, os, pwd, re, shutil, socket, subprocess, sys, threading
+
+PAGE = "/usr/share/luminos/settings/index.html"
+HOME = os.path.expanduser("~")
+CONF = os.path.join(HOME, ".config", "luminos")
+
+import gi
+gi.require_version("Gtk", "4.0"); gi.require_version("WebKit", "6.0"); gi.require_version("Adw", "1")
+from gi.repository import Gtk, WebKit, Adw, GLib
+
+
+def sh(*a, timeout=20):
+    try:
+        return subprocess.run(a, capture_output=True, text=True, timeout=timeout).stdout.strip()
+    except Exception:
+        return ""
+
+
+def ok(*a, timeout=60):
+    try:
+        return subprocess.run(a, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout).returncode == 0
+    except Exception:
+        return False
+
+
+def conf(name):
+    d = {}
+    try:
+        for line in open(os.path.join(CONF, name)):
+            k, _, v = line.strip().partition("=")
+            if k:
+                d[k] = v
+    except OSError:
+        pass
+    return d
+
+
+def conf_set(name, **kv):
+    d = conf(name); d.update({k: str(v) for k, v in kv.items()})
+    os.makedirs(CONF, exist_ok=True)
+    with open(os.path.join(CONF, name), "w") as f:
+        f.write("".join(f"{k}={v}\n" for k, v in d.items()))
+
+
+def kw(file, group, key, value):
+    return ok("kwriteconfig6", "--file", file, "--group", group, "--key", key, str(value))
+
+
+def kr(file, group, key, default=""):
+    return sh("kreadconfig6", "--file", file, "--group", group, "--key", key, "--default", default)
+
+
+# ---------------------------------------------------------------- what each page reads and changes
+def me():
+    p = pwd.getpwuid(os.getuid())
+    name = (p.pw_gecos or "").split(",")[0] or p.pw_name
+    prof = conf("profile.conf")
+    return {"name": prof.get("name") or name, "user": p.pw_name, "avatar": int(prof.get("avatar", 0) or 0),
+            "host": socket.gethostname(), "live": os.path.isdir("/run/archiso")}
+
+
+def wifi():
+    radio = sh("nmcli", "radio", "wifi") == "enabled"
+    nets, seen = [], set()
+    if radio:
+        for line in sh("nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "auto").splitlines():
+            parts = re.split(r"(?<!\\):", line)
+            if len(parts) < 4 or not parts[1] or parts[1] in seen:
+                continue
+            seen.add(parts[1])
+            nets.append({"ssid": parts[1].replace("\\:", ":"), "on": parts[0] == "*", "signal": int(parts[2] or 0), "secure": parts[3] not in ("", "--")})
+    wired = any(l.split(":")[1:2] == ["ethernet"] and ":connected" in l for l in sh("nmcli", "-t", "-f", "DEVICE,TYPE,STATE", "device").splitlines())
+    has = "wifi" in sh("nmcli", "-t", "-f", "TYPE", "device")
+    return {"radio": radio, "nets": sorted(nets, key=lambda n: (not n["on"], -n["signal"])), "wired": wired, "hasWifi": has}
+
+
+def bluetooth():
+    show = sh("bluetoothctl", "show")
+    if not show:
+        return {"present": False}
+    devs = []
+    for line in sh("bluetoothctl", "devices", "Paired").splitlines():
+        m = re.match(r"Device (\S+) (.+)", line)
+        if m:
+            info = sh("bluetoothctl", "info", m.group(1))
+            devs.append({"mac": m.group(1), "name": m.group(2), "connected": "Connected: yes" in info,
+                         "icon": (re.search(r"Icon: (\S+)", info) or [None, "bluetooth"])[1]})
+    return {"present": True, "on": "Powered: yes" in show, "devices": devs}
+
+
+def sound():
+    out = []
+    try:
+        sinks = json.loads(sh("pactl", "-f", "json", "list", "sinks") or "[]")
+        default = sh("pactl", "get-default-sink")
+        for s in sinks:
+            out.append({"id": s["name"], "name": s.get("description", s["name"]), "default": s["name"] == default})
+    except Exception:
+        pass
+    v = sh("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@")
+    m = re.search(r"([\d.]+)", v)
+    return {"volume": round(float(m.group(1)) * 100) if m else 50, "muted": "MUTED" in v, "outputs": out}
+
+
+def display():
+    outs = []
+    try:
+        for o in json.loads(sh("kscreen-doctor", "-j") or "{}").get("outputs", []):
+            if not o.get("enabled"):
+                continue
+            mode = next((m for m in o.get("modes", []) if m.get("id") == o.get("currentModeId")), {})
+            outs.append({"name": o.get("name"), "label": o.get("name", "").replace("-", " "), "scale": o.get("scale", 1),
+                         "size": f"{mode.get('size', {}).get('width', '?')} × {mode.get('size', {}).get('height', '?')}",
+                         "hz": round(mode.get("refreshRate", 0))})
+    except Exception:
+        pass
+    night = kr("kwinrc", "NightColor", "Active", "false") == "true"
+    bl = glob.glob("/sys/class/backlight/*")
+    bright = None
+    if bl and shutil.which("brightnessctl"):
+        m = re.search(r"\((\d+)%\)", sh("brightnessctl", "i"))
+        bright = int(m.group(1)) if m else None
+    return {"outputs": outs, "night": night, "brightness": bright}
+
+
+def appearance():
+    a = conf("appearance.conf")
+    walls = []
+    for d in sorted(glob.glob("/usr/share/wallpapers/*/contents/images")):
+        pics = sorted(glob.glob(d + "/*.jpg") + glob.glob(d + "/*.png"), key=lambda p: os.path.getsize(p))
+        if pics:
+            name = d.split("/")[4]
+            walls.append({"id": name, "name": name.replace("LuminOS-", "").replace("LuminOS", "Bloom (default)"),
+                          "thumb": "file://" + pics[0], "full": "file://" + pics[-1], "dir": d.rsplit("/contents", 1)[0]})
+    return {"mode": a.get("mode", "light"), "accent": a.get("accent", "#6d5efc"), "glass": int(conf("../lumin-glass").get("INT", 60) or 60),
+            "walls": walls, "wall": a.get("wallpaper", "LuminOS")}
+
+
+def battery():
+    bats = glob.glob("/sys/class/power_supply/BAT*")
+    b = None
+    if bats:
+        rd = lambda f: open(os.path.join(bats[0], f)).read().strip() if os.path.exists(os.path.join(bats[0], f)) else ""
+        b = {"percent": int(rd("capacity") or 0), "status": rd("status")}
+    prof = sh("powerprofilesctl", "get") if shutil.which("powerprofilesctl") else ""
+    return {"battery": b, "profile": prof, "profiles": [l.strip(" *:") for l in sh("powerprofilesctl", "list").splitlines() if l.strip().endswith(":")] if prof else []}
+
+
+def privacy():
+    p = conf("privacy.conf"); lx = conf("lumix.conf")
+    return {"blocker": sh("systemctl", "is-enabled", "luminos-blocklist.timer") == "enabled",
+            "firewall": sh("systemctl", "is-enabled", "ufw.service") == "enabled",
+            "lumix": lx.get("enabled", "1") == "1", "gpc": p.get("gpc", "1") == "1",
+            "telemetry": "off"}
+
+
+def update():
+    last = ""
+    try:
+        for line in open("/var/log/pacman.log", errors="ignore"):
+            if "starting full system upgrade" in line:
+                last = line[1:20]
+    except OSError:
+        pass
+    pending = len(sh("checkupdates", timeout=60).splitlines()) if shutil.which("checkupdates") else None
+    timer = sh("systemctl", "is-enabled", "luminos-update.timer") == "enabled"
+    return {"last": last, "pending": pending, "auto": timer}
+
+
+def drivers():
+    try:
+        return {"items": json.loads(sh("luminos-drivers", "--json", timeout=60) or "[]")}
+    except ValueError:
+        return {"items": []}
+
+
+def about():
+    try:
+        return json.loads(sh("luminos-about", "--json") or "{}")
+    except ValueError:
+        return {}
+
+
+GET = {"me": me, "wifi": wifi, "bluetooth": bluetooth, "sound": sound, "display": display, "appearance": appearance,
+       "battery": battery, "privacy": privacy, "update": update, "drivers": drivers, "about": about}
+
+
+def act(cmd, a):
+    """Make a change. Returns True/False (or new state) for the page."""
+    if cmd == "wifi-radio":
+        return ok("nmcli", "radio", "wifi", "on" if a.get("on") else "off")
+    if cmd == "wifi-join":
+        args = ["nmcli", "dev", "wifi", "connect", a["ssid"]] + (["password", a["pw"]] if a.get("pw") else [])
+        return ok(*args, timeout=45)
+    if cmd == "bt-power":
+        return ok("bluetoothctl", "power", "on" if a.get("on") else "off")
+    if cmd == "bt-toggle":
+        return ok("bluetoothctl", "disconnect" if a.get("connected") else "connect", a["mac"], timeout=20)
+    if cmd == "bt-pair":
+        subprocess.Popen(["bluedevil-wizard"] if shutil.which("bluedevil-wizard") else ["systemsettings", "kcm_bluetooth"]); return True
+    if cmd == "volume":
+        return ok("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{max(0, min(100, int(a['v'])))}%")
+    if cmd == "mute":
+        return ok("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "1" if a.get("on") else "0")
+    if cmd == "output":
+        return ok("pactl", "set-default-sink", a["id"])
+    if cmd == "scale":
+        return ok("kscreen-doctor", f"output.{a['name']}.scale.{a['scale']}")
+    if cmd == "night":
+        kw("kwinrc", "NightColor", "Active", "true" if a.get("on") else "false")
+        return ok("qdbus6", "org.kde.KWin", "/KWin", "reconfigure") or True
+    if cmd == "brightness":
+        return ok("brightnessctl", "s", f"{int(a['v'])}%")
+    if cmd == "mode":
+        m = a.get("mode", "light")
+        r = ok("lumin-darkmode", {"dark": "on", "auto": "auto"}.get(m, "off"), timeout=60)
+        conf_set("appearance.conf", mode=m)
+        return r
+    if cmd == "accent":
+        c = a.get("c", "#6d5efc")
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", c):
+            return False
+        conf_set("appearance.conf", accent=c)
+        kw("kdeglobals", "General", "AccentColor", ",".join(str(int(c[i:i + 2], 16)) for i in (1, 3, 5)))
+        ok("plasma-apply-colorscheme", "--accent-color", c)
+        return True
+    if cmd == "glass":
+        return ok("lumin-glass", "intensity", str(int(a.get("v", 60))))
+    if cmd == "wallpaper":
+        d = a.get("dir", "")
+        if not d.startswith("/usr/share/wallpapers/"):
+            return False
+        conf_set("appearance.conf", wallpaper=os.path.basename(d))
+        return ok("plasma-apply-wallpaperimage", d)
+    if cmd == "profile":
+        return ok("powerprofilesctl", "set", a.get("p", "balanced"))
+    if cmd == "lumix":
+        conf_set("lumix.conf", enabled=1 if a.get("on") else 0); return True
+    if cmd == "name":
+        n = re.sub(r"[:\n\r]", "", a.get("name", ""))[:64].strip()
+        if not n:
+            return False
+        conf_set("profile.conf", name=n)
+        uid = os.getuid()
+        return ok("busctl", "call", "org.freedesktop.Accounts", f"/org/freedesktop/Accounts/User{uid}",
+                  "org.freedesktop.Accounts.User", "SetRealName", "s", n) or True
+    if cmd == "avatar":
+        conf_set("profile.conf", avatar=int(a.get("i", 0))); return True
+    if cmd == "password":
+        subprocess.Popen(["kcmshell6", "kcm_users"]); return True
+    if cmd == "update-now":
+        return ok("pkexec", "/usr/local/bin/luminos-update", timeout=7200)
+    if cmd == "update-auto":
+        return ok("pkexec", "systemctl", "enable" if a.get("on") else "disable", "--now", "luminos-update.timer")
+    if cmd == "drivers-install":
+        return ok("pkexec", "/usr/local/bin/luminos-drivers", "--install", timeout=7200)
+    if cmd == "more":
+        subprocess.Popen(["systemsettings"] + ([a["kcm"]] if a.get("kcm") else [])); return True
+    if cmd == "open":
+        subprocess.Popen(a["argv"]) if a.get("argv", [""])[0] in ("plasma-open-settings", "kcmshell6", "luminos-legal", "lumin-store") else None
+        return True
+    return False
+
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.luminos.Settings")
+        GLib.set_prgname("lumin-settings"); GLib.set_application_name("Settings")
+
+    def do_activate(self):
+        if self.get_active_window():
+            self.get_active_window().present(); return
+        win = Adw.ApplicationWindow(application=self, title="Settings")
+        win.set_default_size(1040, 700); win.set_size_request(760, 520)
+        ucm = WebKit.UserContentManager()
+        ucm.register_script_message_handler("luminos", None)
+        ucm.connect("script-message-received::luminos", self.on_msg)
+        self.view = WebKit.WebView(user_content_manager=ucm)
+        s = self.view.get_settings(); s.set_allow_file_access_from_file_urls(True); s.set_allow_universal_access_from_file_urls(True)
+        tv = Adw.ToolbarView()
+        hb = Adw.HeaderBar(); hb.add_css_class("flat"); hb.set_title_widget(Gtk.Label(label=""))
+        tv.add_top_bar(hb); tv.set_top_bar_style(Adw.ToolbarStyle.FLAT); tv.set_extend_content_to_top_edge(True)
+        tv.set_content(self.view); win.set_content(tv)
+        page = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else ""
+        self.view.load_uri("file://" + PAGE + ("#" + page if page else ""))
+        win.present()
+
+    def on_msg(self, ucm, value):
+        try:
+            m = json.loads(value.to_string())
+        except Exception:
+            return
+        rid, cmd, a = m.get("id"), m.get("cmd", ""), m.get("args", {}) or {}
+
+        def work():
+            try:
+                res = GET[cmd]() if cmd in GET else act(cmd, a)
+            except Exception as e:
+                res = {"error": str(e)}
+            GLib.idle_add(lambda: self.view.evaluate_javascript(f"window.reply({json.dumps(rid)}, {json.dumps(res)})", -1, None, None, None))
+        threading.Thread(target=work, daemon=True).start()
+
+
+if __name__ == "__main__":
+    sys.exit(App().run([sys.argv[0]]))

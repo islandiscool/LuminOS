@@ -3,6 +3,6 @@ Type=Application
 Name=Install LuminOS
 GenericName=System Installer
 Comment=Install LuminOS to your computer
-Icon=/usr/share/pixmaps/luminos-logo.svg
+Icon=lumin-install
 Exec=luminos-installer
 Categories=System;

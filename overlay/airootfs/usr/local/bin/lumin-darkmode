@@ -27,8 +27,19 @@ off() {
   rm -f "$HOME/.config/environment.d/90-luminos-dark.conf"
   echo "Dark mode off (purple + white)."
 }
+# Auto: dark from 7 pm to 7 am. A small user timer checks every 15 minutes and only switches when the
+# time of day calls for the other look (and only while Auto is chosen).
+STATE=${XDG_CONFIG_HOME:-$HOME/.config}/luminos/appearance.conf
+cur(){ [[ $(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null) == *dark* ]] && echo dark || echo light; }
+tick(){ grep -q '^mode=auto' "$STATE" 2>/dev/null || return 0
+  local h; h=$(date +%-H); local want=light; (( h >= 19 || h < 7 )) && want=dark
+  [[ $(cur) == "$want" ]] || { [[ $want == dark ]] && on >/dev/null || off >/dev/null; }; }
+auto(){ mkdir -p "$(dirname "$STATE")"; touch "$STATE"
+  grep -q '^mode=' "$STATE" && sed -i 's/^mode=.*/mode=auto/' "$STATE" || echo mode=auto >> "$STATE"
+  systemctl --user enable --now lumin-darkmode-auto.timer >/dev/null 2>&1 || true; tick; echo "Auto: dark from 7 pm to 7 am."; }
 case "${1:-status}" in
-  on) on;; off) off;;
+  on|off) systemctl --user disable --now lumin-darkmode-auto.timer >/dev/null 2>&1 || true; "$1";;
+  auto) auto;; tick) tick;;
   status) echo "color-scheme: $(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || echo unknown)";;
-  *) echo "usage: lumin-darkmode {on|off|status}";;
+  *) echo "usage: lumin-darkmode {on|off|auto|status}";;
 esac

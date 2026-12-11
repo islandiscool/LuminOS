@@ -2,6 +2,6 @@
 Type=Application
 Name=Make LuminOS To Go USB
 Comment=Put a portable LuminOS on a USB drive that boots on any PC
-Icon=drive-removable-media-usb
+Icon=lumin-disks
 Exec=luminos-installer --to-go
 Categories=System;

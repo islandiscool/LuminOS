@@ -48,7 +48,7 @@ tasks.writeConfig("launchers", [
     "applications:lumix.desktop",
     "applications:org.kde.gwenview.desktop",
     "applications:org.kde.kate.desktop",
-    "applications:systemsettings.desktop"
+    "applications:lumin-settings.desktop"
 ].join(","));
 tasks.writeConfig("indicateAudioStreams", "true");
 tasks.writeConfig("showOnlyCurrentDesktop", "false");

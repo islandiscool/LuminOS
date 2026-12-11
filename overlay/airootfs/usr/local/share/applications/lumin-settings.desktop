@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+GenericName=Settings
+Comment=Wi-Fi, Bluetooth, displays, sound, appearance and more
+Exec=lumin-settings
+Icon=lumin-settings
+Terminal=false
+StartupNotify=true
+StartupWMClass=lumin-settings
+Categories=Settings;
+Keywords=preferences;wifi;bluetooth;display;sound;wallpaper;dark;

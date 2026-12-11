@@ -1,0 +1,5 @@
+[Unit]
+Description=LuminOS Auto appearance (light by day, dark in the evening)
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/lumin-darkmode tick

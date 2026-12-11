@@ -8,7 +8,17 @@ ButtonsOnRight=
 BorderSize=None
 
 [Plugins]
-luminos-foldEnabled=true
+# One motion style everywhere: windows scale gently in and out, minimise into the dock (Genie-style),
+# desktops slide, menus and popups fade, dialogs drop down from their window like a sheet.
+scaleEnabled=true
+glideEnabled=false
+fadeEnabled=false
+slideEnabled=true
+maximizeEnabled=true
+fadingpopupsEnabled=true
+sheetEnabled=true
+dimscreenEnabled=true
+wobblywindowsEnabled=false
 geometry_changeEnabled=true
 blurEnabled=true
 contrastEnabled=true
@@ -31,3 +41,17 @@ TopLeft=Overview
 [Desktops]
 Number=3
 Rows=1
+
+[Effect-scale]
+Duration=230
+InScale=0.92
+OutScale=0.94
+
+[Effect-magiclamp]
+AnimationDuration=320
+
+[Effect-slide]
+Duration=380
+HorizontalGap=0
+VerticalGap=0
+SlideBackground=true

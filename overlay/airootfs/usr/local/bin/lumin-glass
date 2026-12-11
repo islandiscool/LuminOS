@@ -8,7 +8,7 @@ set -euo pipefail
 kw() { kwriteconfig6 --file kwinrc "$@"; }
 kr() { kreadconfig6 --file kwinrc "$@"; }
 st=${XDG_CONFIG_HOME:-$HOME/.config}/lumin-glass; touch "$st"; . "$st" 2>/dev/null || true
-INT=${INT:-60}; MODE=${MODE:-frosted}; JELLY=${JELLY:-on}; BOUNCE=${BOUNCE:-50}
+INT=${INT:-60}; MODE=${MODE:-frosted}; JELLY=${JELLY:-off}; BOUNCE=${BOUNCE:-50}
 apply() {
   # KWin Blur: strength 1-15, noise 0-14. Frosted → more blur, less noise; clear → less blur, more texture.
   local s n

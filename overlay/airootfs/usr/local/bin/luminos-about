@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """About This PC — the computer's essentials on one calm page."""
-import html, os, re, subprocess, tempfile
+import html, json, os, re, subprocess, sys, tempfile
 def rd(p, d=""):
     try: return open(p).read().strip()
     except OSError: return d
@@ -27,6 +27,8 @@ if not disk:   # running from the USB stick: show the computer's drive instead
     except Exception: pass
 rows = [("Computer", model), ("Processor", f"{cpu} · {cores} cores"), ("Memory", f"{mem:.0f} GB"), ("Graphics", gpu), ("Storage", disk),
         ("Version", f"LuminOS {osr.get('BUILD_ID', '')}".replace(" rolling", ""))]
+if "--json" in sys.argv:
+    print(json.dumps({k: v for k, v in rows if v})); sys.exit(0)
 page = f"""<!DOCTYPE html><meta charset=utf-8><style>
 body{{margin:0;font:15px Inter,system-ui,sans-serif;color:#15141c;background:#fff;-webkit-font-smoothing:antialiased;display:flex;align-items:center;justify-content:center;height:100vh;user-select:none}}
 @media (prefers-color-scheme:dark){{body{{background:#1a1922;color:#f2f1f7}}.r span{{color:#a9a6bd!important}}.r{{border-color:#2b2a36!important}}}}

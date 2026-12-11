@@ -66,7 +66,7 @@ def apply(s, regions):
             f.write(f"name={name}\navatar={s.get('avatar', 0)}\n")
     # look
     look = s.get("look", "light")
-    run("lumin-darkmode", "on" if look == "dark" else "off")
+    run("lumin-darkmode", {"dark": "on", "auto": "auto"}.get(look, "off"))
     with open(os.path.join(CONF, "appearance.conf"), "w") as f:
         f.write(f"mode={look}\naccent={s.get('accent', '#6d5efc')}\n")
     acc = s.get("accent", "#6d5efc").lstrip("#")
