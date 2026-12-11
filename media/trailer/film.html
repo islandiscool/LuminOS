@@ -1,0 +1,241 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"./lib/three/build/three.module.js","three/addons/":"./lib/three/examples/jsm/"}}</script>
+<style>
+@font-face{font-family:Inter;src:url(fonts/inter.woff2) format('woff2');font-weight:100 900}
+@font-face{font-family:Serif;src:url(fonts/instrument-serif-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Serif;font-style:italic;src:url(fonts/instrument-serif-latin-400-italic.woff2) format('woff2')}
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+#gl{position:absolute;inset:0;width:1920px;height:1080px}
+.abs{position:absolute}
+/* ---------- the stage: a screen floating in a dark room ---------- */
+#stage{position:absolute;inset:0;perspective:2600px;perspective-origin:50% 45%;opacity:0;overflow:hidden;
+  background:radial-gradient(1200px 700px at 50% 38%,#1a1430 0%,#08060f 55%,#020104 100%)}
+#beams{position:absolute;inset:0;opacity:.0;background:
+  conic-gradient(from 200deg at 50% -10%,transparent 0deg,rgba(139,92,246,.18) 8deg,transparent 18deg,rgba(80,140,255,.12) 26deg,transparent 36deg,rgba(255,120,190,.10) 44deg,transparent 54deg)}
+#screen{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:50% 50%;overflow:hidden;border-radius:0;background:#000;
+  -webkit-box-reflect:below 6px linear-gradient(transparent 72%,rgba(255,255,255,.10))}
+#dof{position:absolute;inset:0;pointer-events:none;backdrop-filter:blur(7px);-webkit-mask-image:radial-gradient(ellipse 46% 42% at 50% 50%,transparent 55%,#000 100%);opacity:0}
+.L{position:absolute;inset:0;opacity:0}
+/* GRUB */
+#grub{background:#0a0a0e url(assets/grub-bg.png) center/cover}
+#grub .logo{position:absolute;left:900px;top:236px;width:120px}
+#grub .name{position:absolute;top:404px;width:100%;text-align:center;color:#f4f4fb;font:600 34px Inter}
+#grub .menu{position:absolute;left:700px;top:510px;width:520px}
+#grub .it{height:46px;line-height:46px;padding:0 20px;margin-bottom:6px;border-radius:11px;color:#a9a9c2;font:400 19px Inter}
+#grub .it.sel{background:rgba(139,92,246,.24);color:#fff;box-shadow:inset 0 0 0 1px rgba(170,150,255,.5)}
+#grub .bar{position:absolute;left:760px;top:930px;width:400px;height:4px;background:#1c1c28;border-radius:2px;overflow:hidden}
+#grub .bar i{display:block;height:100%;background:#8b5cf6}
+#grub .hint{position:absolute;top:986px;width:100%;text-align:center;color:#6a6a85;font:13px Inter}
+/* Plymouth */
+#plym{background:#09080e}
+#plym .lg{position:absolute;left:840px;top:420px;width:240px}
+#plym .orb{position:absolute;left:780px;top:360px;width:360px;display:none}
+#plym .pb{position:absolute;left:730px;top:770px;width:460px;height:2px;background:rgba(255,255,255,.1)}
+#plym .pb i{display:block;height:100%;background:rgba(220,210,255,.9)}
+/* Lock */
+#lock .wp{position:absolute;inset:-60px;background:url(assets/wall.png) center/cover}
+#lock .dim{position:absolute;inset:0;background:rgba(6,5,12,.32)}
+#lock .ui{position:absolute;inset:0;color:#fff;text-align:center}
+#lock .date{position:absolute;top:150px;width:100%;font:500 27px Inter;opacity:.85}
+#lock .clk{position:absolute;top:188px;width:100%;font:600 200px/1 Inter;letter-spacing:-7px}
+#lock .av{position:absolute;left:908px;top:690px;width:104px;height:104px;border-radius:50%;background:linear-gradient(135deg,#8b7cff,#5b46e8);display:flex;align-items:center;justify-content:center;font:600 44px Inter;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+#lock .nm{position:absolute;top:812px;width:100%;font:600 25px Inter}
+#lock .pw{position:absolute;left:820px;top:862px;width:280px;height:46px;border-radius:23px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;gap:12px}
+#lock .pw b{width:11px;height:11px;border-radius:50%;background:#fff;opacity:0}
+#lock .pw span{color:rgba(255,255,255,.6);font:15px Inter}
+#greet{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:400 120px Serif;letter-spacing:-1px;opacity:0;text-shadow:0 10px 60px rgba(0,0,0,.5)}
+/* Desktop */
+#desk .wp{position:absolute;inset:-40px;background:url(assets/wall2.png) center/cover}
+#desk .wpd{position:absolute;inset:-40px;background:url(assets/wall.png) center/cover;filter:brightness(.55) saturate(1.2);opacity:0}
+#top{position:absolute;left:0;top:0;width:1920px;height:36px;background:rgba(22,18,40,.5);backdrop-filter:blur(24px);color:#fff;font:500 14.5px Inter;display:flex;align-items:center;padding:0 20px;gap:22px}
+#top img{width:19px}
+#top .r{margin-left:auto;display:flex;gap:20px;align-items:center}
+#dock{position:absolute;left:50%;bottom:14px;height:90px;padding:11px 15px;border-radius:28px;background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(26px);display:flex;align-items:flex-end;gap:10px;transform-origin:50% 100%}
+#dock .d{width:66px;height:66px;transform-origin:50% 100%;position:relative}
+#dock .d img{width:100%;height:100%;filter:drop-shadow(0 5px 7px rgba(0,0,0,.35))}
+#dock .d i{position:absolute;bottom:-8px;left:30px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:0}
+.win{position:absolute;border-radius:14px;overflow:hidden;box-shadow:0 40px 100px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.1);opacity:0}
+.win .tb{height:38px;background:#ecebf3;display:flex;align-items:center;padding:0 14px;gap:8px;font:600 13.5px Inter;color:#3a3850}
+.win.dk .tb{background:#1d1b2a;color:#c9c6e0}
+.win .tb b{width:12px;height:12px;border-radius:50%}
+.win .tb .t{margin:0 auto;transform:translateX(-30px)}
+.win img.s{display:block;width:100%}
+/* Liquid glass */
+#glass{position:absolute;left:560px;top:250px;width:800px;height:500px;border-radius:38px;opacity:0;overflow:hidden;
+  border:1px solid rgba(255,255,255,.35);box-shadow:0 40px 120px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(255,255,255,.12)}
+#glass .bd{position:absolute;inset:0}
+#glass .sheen{position:absolute;inset:0;background:linear-gradient(125deg,rgba(255,255,255,.38) 0%,rgba(255,255,255,.06) 30%,rgba(255,255,255,0) 55%,rgba(255,255,255,.1) 100%)}
+#glass .c{position:absolute;inset:0;padding:44px 50px;color:#fff}
+#glass h3{font:600 40px Inter;letter-spacing:-1px;text-shadow:0 2px 20px rgba(0,0,0,.25)}
+#glass p{font:400 19px Inter;opacity:.85;margin-top:8px}
+#glass .sl{position:absolute;left:50px;right:50px;bottom:120px;height:8px;border-radius:4px;background:rgba(255,255,255,.3)}
+#glass .sl i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#fff}
+#glass .sl b{position:absolute;top:-12px;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);margin-left:-16px}
+#glass .lbl{position:absolute;left:50px;right:50px;bottom:66px;display:flex;justify-content:space-between;font:500 16px Inter;opacity:.85}
+#glass .seg{position:absolute;left:50px;bottom:180px;display:flex;background:rgba(255,255,255,.2);border-radius:14px;padding:4px}
+#glass .seg span{padding:10px 22px;border-radius:10px;font:600 16px Inter}
+/* Dynamic island */
+#isl{position:absolute;left:50%;top:14px;height:42px;width:150px;margin-left:-75px;border-radius:24px;background:#000;opacity:0;overflow:hidden;color:#fff;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#isl .p{position:absolute;inset:0;display:flex;align-items:center;gap:16px;padding:0 18px;opacity:0}
+#isl .art{width:58px;height:58px;border-radius:14px;background:linear-gradient(135deg,#ff7aa8,#8b5cf6 60%,#3ad4ff)}
+#isl .tt b{display:block;font:600 20px Inter}#isl .tt span{font:400 16px Inter;opacity:.6}
+#isl .wave{margin-left:auto;display:flex;gap:4px;align-items:center;height:40px}
+#isl .wave i{width:5px;border-radius:3px;background:#b9a8ff}
+#isl .big{font:600 46px Inter;font-variant-numeric:tabular-nums;margin-left:auto}
+#isl .btn{width:52px;height:52px;border-radius:50%}
+/* Store install overlay */
+#inst{position:absolute;opacity:0;display:flex;align-items:center;gap:18px;background:#fff;border-radius:20px;padding:18px 22px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+#inst img{width:74px}#inst b{display:block;font:600 22px Inter;color:#17152b}#inst span{font:400 16px Inter;color:#6b6884}
+#inst .ring{margin-left:24px;width:54px;height:54px;border-radius:50%;background:conic-gradient(#6d5efc var(--p),#ebe8fb 0)}
+#inst .ring::after{content:"";position:absolute}
+#inst .open{margin-left:24px;padding:12px 22px;border-radius:980px;background:#6d5efc;color:#fff;font:600 17px Inter;display:none}
+#skip{position:absolute;opacity:0;background:rgba(20,18,32,.88);color:#fff;border-radius:16px;padding:14px 20px;font:500 17px Inter;display:flex;gap:12px;align-items:center;backdrop-filter:blur(20px)}
+#skip img{width:40px}
+/* Lumix */
+#lumix{position:absolute;left:460px;top:150px;width:1000px;height:780px;border-radius:34px;background:rgba(14,12,26,.72);backdrop-filter:blur(40px) saturate(1.4);border:1px solid rgba(255,255,255,.14);opacity:0;color:#fff;box-shadow:0 50px 140px rgba(0,0,0,.6);overflow:hidden}
+#orb{position:absolute;left:50%;top:120px;width:150px;height:150px;margin-left:-75px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#fff 0%,#d8ceff 18%,#8b5cf6 45%,#3a1fd0 75%,rgba(58,31,208,0) 76%);box-shadow:0 0 90px 30px rgba(139,92,246,.45)}
+#lwave{position:absolute;left:50%;top:310px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;height:60px}
+#lwave i{width:7px;border-radius:4px;background:linear-gradient(#c9bcff,#7c5cff)}
+#lq{position:absolute;left:0;right:0;top:400px;text-align:center;font:500 30px Inter;color:#e9e5ff}
+#la{position:absolute;left:90px;right:90px;top:480px;font:400 23px/1.55 Inter;color:rgba(235,232,255,.88);opacity:0}
+#la b{color:#fff}
+#lbtn{position:absolute;left:90px;top:640px;display:flex;gap:14px;opacity:0}
+#lbtn span{padding:14px 26px;border-radius:16px;font:600 19px Inter;background:#6d5efc}
+#lbtn span+span{background:rgba(255,255,255,.12)}
+/* Guard */
+#guard{position:absolute;left:560px;top:190px;width:800px;height:700px;border-radius:34px;background:rgba(250,249,255,.95);opacity:0;box-shadow:0 50px 140px rgba(0,0,0,.55);color:#17152b;overflow:hidden}
+#guard .f{position:absolute;left:60px;top:60px;display:flex;gap:18px;align-items:center}
+#guard .f .doc{width:64px;height:78px;border-radius:10px;background:linear-gradient(#efedfa,#ddd9f2);position:relative}
+#guard .f .doc::after{content:".zip";position:absolute;bottom:8px;left:0;right:0;text-align:center;font:700 13px Inter;color:#6d5efc}
+#guard .f b{display:block;font:600 22px Inter}#guard .f span{font:400 16px Inter;color:#6b6884}
+#gr{position:absolute;left:250px;top:200px;width:300px;height:300px;border-radius:50%;background:conic-gradient(var(--c) var(--p),#ebe8fb 0)}
+#gr::after{content:"";position:absolute;inset:22px;border-radius:50%;background:#fbfaff}
+#gscore{position:absolute;left:250px;top:268px;width:300px;text-align:center;z-index:2;font:700 110px Inter;letter-spacing:-4px;font-variant-numeric:tabular-nums}
+#glab{position:absolute;left:250px;top:398px;width:300px;text-align:center;z-index:2;font:600 18px Inter;color:#6b6884;letter-spacing:1.5px;text-transform:uppercase}
+#gchecks{position:absolute;left:100px;right:100px;top:540px;display:grid;grid-template-columns:1fr 1fr;gap:12px 30px;font:500 17px Inter;color:#3a3850}
+#gchecks div{opacity:0}#gchecks div::before{content:"✓  ";color:#20a464;font-weight:700}
+#gverdict{position:absolute;left:0;right:0;bottom:36px;text-align:center;font:700 22px Inter;color:#20a464;opacity:0}
+/* Dark reveal */
+#darkveil{position:absolute;inset:0;pointer-events:none}
+#cc{position:absolute;right:34px;top:50px;width:400px;border-radius:24px;background:rgba(30,26,46,.78);backdrop-filter:blur(30px);padding:18px;opacity:0;color:#fff;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#cc .row{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.08);border-radius:15px;padding:15px 17px;margin-bottom:10px;font:600 18px Inter}
+#cc .tg{width:54px;height:32px;border-radius:16px;background:rgba(255,255,255,.25);position:relative}
+#cc .tg i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff}
+/* Phone */
+#phone{position:absolute;left:1340px;top:150px;width:380px;height:780px;border-radius:58px;background:#0b0a12;border:3px solid #3a3848;box-shadow:0 50px 120px rgba(0,0,0,.6),inset 0 0 0 9px #000;opacity:0;overflow:hidden}
+#phone .scr{position:absolute;inset:12px;border-radius:46px;overflow:hidden;background:url(assets/wall.png) 40% center/cover}
+#phone .ntch{position:absolute;left:50%;top:22px;width:110px;height:32px;margin-left:-55px;border-radius:20px;background:#000;z-index:3}
+#phone .clk{position:absolute;top:110px;width:100%;text-align:center;color:#fff;font:600 82px Inter;letter-spacing:-3px}
+#pcall{position:absolute;left:420px;top:60px;width:560px;border-radius:24px;background:rgba(28,24,42,.9);backdrop-filter:blur(30px);color:#fff;padding:20px 22px;display:flex;align-items:center;gap:16px;opacity:0;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#pcall .c{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#ff8ab0,#a67cff);display:flex;align-items:center;justify-content:center;font:600 24px Inter}
+#pcall b{display:block;font:600 22px Inter}#pcall small{font:15px Inter;opacity:.7}
+#pcall .ok{margin-left:auto;width:56px;height:56px;border-radius:50%;background:#34c759}
+#pcall .no{width:56px;height:56px;border-radius:50%;background:#ff3b30}
+#pmsg{position:absolute;left:420px;top:60px;width:560px;border-radius:24px;background:rgba(250,249,255,.96);color:#17152b;padding:20px 22px;opacity:0;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+#pmsg .hd{font:600 13px Inter;color:#7a77a0;letter-spacing:.6px;text-transform:uppercase}
+#pmsg .m{margin-top:8px;font:600 21px Inter}#pmsg .m span{display:block;font:400 19px Inter;color:#3a3850;margin-top:4px}
+#prp{margin-top:14px;height:48px;border-radius:24px;background:#efedf9;display:flex;align-items:center;padding:0 18px;font:18px Inter}
+#flyer{position:absolute;width:30px;height:30px;border-radius:50%;background:#6d5efc;box-shadow:0 0 30px 10px rgba(139,92,246,.6);opacity:0}
+/* Rewind */
+#rw{position:absolute;left:260px;right:260px;bottom:150px;height:120px;border-radius:26px;background:rgba(16,14,28,.82);backdrop-filter:blur(30px);border:1px solid rgba(255,255,255,.12);opacity:0;color:#fff}
+#rw .tl{position:absolute;left:40px;right:40px;top:62px;height:4px;background:rgba(255,255,255,.2);border-radius:2px}
+#rw .tk{position:absolute;top:-8px;width:2px;height:20px;background:rgba(255,255,255,.35)}
+#rw .hd{position:absolute;top:-14px;width:32px;height:32px;margin-left:-16px;border-radius:50%;background:#8b7cff;box-shadow:0 0 30px rgba(139,124,255,.8)}
+#rw .lb{position:absolute;left:40px;top:20px;font:600 18px Inter}#rw .when{position:absolute;right:40px;top:20px;font:500 18px Inter;opacity:.75;font-variant-numeric:tabular-nums}
+#streak{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(160,140,255,0) 0 40px,rgba(160,140,255,.10) 40px 42px);opacity:0;mix-blend-mode:screen}
+/* Montage */
+#mont{position:absolute;inset:0;background:#000;opacity:0;overflow:hidden}
+#mont .pic{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:brightness(.55) saturate(1.2)}
+#mont .w{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 190px Inter;letter-spacing:-8px;mix-blend-mode:normal}
+#mont .sm{position:absolute;bottom:200px;width:100%;text-align:center;color:rgba(255,255,255,.75);font:500 30px Inter;letter-spacing:.5px}
+/* Cards & finale */
+.card{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;opacity:0;color:#fff;text-align:center}
+.card h1{font:400 150px/1 Serif;letter-spacing:-2px}
+.card h1 i{font-style:italic;color:#c9bcff}
+.card p{font:500 22px Inter;letter-spacing:9px;text-transform:uppercase;color:rgba(255,255,255,.55);margin-top:34px}
+#fin{position:absolute;inset:0;background:#030206;opacity:0;overflow:hidden}
+#fin svg{position:absolute;left:810px;top:180px;width:300px;height:300px;overflow:visible}
+#fin .wm{position:absolute;top:520px;width:100%;text-align:center;color:#f6f5fb;font:600 130px Inter;letter-spacing:-.02em}
+#fin .tl{position:absolute;top:690px;width:100%;text-align:center;color:#c9bcff;font:400 52px Serif;opacity:0}
+#fin .ft{position:absolute;top:800px;width:100%;text-align:center;color:rgba(255,255,255,.45);font:400 20px Inter;letter-spacing:2px;opacity:0}
+#fbeams{position:absolute;left:960px;top:330px;width:0;height:0}
+#fbeams i{position:absolute;left:0;top:-14px;height:28px;width:2400px;transform-origin:0 50%;border-radius:14px;opacity:0;filter:blur(2px)}
+/* film overlays */
+#lb1,#lb2{position:absolute;left:0;right:0;height:0;background:#000;z-index:80}
+#lb1{top:0}#lb2{bottom:0}
+#grain{position:absolute;inset:-100px;z-index:81;opacity:.07;pointer-events:none;mix-blend-mode:overlay}
+#vig{position:absolute;inset:0;z-index:79;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+#leak{position:absolute;inset:0;z-index:78;pointer-events:none;mix-blend-mode:screen;opacity:0;background:radial-gradient(900px 600px at 85% 15%,rgba(255,150,90,.35),transparent 60%),radial-gradient(700px 500px at 10% 90%,rgba(139,92,246,.35),transparent 60%)}
+#flash{position:absolute;inset:0;z-index:85;background:#fff;opacity:0;pointer-events:none}
+#blk{position:absolute;inset:0;z-index:90;background:#000;opacity:1;pointer-events:none}
+#cur{position:absolute;width:30px;height:30px;opacity:0;z-index:60}
+</style></head><body>
+<canvas id="gl" width="1920" height="1080"></canvas>
+
+<div id="stage"><div id="beams"></div>
+ <div id="screen">
+  <div id="grub" class="L"><img class="logo" src="assets/mark-120.png"><div class="name">LuminOS</div>
+    <div class="menu"><div class="it sel" id="gsel">LuminOS</div><div class="it">LuminOS (safe graphics)</div><div class="it">LuminOS To Go — persistent USB</div><div class="it">UEFI Firmware Settings</div></div>
+    <div class="bar"><i id="gbar"></i></div><div class="hint">↑↓ choose · Enter boot · e edit · c console</div></div>
+  <div id="plym" class="L"><div id="orbs"></div><img class="lg" src="assets/mark-240.png"><div class="pb"><i id="pbar"></i></div></div>
+  <div id="lock" class="L"><div class="wp" id="lwp"></div><div class="dim"></div>
+    <div class="ui" id="lui"><div class="date">Thursday, December 10</div><div class="clk">7:32</div><div class="av">A</div><div class="nm">Alex</div>
+    <div class="pw"><span id="pwh">Enter passcode</span><b></b><b></b><b></b><b></b><b></b><b></b></div></div>
+    <div id="greet">Good evening, Alex.</div></div>
+  <div id="desk" class="L"><div class="wp" id="dwp"></div><div class="wpd" id="dwpd"></div>
+    <div id="top"><img src="assets/mark-120.png"><b>Files</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span>
+      <div class="r"><span>⌘ Lumix</span><span>Wi‑Fi</span><span>87%</span><span>Thu Dec 10&nbsp;&nbsp;7:32 PM</span></div></div>
+    <div class="win" id="wdash" style="left:310px;top:150px;width:1300px"><div class="tb"><b style="background:#ff5f57"></b><b style="background:#febc2e"></b><b style="background:#28c840"></b><span class="t">Lumin Dashboard</span></div><img class="s" src="assets/win-dash.png"></div>
+    <div class="win dk" id="wdashd" style="left:310px;top:150px;width:1300px"><div class="tb"><b style="background:#ff5f57"></b><b style="background:#febc2e"></b><b style="background:#28c840"></b><span class="t">Lumin Dashboard</span></div><img class="s" src="assets/win-dash-dark.png"></div>
+    <div class="win" id="wstore" style="left:310px;top:120px;width:1300px"><div class="tb"><b style="background:#ff5f57"></b><b style="background:#febc2e"></b><b style="background:#28c840"></b><span class="t">Lumin Store</span></div><img class="s" src="assets/win-store.png"></div>
+    <div id="glass"><div class="bd" id="gbd"></div><div class="sheen"></div><div class="c"><h3>Liquid Glass</h3><p>Every panel bends the light behind it.</p>
+      <div class="seg"><span id="sfro">Frosted</span><span id="sclr">Clear</span></div>
+      <div class="sl"><i id="gfill"></i><b id="gknob"></b></div><div class="lbl"><span>Intensity</span><span id="gpct">40%</span></div></div></div>
+    <div id="inst"><img src="assets/ic/spotify.svg"><div><b>Spotify</b><span id="istat">Installing…</span></div><div class="ring" id="iring"></div><div class="open" id="iopen">Open</div></div>
+    <div id="skip"><img src="assets/ic/zoom.svg"><div><b style="display:block">Zoom is already installed</b><span style="opacity:.7;font-size:15px">Skipped the download — nothing installed twice.</span></div></div>
+    <div id="lumix"><div id="orb"></div><div id="lwave"></div><div id="lq"></div>
+      <div id="la">Firefox is using <b>2.1 GB</b> across 14 tabs — 9 haven't been touched in over an hour. I can put those to sleep; they'll wake the moment you click them. Nothing gets closed.</div>
+      <div id="lbtn"><span>Sleep 9 tabs</span><span>Not now</span></div></div>
+    <div id="guard"><div class="f"><div class="doc"></div><div><b>project-files.zip</b><span>Downloaded from the web · 48 MB</span></div></div>
+      <div id="gr"></div><div id="gscore">0</div><div id="glab">Trust score</div>
+      <div id="gchecks"><div>No known malware (ClamAV)</div><div>No suspicious patterns (YARA)</div><div>File type matches name</div><div>Signed source · 6 years old</div></div>
+      <div id="gverdict">Safe to open</div></div>
+    <div id="cc"><div class="row">Wi‑Fi<span style="opacity:.7;font-weight:500">Home</span></div><div class="row">Per‑app VPN<div class="tg" style="background:#6d5efc"><i style="left:25px"></i></div></div><div class="row">Dark mode<div class="tg" id="dtg"><i id="dtk"></i></div></div><div class="row">Focus<div class="tg"><i></i></div></div></div>
+    <canvas id="darkc" width="1920" height="1080" style="position:absolute;inset:0;pointer-events:none"></canvas>
+    <div id="phone"><div class="scr"><div class="clk">7:32</div></div><div class="ntch"></div></div>
+    <div id="pcall"><div class="c">M</div><div><b>Mom</b><small>iPhone · incoming call</small></div><div class="no"></div><div class="ok"></div></div>
+    <div id="pmsg"><div class="hd">Messages · iPhone</div><div class="m">Mom<span>Dinner at 7? I'm making lasagna.</span></div><div id="prp"></div></div>
+    <div id="flyer"></div>
+    <div id="streak"></div>
+    <div id="rw"><div class="lb">Rewind</div><div class="when" id="rwhen">Now</div><div class="tl" id="rtl"><div class="hd" id="rhd"></div></div></div>
+    <div id="isl"><div class="p" id="ip1"><div class="art"></div><div class="tt"><b>Lumen</b><span>Northern Arc</span></div><div class="wave" id="iwave"></div></div>
+      <div class="p" id="ip2"><span style="font:600 20px Inter;opacity:.7">Timer</span><div class="big" id="itime">04:59</div></div>
+      <div class="p" id="ip3"><div class="art" style="border-radius:50%;width:54px;height:54px;background:linear-gradient(135deg,#ff8ab0,#a67cff)"></div><div class="tt"><b>Mom</b><span>iPhone</span></div><div class="btn" style="margin-left:auto;background:#ff3b30"></div><div class="btn" style="background:#34c759"></div></div></div>
+    <div id="dock"></div>
+    <svg id="cur" viewBox="0 0 24 24"><path d="M3 2l15 9-6.5 1.5L8 19z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>
+  </div>
+ </div>
+ <div id="dof"></div>
+</div>
+
+<div id="mont"><div class="pic" id="mpic"></div><div class="w" id="mw"></div><div class="sm" id="msm"></div></div>
+<div class="card" id="c1"><h1>Not <i>this</i> one.</h1></div>
+<div id="fin"><div id="fbeams"></div>
+  <svg viewBox="0 0 512 512"><defs>
+    <linearGradient id="pl" x1="0" y1="1" x2=".6" y2="0"><stop offset="0" stop-color="#3a1fd0"/><stop offset=".6" stop-color="#6f52ff"/><stop offset="1" stop-color="#b7a6ff"/></linearGradient>
+    <linearGradient id="pr" x1="1" y1="1" x2=".4" y2="0"><stop offset="0" stop-color="#4a26e0"/><stop offset=".6" stop-color="#8a6cff"/><stop offset="1" stop-color="#d9ccff"/></linearGradient>
+    <radialGradient id="sp" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#fff4ea"/><stop offset="1" stop-color="#ffc9a3"/></radialGradient>
+    <radialGradient id="glw"><stop offset="0" stop-color="#ffe3cc" stop-opacity=".95"/><stop offset="1" stop-color="#ffb07a" stop-opacity="0"/></radialGradient></defs>
+    <g id="rays" opacity="0"></g><circle id="fgl" cx="256" cy="226" r="120" fill="url(#glw)" opacity="0"/>
+    <path id="pL" d="M246 452 C106 440 42 318 72 176 C76 160 92 156 100 170 C128 268 170 352 246 404Z" fill="url(#pl)"/>
+    <path id="pR" d="M266 452 C406 440 470 318 440 176 C436 160 420 156 412 170 C384 268 342 352 266 404Z" fill="url(#pr)"/>
+    <path id="spk" d="M0,-1 C.09,-.32 .32,-.09 1,0 C.32,.09 .09,.32 0,1 C-.09,.32 -.32,.09 -1,0 C-.32,-.09 -.09,-.32 0,-1Z" fill="url(#sp)"/></svg>
+  <div class="wm" id="fwm">LuminOS</div><div class="tl" id="ftl">Free. Open. <i>Yours.</i></div>
+  <div class="ft" id="fft">OPEN SOURCE · GITHUB.COM/ISLANDISCOOL/LUMINOS</div></div>
+
+<div id="leak"></div><div id="vig"></div><canvas id="grain" width="512" height="512"></canvas><div id="lb1"></div><div id="lb2"></div><div id="flash"></div><div id="blk"></div>
+<script type="module" src="./lap.js"></script>
+<script src="./film.js"></script>
+</body></html>
