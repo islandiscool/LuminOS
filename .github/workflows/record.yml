@@ -34,6 +34,7 @@ jobs:
           Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp & sleep 2
           export DISPLAY=:99
           cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          qemu-img create -f qcow2 disk.qcow2 64G >/dev/null
           export REC_T0=$(date +%s.%N)
           ffmpeg -loglevel error -f x11grab -draw_mouse 1 -video_size 1920x1080 -framerate 30 -i :99 \
             -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p rec/screen.mkv </dev/null &
@@ -43,7 +44,8 @@ jobs:
           ACCEL=""; [ -w /dev/kvm ] && ACCEL="-enable-kvm -cpu host"
           qemu-system-x86_64 $ACCEL -machine q35 -m 8192 -smp 4 \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd \
-            -cdrom iso/*.iso -boot d \
+            -drive file=disk.qcow2,if=none,id=hd0 -device virtio-blk-pci,drive=hd0,bootindex=1 \
+            -drive file=$(ls iso/*.iso),if=none,id=cd0,media=cdrom,readonly=on -device ide-cd,drive=cd0,bootindex=2 \
             -device virtio-vga,edid=on,xres=1920,yres=1080 -display gtk,show-menubar=off,zoom-to-fit=off \
             -device qemu-xhci -device usb-tablet \
             -audiodev wav,id=snd0,path=$PWD/rec/guest.wav -device intel-hda -device hda-output,audiodev=snd0 \

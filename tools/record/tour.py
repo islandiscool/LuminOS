@@ -90,6 +90,28 @@ def until_bright(lo, timeout, name):
         wait(8)
     return False
 
+def serial_has(token):
+    try:
+        return token in open(f"{OUT}/serial.log", errors="ignore").read()
+    except OSError:
+        return False
+
+def wait_serial(token, timeout, every=10, name="wait"):
+    """Wait for a line the guest wrote to the serial port (we echo MARK lines there from the terminal)."""
+    t = time.time()
+    while time.time() - t < timeout:
+        if serial_has(token): mark(f"serial {token}"); return True
+        time.sleep(every)
+        if every >= 10: shot(name)
+    mark(f"serial {token} TIMEOUT"); return False
+
+def term(cmd, token=None, timeout=60, cps=14):
+    """Type a command in the focused terminal; with a token, tell the serial port when it has finished."""
+    if token:
+        type_(f"{cmd}; echo {token} $? | sudo -n tee /dev/ttyS0 >/dev/null\n", cps)
+        return wait_serial(token, timeout, every=2)
+    type_(cmd + "\n", cps)
+
 SCRIPT = os.environ.get("TOUR", "full")
 exec(open(os.path.join(os.path.dirname(__file__), f"tour_{SCRIPT}.py")).read())
 mark("end")
