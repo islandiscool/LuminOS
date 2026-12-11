@@ -2,12 +2,12 @@
 """lumin-app — open a LuminOS page as its own app window (no tabs, no address bar).
 usage: lumin-app --id <app-id> --title <Title> [--size WxH] <file-or-url>
 Used by Lumin Store, Lumix, the Dashboard and About This PC."""
-import argparse, json, subprocess, sys, threading, urllib.parse
+import argparse, json, os, subprocess, sys, threading, time, urllib.parse, urllib.request
 p = argparse.ArgumentParser(); p.add_argument("--id", default="lumin-app"); p.add_argument("--title", default="LuminOS")
 p.add_argument("--size", default="1180x760"); p.add_argument("url"); a = p.parse_args()
 import gi
 gi.require_version("Gtk", "4.0"); gi.require_version("WebKit", "6.0"); gi.require_version("Adw", "1")
-from gi.repository import Gtk, WebKit, Adw, GLib
+from gi.repository import Gtk, WebKit, Adw, GLib, Gio
 url = a.url if "://" in a.url else "file://" + a.url
 w_, h_ = (int(x) for x in a.size.split("x"))
 
@@ -32,11 +32,23 @@ class App(Adw.Application):
     def policy(self, view, decision, kind):
         if kind != WebKit.PolicyDecisionType.NAVIGATION_ACTION:
             return False
-        uri = decision.get_navigation_action().get_request().get_uri()
+        nav = decision.get_navigation_action()
+        uri = nav.get_request().get_uri()
+        # links to the web open in the browser; these windows are apps, not browsers
+        if url.startswith("file://") and uri.startswith(("http://", "https://")):
+            decision.ignore(); subprocess.Popen(["xdg-open", uri]); return True
         if not uri.startswith("lumin://"):
             return False
         decision.ignore()
         u = urllib.parse.urlparse(uri); q = urllib.parse.parse_qs(u.query)
+        if u.netloc == "open":
+            app = {"files": ["dolphin"], "store": ["lumin-store"], "photos": ["gwenview"], "editor": ["kate"], "lumix": ["lumix"],
+                   "settings": ["lumin-settings"], "terminal": ["konsole"], "calculator": ["kcalc"], "monitor": ["plasma-systemmonitor"]}.get(u.path.strip("/"))
+            if app:
+                subprocess.Popen(app, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return True
+        if u.netloc == "lumix":
+            self.lumix(view, u.path, q); return True
         if u.netloc == "store" and u.path == "/install" and q.get("id"):
             app = q["id"][0]
             def work():
@@ -47,5 +59,79 @@ class App(Adw.Application):
                 GLib.idle_add(lambda: view.evaluate_javascript(f"window.storeDone && window.storeDone({json.dumps(app)}, {'true' if ok else 'false'})", -1, None, None, None))
             threading.Thread(target=work, daemon=True).start()
         return True
+
+    # ---- Lumix: a short list of things it may do on this PC, and the on-device language model
+    LUMIX = {"dark": ["lumin-darkmode", "on"], "light": ["lumin-darkmode", "off"], "wifi": ["lumin-settings", "wifi"],
+             "update": ["lumin-settings", "update"], "settings": ["lumin-settings"], "files": ["dolphin"], "store": ["lumin-store"]}
+    MODEL = "llama3.2:3b"
+
+    def js(self, view, code):
+        GLib.idle_add(lambda: view.evaluate_javascript(code, -1, None, None, None))
+
+    def lumix(self, view, path, q):
+        if path == "/run":
+            k = q.get("id", [""])[0]
+            if k in self.LUMIX:
+                subprocess.Popen(self.LUMIX[k], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            elif k == "shot":
+                d = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or os.path.expanduser("~/Pictures")
+                os.makedirs(d, exist_ok=True)
+                subprocess.Popen(["spectacle", "-b", "-n", "-f", "-o", os.path.join(d, time.strftime("Screenshot %Y-%m-%d at %H.%M.%S.png"))])
+            elif k == "focus":
+                self.focus()
+        elif path == "/ask":
+            rid, text = q.get("id", ["0"])[0], q.get("q", [""])[0]
+            def work():
+                ans = None
+                try:
+                    tags = json.load(urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=3)).get("models", [])
+                    if tags:
+                        body = json.dumps({"model": tags[0]["name"], "prompt": text, "stream": False,
+                                           "system": "You are Lumix, the assistant built into LuminOS. Answer briefly and plainly."}).encode()
+                        r = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:11434/api/generate", body, {"Content-Type": "application/json"}), timeout=180)
+                        ans = json.load(r).get("response", "").strip() or None
+                except Exception:
+                    ans = None
+                self.js(view, f"window.lumixAnswer({json.dumps(rid)}, {json.dumps(ans)})")
+            threading.Thread(target=work, daemon=True).start()
+        elif path == "/model":
+            self.pull = subprocess.Popen(["ollama", "pull", self.MODEL], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            def wait():
+                self.pull.wait(); self.lumix(view, "/status", {})
+            threading.Thread(target=wait, daemon=True).start()
+        elif path == "/status":
+            def check():
+                st = "none"
+                if getattr(self, "pull", None) and self.pull.poll() is None:
+                    st = "downloading"
+                else:
+                    try:
+                        if json.load(urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=3)).get("models"):
+                            st = "ready"
+                    except Exception:
+                        pass
+                self.js(view, f"window.lumixModel({json.dumps(st)})")
+            threading.Thread(target=check, daemon=True).start()
+
+    def focus(self, minutes=25):
+        """Do Not Disturb for a while: hold a notification inhibition, then let it go."""
+        try:
+            bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+            r = bus.call_sync("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
+                              "Inhibit", GLib.Variant("(ssa{sv})", ("Lumix", "Focus session", {})), GLib.VariantType("(u)"), 0, -1, None)
+            cookie = r.unpack()[0]
+            def release():
+                try:
+                    bus.call_sync("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
+                                  "UnInhibit", GLib.Variant("(u)", (cookie,)), None, 0, -1, None)
+                except Exception:
+                    pass
+                return False
+            GLib.timeout_add_seconds(minutes * 60, release)
+            self.hold()   # stay running until the session ends, even if the window closes
+            GLib.timeout_add_seconds(minutes * 60 + 1, lambda: (self.release(), False)[1])
+        except Exception:
+            pass
+
 
 sys.exit(App().run([sys.argv[0]]))

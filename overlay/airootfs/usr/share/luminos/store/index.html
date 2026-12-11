@@ -3,7 +3,7 @@
 <style>
 :root{--bg:#f6f5fb;--panel:#fff;--line:#e9e8f2;--ink:#1a1830;--dim:#6a6880;--faint:#9794ad;
 --accent:#6d5efc;--accent-weak:#f2f0ff;--shadow:0 1px 2px rgba(26,24,48,.04),0 8px 24px rgba(26,24,48,.05);
---sans:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+--sans:"Inter","SF Pro Text",system-ui,sans-serif}
 *{margin:0;box-sizing:border-box}
 body{font-family:var(--sans);background:var(--bg);color:var(--ink);padding:48px 32px 80px}
 .head{max-width:1080px;margin:0 auto 26px}
@@ -17,11 +17,11 @@ padding:13px 16px 13px 42px;font-size:15px;outline:none;box-shadow:var(--shadow)
 .grid{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .app{display:flex;align-items:center;gap:13px;background:var(--panel);border:1px solid var(--line);
 border-radius:15px;padding:14px;box-shadow:var(--shadow);transition:transform .14s,border-color .14s}
-.app:hover{transform:translateY(-2px);border-color:var(--accent)}
+.app:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 .ico{width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center}
 .ico img{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(26,24,48,.12))}
 .lm{font-weight:700;color:var(--accent);font-size:20px}
-.meta{flex:1;min-width:0}.meta h3{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{flex:1;min-width:0}.meta h3{font-size:14px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta p{color:var(--faint);font-size:12px;margin-top:2px}
 .act{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .price{font-size:11px;color:var(--dim)}
@@ -30,140 +30,147 @@ padding:7px 16px;font-weight:650;font-size:13px;cursor:pointer}
 .act button:hover{background:var(--accent);color:#fff}
 .act button.got{background:#e9f7ef;color:#2e9c5f}
 .foot{max-width:1080px;margin:28px auto 0;color:var(--faint);font-size:12px;line-height:1.6}
+@media (prefers-color-scheme:dark){:root{--bg:#17161c;--panel:#24232b;--line:rgba(255,255,255,.08);--ink:#f2f1f6;--dim:#a5a3b2;--faint:#6f6d7b;--accent-weak:#2b2840}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.act button:disabled{opacity:.6;cursor:default}
+body{-webkit-font-smoothing:antialiased}
+.empty{max-width:1080px;margin:28px auto;color:var(--dim);text-align:center;display:none}
 </style></head><body>
-<div class="head"><h1>Lumin Store</h1><div class="sub">Real apps, shown with their real icons. Already-installed apps are never downloaded twice.</div></div>
+<div class="head"><h1>Lumin Store</h1><div class="sub">The apps people use every day, ready in one click.</div></div>
 <div class="search"><svg viewBox="0 0 24 24" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
 <input id="q" placeholder="Search apps" oninput="filt(this.value)"></div>
 <div class="grid" id="grid">
 <article class="app">
       <div class="ico"><img src="../icons-ws/zoom.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Zoom Workplace</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>Zoom Workplace</h3><p>Video calls</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'zoom','Zoom Workplace')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/webex.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Webex</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>Webex</h3><p>Video calls</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'webex','Webex')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/steam.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Steam</h3><p>Native</p></div>
+      <div class="meta"><h3>Steam</h3><p>Games</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'steam','Steam')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/slack.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Slack</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>Slack</h3><p>Team chat</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'slack','Slack')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/teams.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Microsoft Teams</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>Microsoft Teams</h3><p>Team chat</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'teams','Microsoft Teams')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/spotify.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Spotify</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>Spotify</h3><p>Music</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'spotify','Spotify')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/discord.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Discord</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>Discord</h3><p>Chat</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'discord','Discord')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/vscode.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Visual Studio Code</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>Visual Studio Code</h3><p>Code editor</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'vscode','Visual Studio Code')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/blender.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Blender</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>Blender</h3><p>3D</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'blender','Blender')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/obs.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>OBS Studio</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>OBS Studio</h3><p>Streaming</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'obs','OBS Studio')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/figma.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Figma</h3><p>Web app</p></div>
+      <div class="meta"><h3>Figma</h3><p>Design</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'figma','Figma')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/notion.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Notion</h3><p>Web app</p></div>
+      <div class="meta"><h3>Notion</h3><p>Notes</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'notion','Notion')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/obsidian.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Obsidian</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>Obsidian</h3><p>Notes</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'obsidian','Obsidian')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/chrome.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Google Chrome</h3><p>AUR</p></div>
+      <div class="meta"><h3>Google Chrome</h3><p>Browser</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'chrome','Google Chrome')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/firefox.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Firefox</h3><p>Native</p></div>
+      <div class="meta"><h3>Firefox</h3><p>Browser</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'firefox','Firefox')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/brave.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Brave</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>Brave</h3><p>Browser</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'brave','Brave')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/signal.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Signal</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>Signal</h3><p>Messages</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'signal','Signal')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/krita.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Krita</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>Krita</h3><p>Drawing</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'krita','Krita')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/gimp.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>GIMP</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>GIMP</h3><p>Photo editing</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'gimp','GIMP')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/telegram.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Telegram</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>Telegram</h3><p>Messages</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'telegram','Telegram')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/godot.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Godot</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>Godot</h3><p>Game making</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'godot','Godot')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/libreoffice.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>LibreOffice</h3><p>Flatpak</p></div>
+      <div class="meta"><h3>LibreOffice</h3><p>Office</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'libreoffice','LibreOffice')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/sublime.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>Sublime Text</h3><p>AUR</p></div>
+      <div class="meta"><h3>Sublime Text</h3><p>Code editor</p></div>
       <div class="act"><span class="price">$99</span>
       <button onclick="get(this,'sublime','Sublime Text')">Get</button></div>
     </article><article class="app">
       <div class="ico"><img src="../icons-ws/davinci.svg" alt="" loading="lazy"></div>
-      <div class="meta"><h3>DaVinci Resolve</h3><p>AUR</p></div>
+      <div class="meta"><h3>DaVinci Resolve</h3><p>Video editing</p></div>
       <div class="act"><span class="price">Free</span>
       <button onclick="get(this,'davinci','DaVinci Resolve')">Get</button></div>
     </article>
 </div>
-<div class="foot">Sources: Flatpak, AUR, native packages, and web apps. Paid apps open the publisher's own licensed checkout — LuminOS never handles your card. Brand icons belong to their respective owners and are shown to identify each app.</div>
+<p class="empty" id="empty">No apps match that search.</p>
+<div class="foot">Paid apps open the publisher's own checkout, so LuminOS never handles your card. Brand icons belong to their respective owners and are shown to identify each app.</div>
 <script>
-function get(btn,id,name){if(btn.dataset.busy)return;btn.dataset.busy=1;btn.textContent='Installing…';
+function get(btn,id,name){if(btn.dataset.busy)return;btn.dataset.busy=1;btn.disabled=true;btn.textContent='Installing…';
   // the app window runs: lumin-store install <id> (opens it instead if it's already installed)
   window.__btn=window.__btn||{};window.__btn[id]=btn;location.href='lumin://store/install?id='+encodeURIComponent(id);}
-window.storeDone=(id,ok)=>{const b=(window.__btn||{})[id];if(!b)return;delete b.dataset.busy;
-  if(ok){b.textContent='Open';b.classList.add('got');}else{b.textContent='Try again';}};
-function filt(v){v=v.toLowerCase();document.querySelectorAll('.app').forEach(a=>{
-  a.style.display=a.querySelector('h3').textContent.toLowerCase().includes(v)?'':'none';});}
+window.storeDone=(id,ok)=>{const b=(window.__btn||{})[id];if(!b)return;delete b.dataset.busy;b.disabled=false;
+  if(ok){b.textContent='Open';b.classList.add('got');b.onclick=()=>{location.href='lumin://store/install?id='+encodeURIComponent(id)};}else{b.textContent='Try again';}};
+function filt(v){v=v.toLowerCase().trim();let n=0;document.querySelectorAll('.app').forEach(a=>{
+  const hit=(a.querySelector('h3').textContent+' '+a.querySelector('p').textContent).toLowerCase().includes(v);a.style.display=hit?'':'none';n+=hit});
+  document.getElementById('empty').style.display=n?'none':'block';}
 </script></body></html>
