@@ -39,8 +39,12 @@ wait(20); shot("i-desktop"); key("esc"); wait(2); key("esc"); wait(3)
 run("About This PC", 6); shot("i-about"); wait(5); key("alt", "f4"); wait(2)
 # the new Settings app: walk down the sidebar
 run("Settings", 6); shot("i-settings"); mark("settings")
-for _ in range(14): key("down"); wait(1.6)
+names = {2: "display", 5: "appearance", 8: "security", 11: "drivers"}
+for i in range(1, 15):
+    key("down"); wait(1.6)
+    if i in names: wait(1.5); shot(f"i-settings-{names[i]}")
 shot("i-settings-end"); key("alt", "f4"); wait(2)
+run("Phone", 7); shot("i-phone"); mark("phone"); wait(3); key("alt", "f4"); wait(2)
 # the redesigned LuminOS apps
 run("Lumix", 7); shot("i-lumix"); mark("lumix"); type_("what is the date\n", 9); wait(3); shot("i-lumix-ask"); wait(2); key("alt", "f4"); wait(2)
 run("Dashboard", 7); shot("i-dash"); mark("dashboard"); wait(5); key("alt", "f4"); wait(2)
@@ -51,4 +55,7 @@ run("kate /var/log/luminos-drivers.log", 7); shot("i-driverlog"); wait(3); key("
 mark("unfold: cycle"); run("luminos-unfold --cycle", 0)
 for i in range(12): shot(f"u{i:02d}"); wait(0.25)
 wait(4); shot("i-after-cycle")
+# dark mode: the same desktop, glass dock and apps in dark
+run("lumin-darkmode on", 8); shot("i-dark-desktop"); run("Settings", 6); shot("i-dark-settings"); key("alt", "f4"); wait(2)
+run("lumin-darkmode off", 8)
 mark("outro"); move(640, 400, 1.5); wait(6); shot("final")

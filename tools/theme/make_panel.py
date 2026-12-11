@@ -61,8 +61,9 @@ def shadow(x0, y0, alpha):
     l("top", 0, t + S, 0, t, a + S, t, E, S); l("bottom", 0, u, 0, u + S, a + S, u, E, S)
     l("left", a + S, 0, a, 0, a, t + S, S, E); l("right", b, 0, b + S, 0, b, t + S, S, E)
     o.append(f'<rect id="shadow-center" x="{a+S}" y="{t+S}" width="{E}" height="{E}" fill="none"/>')
-    # how far the shadow reaches past the panel on each side (bottom heaviest, light comes from above)
-    for side, v in (("top", 6), ("left", 12), ("right", 12), ("bottom", 18)):
+    # The margins must equal the tile size: KWin draws whatever part of a shadow tile is not margin *inside* the
+    # panel, and behind glass that shows as a dark band along the edges.
+    for side, v in (("top", S), ("left", S), ("right", S), ("bottom", S)):
         o.append(f'<rect id="shadow-hint-{side}-margin" x="0" y="0" width="{v}" height="{v}" fill="none"/>')
     return "".join(o)
 
