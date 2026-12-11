@@ -102,6 +102,8 @@ GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell
 CompositorCommand=kwin_wayland --drm --no-lockscreen --no-global-shortcuts --locale1
 SDDM
 mkdir -p "$MNT/var/log/journal"
+# the login screen uses the LuminOS wallpaper (dark version, so the white text stays readable)
+[[ -d "$MNT/usr/share/sddm/themes/breeze" ]] && printf '[General]\nbackground=/usr/share/wallpapers/LuminOS/contents/images_dark/3840x2160.jpg\ntype=image\n' > "$MNT/usr/share/sddm/themes/breeze/theme.conf.user"
 if [[ $TOGO == 0 ]]; then
   rm -f "$MNT"/etc/systemd/journald.conf.d/volatile-storage.conf
 else

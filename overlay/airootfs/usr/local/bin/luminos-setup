@@ -48,21 +48,20 @@ def apply(s, regions):
     r = next((x for x in regions if x[0] == s.get("country")), None)
     tz = r[3] if r else "UTC"
     loc = s.get("language", "en_US.UTF-8")
-    # language + region
-    ok &= run("bash", "-c",
-              f"sed -i 's/^#\\s*{loc} /{loc} /' /etc/locale.gen; grep -q '^{loc}' /etc/locale.gen || echo '{loc} UTF-8' >> /etc/locale.gen; "
-              f"locale-gen >/dev/null; localectl set-locale LANG={loc}", root=True)
+    km = s.get("keyboard", "us")
+    name = (s.get("name") or "").strip()
+    # language, time zone, keyboard and the account's display name: one system step, no password prompt
+    # (a small checked helper that polkit allows for the person at the computer)
+    helper = ["/usr/local/lib/luminos/setup-system", loc, tz, km, name]
+    if subprocess.call(["sudo", "-n", "true"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
+        ok &= run("sudo", "-n", "env", f"PKEXEC_UID={os.getuid()}", *helper)
+    else:
+        ok &= run("pkexec", *helper)
     kw("plasma-localerc", "Formats", "LANG", r[2] if r else loc)
     kw("plasma-localerc", "Translations", "LANGUAGE", loc.split(".")[0])
-    run("timedatectl", "set-timezone", tz, root=True)
-    # keyboard
-    km = s.get("keyboard", "us")
-    run("localectl", "set-x11-keymap", km, root=True); run("localectl", "set-keymap", km, root=True)
     kw("kxkbrc", "Layout", "LayoutList", km); kw("kxkbrc", "Layout", "Use", "true")
     # name (for the greeting) + avatar colour
-    name = (s.get("name") or "").strip()
     if name:
-        run("usermod", "-c", name, pwd.getpwuid(os.getuid()).pw_name, root=True)
         with open(os.path.join(CONF, "profile.conf"), "w") as f:
             f.write(f"name={name}\navatar={s.get('avatar', 0)}\n")
     # look

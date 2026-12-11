@@ -1,0 +1,31 @@
+#!/bin/bash
+# LuminOS Setup's system step: language, time zone, keyboard, and the caller's own display name.
+# Run through pkexec by luminos-setup (polkit action org.luminos.setup.system, allowed for the person
+# at the computer without a password, like changing the time zone in GNOME). Every value is checked
+# against what the system actually has before it is used.
+#   setup-system <locale> <timezone> <keymap> [full name]
+set -u
+[[ $EUID -eq 0 ]] || { echo "run through pkexec" >&2; exit 1; }
+LOC=${1:-}; TZ=${2:-}; KM=${3:-}; NAME=${4:-}
+
+if [[ "$LOC" =~ ^[A-Za-z]{2,3}(_[A-Z]{2})?(@[a-z]+)?\.UTF-8$ ]] && grep -q "^#\?\s*${LOC} UTF-8" /usr/share/i18n/SUPPORTED /etc/locale.gen 2>/dev/null; then
+  grep -q "^${LOC} UTF-8" /etc/locale.gen || { sed -i "s/^#\s*${LOC} UTF-8/${LOC} UTF-8/" /etc/locale.gen; grep -q "^${LOC} UTF-8" /etc/locale.gen || echo "${LOC} UTF-8" >> /etc/locale.gen; }
+  locale-gen >/dev/null 2>&1
+  localectl set-locale "LANG=${LOC}"
+fi
+
+if [[ "$TZ" =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$ && -f "/usr/share/zoneinfo/$TZ" ]]; then
+  timedatectl set-timezone "$TZ"
+fi
+
+if [[ "$KM" =~ ^[a-z]{2,8}([-_][a-z0-9]{1,12})?$ ]]; then
+  localectl set-x11-keymap "$KM" >/dev/null 2>&1
+  localectl list-keymaps 2>/dev/null | grep -qx "$KM" && localectl set-keymap "$KM"
+fi
+
+# Only ever the name of the person who asked (pkexec says who that is), never anyone else's.
+if [[ -n "$NAME" && -n "${PKEXEC_UID:-}" && "$PKEXEC_UID" -ge 1000 ]]; then
+  NAME=${NAME//[:$'\n'$'\r']/}; NAME=${NAME:0:64}
+  usermod -c "$NAME" "$(id -nu "$PKEXEC_UID")"
+fi
+exit 0

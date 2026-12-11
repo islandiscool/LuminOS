@@ -65,7 +65,7 @@ fi
 "$HERE/tools/add-togo-entries.sh" "$PROFILE"
 
 # 5d. Every program in /usr/local/bin is executable, even ones not listed above.
-for f in "$PROFILE"/airootfs/usr/local/bin/* "$PROFILE"/airootfs/etc/skel/Desktop/*.desktop; do
+for f in "$PROFILE"/airootfs/usr/local/bin/* "$PROFILE"/airootfs/usr/local/lib/luminos/setup-system "$PROFILE"/airootfs/etc/skel/Desktop/*.desktop; do
   rel="${f#"$PROFILE"/airootfs}"
   grep -q "\"$rel\"" "$PROFILE/profiledef.sh" || sed -i "/^file_permissions=(/a\\  [\"$rel\"]=\"0:0:755\"" "$PROFILE/profiledef.sh"
 done
