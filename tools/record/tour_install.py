@@ -4,12 +4,12 @@ mark("boot: firmware"); wait(5); key("ret"); mark("boot: chose LuminOS")
 ok = until_bright(150, 420, "wait-setup"); mark(f"setup visible={ok}")
 from PIL import Image
 W, H = Image.open(shot("size")).size; mark(f"screen {W}x{H}")
-wait(4); key("ret"); wait(2.5)
-for _ in range(2): key("ret"); wait(2.2)            # language, region
-key("ret"); wait(3); key("ret"); wait(2.4)          # keyboard, network
-type_("Alex Rivera"); wait(1); key("ret"); wait(2.4)
-for _ in range(3): key("ret"); wait(2.2)            # look, layout, privacy
-key("spc"); wait(1); key("ret"); mark("live setup done"); wait(16); key("esc"); wait(2); key("esc"); wait(3)
+wait(8); key("ret"); wait(5)
+for _ in range(2): key("ret"); wait(4.5)            # language, region
+key("ret"); wait(5); key("ret"); wait(6)            # keyboard, network (network scan can be slow)
+type_("Alex Rivera"); wait(1.5); key("ret"); wait(4.5)
+for _ in range(3): key("ret"); wait(4.5)            # look, layout, privacy
+key("spc"); wait(1.5); key("ret"); mark("live setup done"); wait(25); key("esc"); wait(2); key("esc"); wait(3)
 
 mark("install: start"); run("Install LuminOS", 8); shot("inst-welcome"); wait(3); key("ret"); wait(4); shot("inst-disk"); wait(2.5); key("ret"); wait(2.5)
 key("ctrl", "a"); type_("Alex Rivera"); wait(.8); key("tab"); wait(.3); key("tab"); type_("luminos"); key("tab"); type_("luminos"); wait(1.2); shot("inst-account"); key("ret"); wait(3)
@@ -17,7 +17,7 @@ shot("inst-confirm"); wait(3)
 ex, ey = (1301, 797) if W >= 1900 else (981, 657)
 click(ex, ey); mark("install: running"); wait(12); shot("inst-progress")
 t_inst = time.time(); wait(120)
-while time.time() - t_inst < 2700:
+while time.time() - t_inst < 1200:
     p = shot("installing")
     if brightness(p) < 25: break
     key("ret"); wait(15)
@@ -26,11 +26,11 @@ mark("installed: boot"); wait(15); shot("i-boot")
 ok = until_bright(60, 300, "i-wait-login"); mark(f"login visible={ok}"); wait(6); shot("i-login")
 type_("luminos\n", 6); mark("installed: logged in"); wait(5)
 ok = until_bright(150, 240, "i-wait-setup"); mark(f"i-setup visible={ok}")
-wait(5); key("ret"); wait(2.5)
-for _ in range(2): key("ret"); wait(2.3)
-key("ret"); wait(3); key("ret"); wait(2.5); key("ret"); wait(2.5)
-for _ in range(3): key("ret"); wait(2.3)
-key("spc"); wait(1); key("ret"); mark("installed: setup done")
-wait(14); shot("i-desktop"); key("esc"); wait(2); key("esc"); wait(3)
+wait(8); key("ret"); wait(5)
+for _ in range(2): key("ret"); wait(4.5)
+key("ret"); wait(5); key("ret"); wait(6); key("ret"); wait(4.5)
+for _ in range(3): key("ret"); wait(4.5)
+key("spc"); wait(1.5); key("ret"); mark("installed: setup done")
+wait(20); shot("i-desktop"); key("esc"); wait(2); key("esc"); wait(3)
 run("About This PC", 6); shot("i-about"); wait(5); key("alt", "f4"); wait(2)
 mark("outro"); move(640, 400, 1.5); wait(6); shot("final")
