@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "LuminOS" }],
+        "Category": "Date and Time",
+        "Description": "Day, date and time on one line, for the menu bar",
+        "Icon": "preferences-system-time",
+        "Id": "org.luminos.menuclock",
+        "License": "GPL-2.0+",
+        "Name": "Menu Bar Clock",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

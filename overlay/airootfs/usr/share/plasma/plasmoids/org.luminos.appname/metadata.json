@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "LuminOS" }],
+        "Category": "Windows and Tasks",
+        "Description": "The name of the app you're using, in bold, before its menus",
+        "Icon": "window",
+        "Id": "org.luminos.appname",
+        "License": "GPL-2.0+",
+        "Name": "App Name",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -9,26 +9,34 @@ for (var i = 0; i < desktops.length; i++) {
     d.writeConfig("Image", "file:///usr/share/wallpapers/LuminOS/");
 }
 
-// ---- Top bar: logo menu | app menus (File Edit View...) ... tray | clock ----
+// ---- Top bar, like a Mac's: logo · App name (bold) · File Edit View … ........ Wi-Fi · sound · battery · Fri Dec 12  9:41 AM
 var top = new Panel;
 top.location = "top";
-top.height = Math.round(gridUnit * 1.6);
+top.height = Math.round(gridUnit * 1.4);
 top.floating = false;
 
 var logo = top.addWidget("org.kde.plasma.kickoff");
 logo.currentConfigGroup = ["General"];
 logo.writeConfig("icon", "/usr/share/pixmaps/luminos-logo.svg");
 
-top.addWidget("org.kde.plasma.appmenu");      // global menu bar
+top.addWidget("org.luminos.appname");           // the active app's name, bold
+top.addWidget("org.kde.plasma.appmenu");        // its menus
 top.addWidget("org.kde.plasma.panelspacer");
 
-var tray = top.addWidget("org.kde.plasma.systemtray");  // Wi-Fi, Bluetooth, sound, battery = Control Center
-var clock = top.addWidget("org.kde.plasma.digitalclock");
-clock.currentConfigGroup = ["Appearance"];
-clock.writeConfig("showDate", "true");
-clock.writeConfig("dateFormat", "custom");
-clock.writeConfig("customDateFormat", "ddd MMM d");
-clock.writeConfig("dateDisplayFormat", "BesideTime");
+// status icons: only Wi-Fi, sound and battery (everything else lives in Settings), no overflow arrow
+var tray = top.addWidget("org.kde.plasma.systemtray");
+var trayId = tray.readConfig("SystrayContainmentId");
+var items = ["org.kde.plasma.networkmanagement", "org.kde.plasma.volume", "org.kde.plasma.battery"];
+if (trayId) {
+    var st = desktopById(trayId);
+    st.currentConfigGroup = ["General"];
+    st.writeConfig("extraItems", items);
+    st.writeConfig("knownItems", items);
+    st.writeConfig("shownItems", items);
+    st.writeConfig("showAllItems", "false");
+    st.writeConfig("iconSpacing", "2");
+}
+top.addWidget("org.luminos.menuclock");          // Fri Dec 12  9:41 AM
 
 // ---- Dock ----
 var dock = new Panel;
