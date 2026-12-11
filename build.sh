@@ -84,15 +84,13 @@ if [[ "$EDITION" != standard ]]; then
   else echo "Unknown EDITION=$EDITION (flavors: standard pro gaming creator developer privacy lite education enterprise)"; exit 1; fi
 fi
 sed -i "s/^iso_name=.*/iso_name=\"luminos-$EDITION\"/" "$PROFILE/profiledef.sh"
-# zstd squashfs: much faster to build than xz on CI runners, and faster to boot
-sed -i "s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '15' '-b' '1M')/" "$PROFILE/profiledef.sh"
 mkdir -p "$PROFILE/airootfs/usr/share/luminos/editions"
 cp "$HERE/packages.pro" "$PROFILE/airootfs/usr/share/luminos/editions/pro.txt"
 cp "$HERE/packages.gaming" "$PROFILE/airootfs/usr/share/luminos/editions/gaming.txt"
 echo "$EDITION" > "$PROFILE/airootfs/etc/luminos-edition"
 
-# 7. Security & OSINT toolkit (on by default; WITH_SECURITY=0 to leave it out).
-if [[ "${WITH_SECURITY:-1}" == "1" ]]; then
+# 7. Security & OSINT toolkit: the "security" edition, or WITH_SECURITY=1 on any edition.
+if [[ "${WITH_SECURITY:-0}" == "1" && "$EDITION" != security ]]; then
   cat "$HERE/packages.security" >> "$PROFILE/packages.x86_64"
 fi
 

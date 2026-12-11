@@ -34,7 +34,8 @@ jobs:
 
       - name: Download the ISO
         run: |
-          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.iso' -D iso
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.iso*' -D iso
+          if ls iso/*.part* >/dev/null 2>&1; then cat iso/*.part* > iso/joined.iso && rm iso/*.part*; fi
           ls -lh iso
 
       - name: Boot it and take screenshots

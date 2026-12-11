@@ -6,6 +6,11 @@ f="${1:?usage: luminos-run-windows <program.exe|setup.msi>}"
 export WINEPREFIX="${WINEPREFIX:-$HOME/.local/share/luminos/windows}"
 export WINEDEBUG=-all WINEDLLOVERRIDES="winemenubuilder.exe=e"
 name=$(basename "$f")
+# Windows app support is installed on first use (keeps the download small).
+if ! command -v wine >/dev/null; then
+  kdialog --title "Windows apps" --yesno "To open $name, LuminOS needs Windows app support (Wine, about 600 MB).\n\nInstall it now?" || exit 1
+  pkexec pacman -S --needed --noconfirm wine wine-mono wine-gecko winetricks || { notify-send -u critical -a "Windows apps" "Couldn't install Windows app support" "Check your internet connection and try again."; exit 1; }
+fi
 # Download-to-trust: every Windows program is scanned and scored before it runs.
 if command -v lumin-scan >/dev/null; then
   report=$(lumin-scan --json "$f" 2>/dev/null); rc=$?

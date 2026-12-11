@@ -7,7 +7,7 @@
 set -euo pipefail
 APPS=~/.local/share/applications; ICONS=~/.local/share/icons/hicolor/256x256/apps; DATA=~/.local/share/lumin-webapps
 mkdir -p "$APPS" "$ICONS" "$DATA"
-browser() { for b in brave chromium google-chrome-stable; do command -v $b >/dev/null && { echo $b; return; }; done
+browser() { for b in brave chromium google-chrome-stable firefox; do command -v $b >/dev/null && { echo $b; return; }; done
             command -v flatpak >/dev/null && flatpak info com.brave.Browser >/dev/null 2>&1 && { echo "flatpak run com.brave.Browser"; return; }
             echo "Halo Browser / Chromium not found" >&2; exit 1; }
 case ${1:-} in

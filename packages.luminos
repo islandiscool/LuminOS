@@ -57,10 +57,6 @@ cups
 system-config-printer
 
 ## --- Creative & paint ---
-krita
-gimp
-inkscape
-mypaint
 
 ## --- Fonts + icons ---
 inter-font
@@ -89,7 +85,6 @@ qt6-webengine
 kdeplasma-addons
 
 ## --- Browsers ---
-chromium
 
 ## --- Continuity: phone + other computers (Lumin Continuity) ---
 kdeconnect
@@ -122,10 +117,6 @@ keepassxc
 libnotify
 
 ## --- Windows apps (double-click a .exe/.msi) ---
-wine
-wine-mono
-wine-gecko
-winetricks
 p7zip
 
 ## --- Installer + LuminOS To Go ---
@@ -142,10 +133,6 @@ parted
 snap-pac
 
 ## --- Windows apps: double-click a .exe ---
-wine
-wine-mono
-wine-gecko
-winetricks
 
 ## --- Lumin Cloud ---
 syncthing
@@ -156,14 +143,6 @@ kaccounts-providers
 fuse3
 
 ## --- Virtual machines (Windows 11 ready: TPM + UEFI) ---
-qemu-desktop
-libvirt
-virt-manager
-gnome-boxes
-edk2-ovmf
-swtpm
-dnsmasq
-virt-viewer
 
 ## --- Luma Guard: antivirus + protection suite ---
 clamav
@@ -203,7 +182,6 @@ exfatprogs
 # Apps from anywhere: other distros' packages, Android apps
 distrobox
 podman
-waydroid
 # First-login wizard
 kdialog
 rsync
@@ -238,7 +216,6 @@ pipewire-audio
 qrencode
 gammastep
 dmidecode
-element-desktop
 v4l-utils
 python-gobject
 webkitgtk-6.0

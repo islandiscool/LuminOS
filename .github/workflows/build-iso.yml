@@ -58,6 +58,14 @@ jobs:
           for f in *.iso; do mv "$f" "LuminOS-${EDITION}-x86_64.iso"; done
           sha256sum *.iso > SHA256SUMS
           cat SHA256SUMS
+          # GitHub release files must be under 2 GiB. A bigger ISO is published in parts
+          # (join with: cat LuminOS-*.iso.part* > LuminOS.iso) — the SHA256SUMS line is for the joined ISO.
+          size=$(stat -c %s LuminOS-${EDITION}-x86_64.iso); echo "ISO size: $size bytes"
+          if (( size >= 2147483000 )); then
+            split -b 1900M -d -a 2 "LuminOS-${EDITION}-x86_64.iso" "LuminOS-${EDITION}-x86_64.iso.part"
+            rm "LuminOS-${EDITION}-x86_64.iso"
+          fi
+          ls -l
 
       - name: Release tag
         id: tag
@@ -74,6 +82,7 @@ jobs:
             Verify with: `sha256sum -c SHA256SUMS`
           files: |
             out/*.iso
+            out/*.iso.part*
             out/SHA256SUMS
 
   boot-test:
