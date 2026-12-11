@@ -1,0 +1,71 @@
+name: Build LuminOS ISO
+
+# Builds the real, bootable LuminOS ISO on GitHub's servers (which can reach the
+# Arch Linux mirrors) and publishes it as a GitHub Release you can download.
+#   • Run it any time: Actions → "Build LuminOS ISO" → Run workflow
+#   • Or push a tag like v1.0.0
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: "Edition (standard, pro, gaming, creator, developer, privacy, lite, education, enterprise)"
+        default: standard
+        required: true
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: iso-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      EDITION: ${{ inputs.edition || 'standard' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space for the archiso build
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          sudo docker image prune -af || true
+          df -h /
+
+      - name: Build ISO inside an Arch Linux container
+        run: |
+          docker run --rm --privileged \
+            -v "$PWD":/luminos -w /luminos \
+            -e EDITION -e WITH_AUR=0 \
+            archlinux:latest bash -c '
+              set -euo pipefail
+              pacman -Syu --noconfirm archlinux-keyring >/dev/null
+              pacman -S --noconfirm --needed archiso git sudo base-devel >/dev/null
+              bash build.sh
+            '
+          ls -lh out/
+
+      - name: Checksums
+        run: |
+          cd out
+          sudo chown -R "$(id -u):$(id -g)" .
+          for f in *.iso; do mv "$f" "LuminOS-${EDITION}-$(date -u +%Y.%m.%d)-x86_64.iso"; done
+          sha256sum *.iso > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('iso-{0}-{1}', env.EDITION, github.run_number) }}
+          name: LuminOS ${{ env.EDITION }} — build ${{ github.run_number }}
+          body: |
+            Bootable LuminOS ISO (${{ env.EDITION }} edition), built from this commit by GitHub Actions.
+            Flash it to a USB stick with balenaEtcher, Rufus (DD mode) or `dd`, then boot from it.
+            Verify with: `sha256sum -c SHA256SUMS`
+          files: |
+            out/*.iso
+            out/SHA256SUMS
