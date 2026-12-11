@@ -18,8 +18,13 @@ except Exception: pass
 gpu = re.sub(r"\[|\]|Corporation|Inc\.|Co\., Ltd\.", "", gpu).strip()
 try:
     st = os.statvfs(os.path.expanduser("~")); total = st.f_blocks * st.f_frsize / 1e9; free = st.f_bavail * st.f_frsize / 1e9
-    disk = f"{free:.0f} GB available of {total:.0f} GB"
+    disk = f"{free:.0f} GB available of {total:.0f} GB" if total >= 8 else ""
 except Exception: disk = ""
+if not disk:   # running from the USB stick: show the computer's drive instead
+    try:
+        sizes = [int(l.split()[0]) for l in subprocess.run(["lsblk", "-b", "-dn", "-o", "SIZE,TYPE,RM"], capture_output=True, text=True).stdout.splitlines() if l.split()[1:] == ["disk", "0"]]
+        disk = f"{max(sizes) / 1e9:.0f} GB drive" if sizes else ""
+    except Exception: pass
 rows = [("Computer", model), ("Processor", f"{cpu} · {cores} cores"), ("Memory", f"{mem:.0f} GB"), ("Graphics", gpu), ("Storage", disk),
         ("Version", f"LuminOS {osr.get('BUILD_ID', '')}".replace(" rolling", ""))]
 page = f"""<!DOCTYPE html><meta charset=utf-8><style>
