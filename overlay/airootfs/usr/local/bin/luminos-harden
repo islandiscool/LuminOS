@@ -34,7 +34,7 @@ fi
 
 # 3. Services that protect the machine
 for s in apparmor usbguard opensnitchd clamav-daemon clamav-clamonacc systemd-resolved auditd nftables fail2ban; do
-  systemctl enable --now "$s" >/dev/null 2>&1 || true
+  systemctl enable --now --no-block "$s" >/dev/null 2>&1 || true
 done
 
 # 4. Encrypted DNS (DNS-over-TLS via systemd-resolved, Quad9) — see resolved.conf.d

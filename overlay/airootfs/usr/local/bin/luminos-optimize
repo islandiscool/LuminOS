@@ -13,7 +13,7 @@ printf '[zram0]\nzram-size = %s\ncompression-algorithm = zstd\nswap-priority = 1
 printf 'vm.swappiness = %s\nvm.vfs_cache_pressure = 50\nvm.dirty_bytes = 268435456\nvm.dirty_background_bytes = 67108864\n' "$(( ram_mb <= 8192 ? 150 : 100 ))" > /etc/sysctl.d/90-luminos.conf
 log "RAM ${ram_mb} MB → zram ${z} MB"
 # 2. Storage: TRIM for SSDs, best I/O scheduler per drive type
-systemctl enable --now fstrim.timer &>/dev/null
+systemctl enable --now --no-block fstrim.timer &>/dev/null
 cat > /etc/udev/rules.d/60-luminos-iosched.rules <<'R'
 ACTION=="add|change", KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}="none"
 ACTION=="add|change", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
@@ -30,8 +30,8 @@ else
   log "Desktop: performance profile"
 fi
 # 4. CPU and graphics
-grep -q GenuineIntel /proc/cpuinfo && systemctl enable --now thermald &>/dev/null
-lspci | grep -Eqi 'vga.*(nvidia)|3d.*nvidia' && lspci | grep -Eqi 'vga.*(intel|amd)' && systemctl enable --now switcheroo-control &>/dev/null && log "Hybrid graphics: per-app GPU switching on"
+grep -q GenuineIntel /proc/cpuinfo && systemctl enable --now --no-block thermald &>/dev/null
+lspci | grep -Eqi 'vga.*(nvidia)|3d.*nvidia' && lspci | grep -Eqi 'vga.*(intel|amd)' && systemctl enable --now --no-block switcheroo-control &>/dev/null && log "Hybrid graphics: per-app GPU switching on"
 grep -q '\[10de' <(lspci -nn) && [[ -f /proc/driver/nvidia/version ]] && { echo 'options nvidia_drm modeset=1 fbdev=1' > /etc/modprobe.d/luminos-nvidia.conf; log "NVIDIA: modesetting for Wayland"; }
 # 5. Display and input: HiDPI scaling, touchscreens, tablets, fingerprint readers, Thunderbolt
 for u in $(loginctl list-users --no-legend | awk '{print $2}'); do
@@ -41,7 +41,7 @@ for u in $(loginctl list-users --no-legend | awk '{print $2}'); do
 done
 grep -qi touchscreen /proc/bus/input/devices && log "Touchscreen found: on-screen keyboard (Maliit) ready"
 lsusb 2>/dev/null | grep -Eqi 'fingerprint|synaptics.*(00a|0123)|goodix|elan.*0c' && systemctl enable fprintd &>/dev/null && log "Fingerprint reader: enroll it in System Settings → Users"
-[[ -d /sys/bus/thunderbolt/devices ]] && systemctl enable --now bolt &>/dev/null
+[[ -d /sys/bus/thunderbolt/devices ]] && systemctl enable --now --no-block bolt &>/dev/null
 # 6. Networking: faster TCP and fewer stalls
 printf 'net.core.default_qdisc = fq\nnet.ipv4.tcp_congestion_control = bbr\nnet.ipv4.tcp_fastopen = 3\n' > /etc/sysctl.d/91-luminos-net.conf
 sysctl --system &>/dev/null

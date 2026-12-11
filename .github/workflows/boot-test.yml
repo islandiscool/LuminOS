@@ -9,11 +9,18 @@ on:
       tag:
         type: string
         required: true
+      diag:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       tag:
         description: "Release tag to test"
         required: true
+      diag:
+        description: "Show boot messages instead of the splash (diagnostics)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -24,6 +31,7 @@ jobs:
     timeout-minutes: 45
     env:
       TAG: ${{ inputs.tag }}
+      DIAG: ${{ inputs.diag }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Install QEMU + UEFI firmware
@@ -59,8 +67,8 @@ jobs:
           PY
           for i in $(seq 1 60); do grep -q "Boot in" serial.log 2>/dev/null && break; sleep 1; done; sleep 1
           # Edit the boot entry once so kernel and service messages also go to the serial log (diagnostics only).
-          python3 /tmp/keys.py down up e end " plymouth.enable=0 systemd.show_status=1 systemd.journald.forward_to_console=1 systemd.journald.max_level_console=warning" || true
-          for s in 8 20 40 70 110 160 220 300; do
+          [ "$DIAG" = "true" ] && python3 /tmp/keys.py down up e end " plymouth.enable=0 systemd.show_status=1 systemd.journald.forward_to_console=1 systemd.journald.max_level_console=warning" || true
+          for s in 8 20 40 70 110 160 220 300 400; do
             while [ $SECONDS -lt $s ]; do sleep 1; done
             echo "screendump /tmp/s.ppm" | python3 -c "import socket,sys,time;c=socket.socket(socket.AF_UNIX);c.connect('/tmp/mon');time.sleep(.3);c.recv(4096);c.sendall(sys.stdin.read().encode()+b'\n');time.sleep(1.5)"
             python3 -c "from PIL import Image;Image.open('/tmp/s.ppm').save('shots/boot-$(printf %03d $s)s.png')" && echo "shot at ${s}s"

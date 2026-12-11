@@ -32,7 +32,7 @@ fi
 mkdir -p /var/lib/luma-guard/quarantine /var/lib/luma-guard/incoming /var/log/clamav && chmod 700 /var/lib/luma-guard/quarantine /var/lib/luma-guard/incoming && touch /var/log/clamav/clamonacc.log
 # Performance: sched-ext desktop scheduler (lower latency under load), if the kernel supports it
 if [[ -f /etc/default/scx ]] && grep -q sched_ext /proc/kallsyms 2>/dev/null; then
-  sed -i 's/^SCX_SCHEDULER=.*/SCX_SCHEDULER=scx_bpfland/' /etc/default/scx && systemctl enable --now scx.service 2>/dev/null
+  sed -i 's/^SCX_SCHEDULER=.*/SCX_SCHEDULER=scx_bpfland/' /etc/default/scx && { systemctl enable scx.service; systemctl --no-block start scx.service; } 2>/dev/null
 fi
 exit 0
 
