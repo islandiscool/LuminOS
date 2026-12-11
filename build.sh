@@ -52,7 +52,7 @@ if [[ -d "$PROFILE/airootfs/usr/share/plymouth/themes/luminos" ]]; then
   echo 'default_plymouth_theme="luminos"' >> "$PROFILE/profiledef.sh" 2>/dev/null || true
 fi
 # Point the live archiso GRUB menu at the LuminOS theme (gfxterm + background).
-for g in "$PROFILE"/grub/grub.cfg "$PROFILE"/efiboot/loader/entries/*.conf; do
+for g in "$PROFILE"/grub/grub.cfg; do   # GRUB only — systemd-boot entries are not GRUB scripts
   [[ -f "$g" ]] || continue
   grep -q 'themes/luminos' "$g" || sed -i '1i if [ -s /boot/grub/themes/luminos/theme.txt ]; then insmod gfxterm; insmod png; set gfxmode=auto; terminal_output gfxterm; set theme=/boot/grub/themes/luminos/theme.txt; fi' "$g" 2>/dev/null || true
 done
@@ -63,6 +63,12 @@ fi
 
 # 5b. LuminOS To Go boot entries (persistent USB).
 "$HERE/tools/add-togo-entries.sh" "$PROFILE"
+
+# 5c. Boot menu names: say LuminOS, not "Arch Linux install medium" (UEFI, BIOS and GRUB menus).
+grep -rlZ 'Arch Linux' "$PROFILE/efiboot" "$PROFILE/grub" "$PROFILE/syslinux" 2>/dev/null | xargs -0 -r sed -i \
+  -e 's/Arch Linux install medium (\(x86_64, \)\?\(UEFI\|BIOS\)\?[^)]*) with speech/LuminOS (accessibility: screen reader)/' \
+  -e 's/Arch Linux install medium (\(x86_64, \)\?\(UEFI\|BIOS\)\?[^)]*)/LuminOS/' \
+  -e 's/Arch Linux install medium/LuminOS/' -e 's/Arch Linux/LuminOS/'
 
 # 6. Optional premium extras from the AUR (rounded windows, Mac-style buttons, better blur).
 if [[ "${WITH_AUR:-1}" == "1" ]]; then

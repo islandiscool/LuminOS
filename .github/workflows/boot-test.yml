@@ -48,6 +48,18 @@ jobs:
             -cdrom iso/*.iso -boot d -vga virtio -display none \
             -monitor unix:/tmp/mon,server,nowait -serial file:serial.log &
           mkdir -p shots
+          cat > /tmp/keys.py <<'PY'
+          import socket, sys, time
+          M = {' ': 'spc', ',': 'comma', '.': 'dot', '=': 'equal', '-': 'minus', '/': 'slash', '_': 'shift-minus'}
+          c = socket.socket(socket.AF_UNIX); c.connect('/tmp/mon'); time.sleep(.3); c.recv(4096)
+          for k in sys.argv[1:-1]: c.sendall(f"sendkey {k}\n".encode()); time.sleep(.15)
+          for ch in sys.argv[-1]:
+              c.sendall(f"sendkey {M.get(ch, ch)}\n".encode()); time.sleep(.06)
+          c.sendall(b"sendkey ret\n"); time.sleep(.5)
+          PY
+          sleep 5
+          # Edit the boot entry once so kernel and service messages also go to the serial log (diagnostics only).
+          python3 /tmp/keys.py e end " console=tty0 console=ttyS0,115200 systemd.show_status=1 systemd.journald.forward_to_console=1" || true
           for s in 8 20 40 70 110 160 220 300; do
             while [ $SECONDS -lt $s ]; do sleep 1; done
             echo "screendump /tmp/s.ppm" | python3 -c "import socket,sys,time;c=socket.socket(socket.AF_UNIX);c.connect('/tmp/mon');time.sleep(.3);c.recv(4096);c.sendall(sys.stdin.read().encode()+b'\n');time.sleep(1.5)"
