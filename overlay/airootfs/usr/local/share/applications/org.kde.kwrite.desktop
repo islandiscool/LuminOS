@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=org.kde.kwrite
+Exec=true
+NoDisplay=true
+Hidden=true

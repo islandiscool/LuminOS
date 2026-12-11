@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=org.kde.plasma-welcome
+Exec=true
+NoDisplay=true
+Hidden=true

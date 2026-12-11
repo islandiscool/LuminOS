@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=org.kde.kmenuedit
+Exec=true
+NoDisplay=true
+Hidden=true

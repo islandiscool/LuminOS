@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Install LuminOS</title>
+<style>
+:root{--ac:#6d5efc;--ink:#15141c;--dim:#6b6880;--faint:#a4a1b5;--line:#ebe9f2;--soft:#f5f4f9;--card:#fff;--red:#e5484d;
+  --sans:Inter,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--ease:cubic-bezier(.1,.9,.2,1)}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden}
+body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;user-select:none;background:linear-gradient(160deg,#f6f4fc,#fbf3f6)}
+.wash{position:fixed;inset:0;pointer-events:none;opacity:.7;background:radial-gradient(42vw 36vw at 18% 22%,rgba(109,94,252,.16),transparent 70%),radial-gradient(40vw 34vw at 84% 80%,rgba(255,170,200,.22),transparent 70%)}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.win{position:relative;width:min(900px,92vw);height:min(600px,86vh);border-radius:22px;background:var(--card);overflow:hidden;box-shadow:0 1px 2px rgba(20,10,60,.04),0 24px 70px rgba(40,25,110,.12);display:flex;flex-direction:column}
+.bar{height:3px;background:var(--line)}.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .6s var(--ease)}
+main{flex:1;position:relative;overflow:hidden}
+.step{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:44px 60px 0;opacity:0;pointer-events:none;transform:translateX(28px);transition:opacity .25s,transform .45s var(--ease)}
+.step.on{opacity:1;pointer-events:auto;transform:none;transition-delay:.08s}.step.past{transform:translateX(-28px)}
+.ic{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:rgba(109,94,252,.11);color:var(--ac);margin-bottom:20px}
+.ic svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:30px;font-weight:650;letter-spacing:-.6px;text-align:center}
+.sub{color:var(--dim);font-size:15px;line-height:1.5;margin-top:8px;text-align:center;max-width:480px}
+.body{width:100%;max-width:470px;margin-top:26px}
+.list{border:1px solid var(--line);border-radius:12px;max-height:250px;overflow:auto}
+.row{display:flex;align-items:center;gap:14px;padding:12px 16px;font-size:15px;cursor:pointer;border-top:1px solid var(--line)}.row:first-child{border-top:0}.row:hover{background:var(--soft)}
+.row .d{width:36px;height:36px;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--dim)}
+.row .d svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8}
+.row .t{flex:1}.row small{display:block;color:var(--faint);font-size:12.5px;margin-top:2px}
+.row.sel{background:rgba(109,94,252,.07)}.row.sel .t b{color:var(--ac)}
+.field{width:100%;height:44px;border:0;border-radius:10px;padding:0 14px;font:15px var(--sans);color:var(--ink);background:var(--soft);outline:none;margin-bottom:10px}
+.field:focus{box-shadow:0 0 0 2px var(--ac)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:13px;color:var(--dim);text-align:center;min-height:18px;margin-top:4px}.hint.bad{color:var(--red)}
+.sum{border:1px solid var(--line);border-radius:12px}.sum div{display:flex;justify-content:space-between;padding:11px 16px;border-top:1px solid var(--line);font-size:14px}.sum div:first-child{border-top:0}.sum span{color:var(--dim)}
+.warn{margin-top:14px;padding:12px 16px;border-radius:12px;background:rgba(229,72,77,.07);color:#b4282e;font-size:13.5px;line-height:1.45;text-align:center}
+.prog{width:100%;max-width:470px;margin-top:40px}.track{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.track i{display:block;height:100%;width:0;background:var(--ac);border-radius:4px;transition:width .8s ease}
+.pl{display:flex;justify-content:space-between;margin-top:12px;font-size:14px;color:var(--dim)}
+footer{display:flex;align-items:center;justify-content:space-between;padding:18px 26px 22px}
+.ghost{background:none;border:0;color:var(--dim);font:500 15px var(--sans);cursor:pointer;padding:10px 14px;border-radius:10px}.ghost:hover{background:var(--soft)}.ghost[hidden]{visibility:hidden;display:block}
+.btn{min-width:132px;height:42px;padding:0 24px;border:0;border-radius:21px;background:var(--ac);color:#fff;font:600 15px var(--sans);cursor:pointer}.btn:disabled{opacity:.35;cursor:default}.btn.red{background:var(--red)}.btn[hidden]{display:none}
+</style></head><body><div class="wash"></div>
+<div class="stage"><div class="win"><div class="bar"><i id="bar"></i></div><main>
+
+<section class="step" data-k="welcome">
+  <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16v4"/></svg></div>
+  <h1 id="wt">Install LuminOS</h1><p class="sub" id="ws">Put LuminOS on this computer's drive, so it starts by itself, keeps your files and runs at full speed.</p>
+  <div class="body"><div class="sum"><div><span>Takes about</span><b>10 minutes</b></div><div><span>Space needed</span><b>32 GB or more</b></div><div><span>Internet</span><b>Not needed</b></div></div></div></section>
+
+<section class="step" data-k="disk">
+  <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="16.5" cy="12" r="1" fill="currentColor"/><path d="M6.5 12h5"/></svg></div>
+  <h1>Where should LuminOS go?</h1><p class="sub">Choose a drive. Everything on it will be erased.</p>
+  <div class="body"><div class="list" id="disks"><div class="row"><span class="t" style="color:var(--faint)">Looking for drives…</span></div></div><p class="hint" id="dh"></p></div></section>
+
+<section class="step" data-k="account">
+  <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.3-4 4.3-6 8-6s6.7 2 8 6"/></svg></div>
+  <h1>Create your account</h1><p class="sub">You'll use this password to sign in and to approve changes.</p>
+  <div class="body"><input class="field" id="fn" placeholder="Full name" autocomplete="off"><input class="field" id="un" placeholder="Account name" autocomplete="off">
+  <div class="two"><input class="field" id="p1" type="password" placeholder="Password"><input class="field" id="p2" type="password" placeholder="Confirm password"></div>
+  <input class="field" id="hn" placeholder="Computer name" autocomplete="off"><p class="hint" id="ah"></p></div></section>
+
+<section class="step" data-k="confirm">
+  <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></div>
+  <h1>Ready to install</h1><p class="sub">Check that this is right. You can't undo this.</p>
+  <div class="body"><div class="sum" id="sum"></div><div class="warn" id="warn"></div></div></section>
+
+<section class="step" data-k="installing">
+  <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/></svg></div>
+  <h1>Installing LuminOS</h1><p class="sub">You can keep using this computer while it works.</p>
+  <div class="prog"><div class="track"><i id="pt"></i></div><div class="pl"><span id="pw">Getting ready…</span><span id="pp">0%</span></div></div></section>
+
+<section class="step" data-k="done">
+  <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></svg></div>
+  <h1 id="dt">LuminOS is installed</h1><p class="sub" id="ds">Restart, and remove the USB drive when the screen goes dark.</p></section>
+</main>
+<footer><button class="ghost" id="back">Back</button><div><button class="ghost" id="quit">Not now</button><button class="btn" id="next">Continue</button></div></footer>
+</div></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const P=new URLSearchParams(location.search),TOGO=P.get("togo")==="1";
+const bridge=m=>{try{window.webkit.messageHandlers.luminos.postMessage(JSON.stringify(m))}catch(e){console.log("bridge",JSON.stringify(m))}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const S={disk:"",model:"",size:"",fullname:P.get("realname")||"",username:"",pw:"",host:"luminos"};
+if(TOGO){$("#wt").textContent="Make a LuminOS To Go drive";$("#ws").textContent="Put a complete LuminOS on a USB drive that starts on any PC and keeps your files.";}
+const steps=$$(".step");let cur=0;
+window.disks=list=>{const el=$("#disks");
+  if(!list.length){el.innerHTML=`<div class="row"><span class="t" style="color:var(--faint)">No drive of 32 GB or more was found.</span></div>`;return}
+  el.innerHTML=list.map((d,i)=>`<div class="row" data-i="${i}"><span class="d"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="16.5" cy="12" r="1"/></svg></span><span class="t"><b>${esc(d.model||"Drive")}</b><small>${esc(d.size)} · ${esc(d.kind)}${d.parts?` · ${d.parts} partition${d.parts>1?"s":""} will be erased`:""}</small></span></div>`).join("");
+  el.onclick=e=>{const r=e.target.closest(".row[data-i]");if(!r)return;const d=list[+r.dataset.i];S.disk=d.path;S.model=d.model;S.size=d.size;$$("#disks .row").forEach(x=>x.classList.toggle("sel",x===r));check()};
+  if(list.length===1)el.querySelector(".row").click()};
+const unOf=n=>n.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g,"").slice(0,24)||"";
+$("#fn").value=S.fullname;$("#un").value=unOf(S.fullname);
+$("#fn").oninput=e=>{if(!$("#un").dataset.touched)$("#un").value=unOf(e.target.value);check()};
+$("#un").oninput=e=>{e.target.dataset.touched=1;check()};["#p1","#p2","#hn"].forEach(s=>$(s).oninput=check);$("#hn").value=S.host;
+function acctOK(){const u=$("#un").value,p=$("#p1").value;let m="";
+  if(u&&!/^[a-z_][a-z0-9_-]{0,31}$/.test(u))m="Account name: lowercase letters and numbers only.";
+  else if(p&&p.length<4)m="Use at least 4 characters.";
+  else if($("#p2").value&&$("#p2").value!==p)m="The passwords don't match.";
+  $("#ah").textContent=m;$("#ah").className="hint"+(m?" bad":"");
+  return $("#fn").value.trim()&&u&&!m&&p&&p===$("#p2").value}
+function check(){const k=steps[cur].dataset.k;
+  $("#next").disabled=(k==="disk"&&!S.disk)||(k==="account"&&!acctOK())}
+function go(i){steps.forEach((s,j)=>{s.classList.toggle("on",j===i);s.classList.toggle("past",j<i)});cur=i;const k=steps[i].dataset.k;
+  $("#bar").style.width=((i+1)/steps.length*100)+"%";
+  $("#back").hidden=i===0||k==="installing"||k==="done";$("#quit").hidden=k!=="welcome";
+  $("#next").hidden=k==="installing";$("#next").className="btn"+(k==="confirm"?" red":"");
+  $("#next").textContent={welcome:"Continue",disk:"Continue",account:"Continue",confirm:"Erase and install",done:"Restart now"}[k]||"Continue";
+  if(k==="disk")bridge({type:"disks",togo:TOGO});
+  if(k==="account")setTimeout(()=>$("#fn").focus(),450);
+  if(k==="confirm"){S.fullname=$("#fn").value.trim();S.username=$("#un").value;S.pw=$("#p1").value;S.host=$("#hn").value.trim()||"luminos";
+    $("#sum").innerHTML=[["Drive",`${S.model} (${S.size})`],["Name",S.fullname],["Account",S.username],["Computer name",S.host]].map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join("");
+    $("#warn").textContent=`Everything on ${S.model} will be permanently erased.`}
+  check()}
+$("#next").onclick=()=>{if($("#next").disabled)return;const k=steps[cur].dataset.k;
+  if(k==="confirm"){go(cur+1);bridge({type:"install",togo:TOGO,disk:S.disk,fullname:S.fullname,username:S.username,pw:S.pw,host:S.host});S.pw="";$("#p1").value=$("#p2").value="";return}
+  if(k==="done"){bridge({type:"reboot"});return}go(cur+1)};
+$("#back").onclick=()=>go(cur-1);$("#quit").onclick=()=>bridge({type:"close"});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&!["confirm","installing"].includes(steps[cur].dataset.k)){e.preventDefault();$("#next").click()}
+  if((e.key==="ArrowDown"||e.key==="ArrowUp")&&steps[cur].dataset.k==="disk"){const r=$$("#disks .row[data-i]");if(!r.length)return;let j=r.findIndex(x=>x.classList.contains("sel"));j=Math.max(0,Math.min(r.length-1,j+(e.key==="ArrowDown"?1:-1)));r[j].click()}});
+window.progress=(pct,what)=>{$("#pt").style.width=pct+"%";$("#pp").textContent=Math.round(pct)+"%";if(what)$("#pw").textContent=what};
+window.finished=(ok,msg)=>{go(steps.length-1);if(!ok){$("#dt").textContent="The installation didn't finish";$("#ds").textContent=msg||"Nothing on your drive was changed, or it was left unusable. You can try again.";$("#next").textContent="Close";$("#next").onclick=()=>bridge({type:"close"})}};
+go(0);
+</script></body></html>

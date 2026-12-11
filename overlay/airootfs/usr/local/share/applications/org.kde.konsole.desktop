@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+GenericName=Command line
+Exec=konsole
+Icon=utilities-terminal
+Terminal=false
+StartupNotify=true
+Categories=System;Utility;

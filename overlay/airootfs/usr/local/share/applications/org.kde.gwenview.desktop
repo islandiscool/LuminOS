@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Photos
+GenericName=Image viewer
+Exec=gwenview %U
+Icon=multimedia-photo-viewer
+Terminal=false
+StartupNotify=true
+MimeType=image/png;image/jpeg;image/webp;image/gif;image/heif;image/avif;
+Categories=Graphics;Viewer;

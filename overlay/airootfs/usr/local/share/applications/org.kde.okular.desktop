@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Preview
+GenericName=Documents and PDFs
+Exec=okular %U
+Icon=x-office-document
+Terminal=false
+StartupNotify=true
+MimeType=application/pdf;application/epub+zip;
+Categories=Office;Viewer;

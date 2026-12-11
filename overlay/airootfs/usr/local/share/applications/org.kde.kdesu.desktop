@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=org.kde.kdesu
+Exec=true
+NoDisplay=true
+Hidden=true

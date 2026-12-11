@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Disk Utility
+GenericName=Disks and drives
+Exec=partitionmanager
+Icon=drive-harddisk
+Terminal=false
+StartupNotify=true
+Categories=System;

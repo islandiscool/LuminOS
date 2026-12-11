@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=zsh
+Exec=true
+NoDisplay=true
+Hidden=true

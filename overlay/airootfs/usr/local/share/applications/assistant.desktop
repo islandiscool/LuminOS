@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=assistant
+Exec=true
+NoDisplay=true
+Hidden=true

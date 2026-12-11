@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Code Editor
+GenericName=Text and code editor
+Exec=kate -b %U
+Icon=accessories-text-editor
+Terminal=false
+StartupNotify=true
+MimeType=text/plain;
+Categories=Utility;TextEditor;

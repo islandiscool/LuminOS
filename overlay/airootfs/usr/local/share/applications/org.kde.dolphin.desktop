@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+GenericName=File Manager
+Exec=dolphin %u
+Icon=system-file-manager
+Terminal=false
+StartupNotify=true
+MimeType=inode/directory;
+Categories=System;FileManager;

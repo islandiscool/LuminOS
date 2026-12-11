@@ -82,7 +82,8 @@ rm -f "$MNT"/etc/mkinitcpio.conf.d/archiso.conf "$MNT"/etc/sudoers.d/liveuser "$
       "$MNT"/etc/systemd/system/multi-user.target.wants/{pacman-init,choose-mirror}.service \
       "$MNT"/etc/systemd/system/getty@tty1.service.d/autologin.conf \
       "$MNT"/etc/systemd/logind.conf.d/do-not-suspend.conf "$MNT"/root/.automated_script.sh \
-      "$MNT"/etc/xdg/autostart/luminos-installer.desktop 2>/dev/null || true
+      "$MNT"/etc/xdg/autostart/luminos-installer.desktop "$MNT"/usr/share/applications/install-luminos.desktop \
+      "$MNT"/usr/share/applications/luminos-install.desktop 2>/dev/null || true
 rm -f "$MNT"/etc/systemd/system/*/livecd-*.service 2>/dev/null || true
 rm -f "$MNT"/home/liveuser/Desktop/luminos-*.desktop "$MNT"/etc/skel/Desktop/luminos-*.desktop 2>/dev/null || true
 # keep the theme, drop auto-login

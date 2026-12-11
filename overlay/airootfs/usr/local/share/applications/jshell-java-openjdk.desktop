@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=jshell-java-openjdk
+Exec=true
+NoDisplay=true
+Hidden=true

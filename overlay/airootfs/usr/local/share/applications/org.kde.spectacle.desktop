@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Screenshot
+GenericName=Screenshots and screen recording
+Exec=spectacle
+Icon=applets-screenshooter
+Terminal=false
+StartupNotify=true
+Categories=Utility;

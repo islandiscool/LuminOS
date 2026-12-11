@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+GenericName=Calculator
+Exec=kcalc
+Icon=accessories-calculator
+Terminal=false
+StartupNotify=true
+Categories=Utility;Calculator;

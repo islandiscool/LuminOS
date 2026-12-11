@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=yad-icon-browser
+Exec=true
+NoDisplay=true
+Hidden=true

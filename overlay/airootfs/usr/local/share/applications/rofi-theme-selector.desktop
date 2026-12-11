@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=rofi-theme-selector
+Exec=true
+NoDisplay=true
+Hidden=true

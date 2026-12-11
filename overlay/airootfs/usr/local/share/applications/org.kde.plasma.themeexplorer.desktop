@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=org.kde.plasma.themeexplorer
+Exec=true
+NoDisplay=true
+Hidden=true

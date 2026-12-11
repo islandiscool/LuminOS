@@ -3,5 +3,5 @@ Type=Application
 Name=Install LuminOS
 Comment=Install LuminOS on this computer
 Icon=system-software-install
-Exec=konsole --hold -e sudo /usr/local/bin/luminos-install
+Exec=luminos-installer
 Categories=System;

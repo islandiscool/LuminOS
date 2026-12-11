@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Archive Utility
+GenericName=Open and make zip files
+Exec=ark %U
+Icon=ark
+Terminal=false
+StartupNotify=true
+MimeType=application/zip;application/x-7z-compressed;application/x-tar;application/x-rar;
+Categories=Utility;Archiving;

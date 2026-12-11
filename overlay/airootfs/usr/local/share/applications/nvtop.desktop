@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=nvtop
+Exec=true
+NoDisplay=true
+Hidden=true

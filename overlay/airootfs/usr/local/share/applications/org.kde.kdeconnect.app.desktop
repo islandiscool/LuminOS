@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Phone Link
+GenericName=Your phone on your computer
+Exec=kdeconnect-app
+Icon=phone
+Terminal=false
+StartupNotify=true
+Categories=Network;

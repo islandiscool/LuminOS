@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=cmake-gui
+Exec=true
+NoDisplay=true
+Hidden=true

@@ -4,5 +4,5 @@ Name=Install LuminOS
 GenericName=System Installer
 Comment=Install LuminOS to your computer
 Icon=/usr/share/pixmaps/luminos-logo.svg
-Exec=konsole --hold -e sudo /usr/local/bin/luminos-install
+Exec=luminos-installer
 Categories=System;

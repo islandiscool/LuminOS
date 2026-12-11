@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=lstopo-no-graphics
+Exec=true
+NoDisplay=true
+Hidden=true

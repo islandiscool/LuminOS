@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Install LuminOS — the graphical installer (GTK4 + WebKitGTK).
+
+The page (/usr/share/luminos/installer/index.html) collects a drive and an account; this program
+runs the same installer the command line uses (luminos-install) with those answers, and turns its
+output into a progress bar. luminos-installer --to-go makes a portable USB drive instead.
+"""
+import json, os, pty, pwd, re, select, shutil, subprocess, sys, threading
+
+PAGE = "/usr/share/luminos/installer/index.html"
+TOGO = "--to-go" in sys.argv
+
+try:
+    import gi
+    gi.require_version("Gtk", "4.0"); gi.require_version("WebKit", "6.0"); gi.require_version("Adw", "1")
+    from gi.repository import Gtk, WebKit, Adw, GLib
+except Exception:
+    os.execvp("konsole", ["konsole", "--hold", "-e", "sudo", "/usr/local/bin/luminos-install"] + (["--to-go"] if TOGO else []))
+
+
+def human(n):
+    for u in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1000 or u == "TB":
+            return f"{n:.0f} {u}" if u in ("B", "KB", "MB") else f"{n:.1f} {u}".replace(".0 ", " ")
+        n /= 1000
+
+
+def live_disk():
+    try:
+        src = subprocess.run(["findmnt", "-no", "SOURCE", "/run/archiso/bootmnt"], capture_output=True, text=True).stdout.strip()
+        return subprocess.run(["lsblk", "-no", "PKNAME", src], capture_output=True, text=True).stdout.strip()
+    except Exception:
+        return ""
+
+
+def disks(togo):
+    out = []
+    try:
+        data = json.loads(subprocess.run(["lsblk", "-J", "-b", "-d", "-o", "NAME,PATH,SIZE,TYPE,TRAN,MODEL,RM"], capture_output=True, text=True).stdout)
+    except Exception:
+        return out
+    skip = live_disk()
+    for d in data.get("blockdevices", []):
+        if d.get("type") != "disk" or d["name"].startswith(("loop", "zram", "sr")) or d["name"] == skip:
+            continue
+        if int(d.get("size") or 0) < 32e9:
+            continue
+        tran = (d.get("tran") or "").lower()
+        kind = {"usb": "USB drive", "nvme": "Internal SSD", "sata": "Internal drive"}.get(tran, "Drive")
+        if togo and tran and tran != "usb":
+            continue
+        try:
+            parts = len([l for l in subprocess.run(["lsblk", "-ln", "-o", "TYPE", d["path"]], capture_output=True, text=True).stdout.split() if l == "part"])
+        except Exception:
+            parts = 0
+        out.append({"path": d["path"], "size": human(int(d["size"])), "model": (d.get("model") or "").strip() or ("USB drive" if tran == "usb" else "Drive"), "kind": kind, "parts": parts})
+    return out
+
+
+# luminos-install prints "==> step" lines; unsquashfs prints a percentage while copying.
+STEPS = [("Partitioning", 4, "Preparing the drive…"), ("Creating file systems", 8, "Preparing the drive…"),
+         ("Copying LuminOS", 10, "Copying LuminOS…"), ("Turning the live system", 84, "Setting things up…"),
+         ("Setting up your account", 88, "Creating your account…")]
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+
+class Installer(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.luminos.Installer")
+
+    def do_activate(self):
+        win = Adw.ApplicationWindow(application=self, title="Install LuminOS")
+        win.set_default_size(1000, 700)
+        ucm = WebKit.UserContentManager()
+        ucm.register_script_message_handler("luminos", None)
+        ucm.connect("script-message-received::luminos", self.on_msg)
+        self.view = WebKit.WebView(user_content_manager=ucm)
+        win.set_content(self.view)
+        real = (pwd.getpwuid(os.getuid()).pw_gecos or "").split(",")[0]
+        if real == "LuminOS Live":
+            real = ""
+        self.view.load_uri("file://" + PAGE + "?realname=" + GLib.uri_escape_string(real, None, True) + ("&togo=1" if TOGO else ""))
+        win.maximize(); win.present()
+        self.win = win
+
+    def js(self, code):
+        GLib.idle_add(lambda: self.view.evaluate_javascript(code, -1, None, None, None))
+
+    def on_msg(self, ucm, value):
+        try:
+            m = json.loads(value.to_string())
+        except Exception:
+            return
+        t = m.get("type")
+        if t == "disks":
+            threading.Thread(target=lambda: self.js(f"window.disks({json.dumps(disks(bool(m.get('togo'))))})"), daemon=True).start()
+        elif t == "install":
+            threading.Thread(target=self.install, args=(m,), daemon=True).start()
+        elif t == "reboot":
+            subprocess.Popen(["systemctl", "reboot"])
+        elif t == "close":
+            self.quit()
+
+    def install(self, m):
+        answers = "\n".join([m["disk"], m["fullname"], m["username"], m["pw"], m["pw"], m["host"]]) + "\n"
+        cmd = ["sudo", "-n", "/usr/local/bin/luminos-install"] + (["--to-go"] if m.get("togo") else []) + [m["disk"]]
+        if subprocess.call(["sudo", "-n", "true"], stderr=subprocess.DEVNULL) != 0:
+            cmd[0:2] = ["pkexec"]
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.execvp(cmd[0], cmd)
+        os.write(fd, answers.encode())
+        pct, buf, tail = 0.0, "", []
+        while True:
+            try:
+                r, _, _ = select.select([fd], [], [], 1.0)
+                if not r:
+                    continue
+                chunk = os.read(fd, 4096).decode(errors="ignore")
+            except OSError:
+                break
+            if not chunk:
+                break
+            buf += ANSI.sub("", chunk)
+            parts = re.split(r"[\r\n]", buf); buf = parts.pop()
+            for line in parts:
+                line = line.strip()
+                if not line:
+                    continue
+                tail = (tail + [line])[-6:]
+                for key, p, label in STEPS:
+                    if key in line:
+                        pct = max(pct, p); self.js(f"window.progress({pct},{json.dumps(label)})")
+                mm = re.search(r"(\d{1,3})%\s*$", line)
+                if mm and pct >= 10 and pct < 84:
+                    pct = max(pct, 10 + 74 * int(mm.group(1)) / 100); self.js(f"window.progress({pct:.1f},'Copying LuminOS…')")
+        _, status = os.waitpid(pid, 0)
+        ok = os.waitstatus_to_exitcode(status) == 0
+        if ok:
+            self.js("window.progress(100,'Done')")
+        GLib.timeout_add(900, lambda: self.view.evaluate_javascript(
+            f"window.finished({'true' if ok else 'false'},{json.dumps('' if ok else ' '.join(tail[-2:]))})", -1, None, None, None) and False)
+
+
+if __name__ == "__main__":
+    sys.exit(Installer().run([sys.argv[0]]))

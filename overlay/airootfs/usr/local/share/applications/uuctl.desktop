@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=uuctl
+Exec=true
+NoDisplay=true
+Hidden=true

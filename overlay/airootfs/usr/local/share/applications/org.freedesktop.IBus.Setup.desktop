@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=org.freedesktop.IBus.Setup
+Exec=true
+NoDisplay=true
+Hidden=true

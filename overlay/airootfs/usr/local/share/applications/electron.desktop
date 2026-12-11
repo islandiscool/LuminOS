@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=electron
+Exec=true
+NoDisplay=true
+Hidden=true
