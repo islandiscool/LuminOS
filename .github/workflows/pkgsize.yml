@@ -1,0 +1,24 @@
+name: Package sizes
+on: workflow_dispatch
+jobs:
+  size:
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure
+        run: |
+          pacman -Syu --noconfirm --needed archiso pacman-contrib >/dev/null
+          sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
+          pacman -Sy >/dev/null
+          { cat /usr/share/archiso/configs/releng/packages.x86_64; cat packages.luminos; } | grep -v '^\s*#' | sed 's/\s.*//' | grep . | sort -u > all.txt
+          : > ok.txt; while read -r p; do pacman -Sp --print-format '%n' "$p" >/dev/null 2>&1 && echo "$p" >> ok.txt; done < all.txt
+          echo "requested: $(wc -l < all.txt), available: $(wc -l < ok.txt)"
+          # every package that would be installed (dependencies included), with its compressed size
+          pacman -Sp --print-format '%s %n %r' $(cat ok.txt) 2>/dev/null | sort -n -r > sizes.txt
+          awk '{t+=$1} END {printf "TOTAL compressed: %.0f MB across %d packages\n", t/1048576, NR}' sizes.txt
+          echo "=== top 120 ==="; head -120 sizes.txt | awk '{printf "%7.1f MB  %s (%s)\n", $1/1048576, $2, $3}'
+          # which requested package pulls in each big dependency
+          echo "=== why (top 60 deps) ==="
+          for p in $(head -60 sizes.txt | awk '{print $2}'); do grep -qx "$p" ok.txt && continue
+            echo "$p <- $(pactree -r -d1 -u "$p" 2>/dev/null | tail -n +2 | grep -xF -f ok.txt | head -4 | tr '\n' ' ')"; done
