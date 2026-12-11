@@ -265,7 +265,7 @@ function go(i){
   if(k==="network")bridge({type:"net-scan"});
   if(k==="privacy"){const r=REGIONS.find(x=>x[0]===S.country);$("#psub").textContent=r&&r[5]==="strict"?`LuminOS collects nothing, and follows ${r[1]}'s privacy laws.`:"LuminOS collects nothing. These protections are on."}
   check();
-  setTimeout(()=>{const f={region:"#rq",you:"#name",keyboard:"#kbtest"}[k];if(f)$(f).focus({preventScroll:true});else document.activeElement&&document.activeElement.blur()},460)}
+  setTimeout(()=>{const f={region:"#rq",you:"#name",keyboard:"#kbtest",finish:"#agree"}[k];if(f)$(f).focus({preventScroll:true});else document.activeElement&&document.activeElement.blur()},460)}
 function next(){if(cur<steps.length-1)return go(cur+1);
   $("#stage").classList.remove("on");$("#done").classList.add("on");bridge({type:"finish",data:S});
   if(!window.webkit)setTimeout(()=>window.applied(true),1500)}
@@ -275,7 +275,7 @@ $("#back").onclick=()=>go(cur-1);
 // keyboard: Enter = Next, arrows move through the list on screen
 document.addEventListener("keydown",e=>{
   if(cur<0){if(e.key==="Enter"){e.preventDefault();$("#start").click()}return}
-  if(e.key==="Enter"){if(e.target.id==="pw")return;e.preventDefault();$("#next").click();return}
+  if(e.key==="Enter"){if(e.target.id==="pw")return;if(e.target.id==="agree"&&!e.target.checked){e.preventDefault();e.target.click();return}e.preventDefault();$("#next").click();return}
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){const el=steps[cur].querySelector(".list");if(!el||!el._key)return;e.preventDefault();
     const rows=[...el.querySelectorAll(".row[data-v]")];let j=rows.findIndex(r=>r.classList.contains("sel"));j=Math.max(0,Math.min(rows.length-1,j+(e.key==="ArrowDown"?1:-1)));
     if(rows[j])pick(el,el._key,rows[j],el._after)}});
