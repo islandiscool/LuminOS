@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Lumin Welcome
+Name=LuminOS Setup
 Comment=Layout, drivers, moving from Windows, cloud sync
-Exec=lumin-welcome --again
+Exec=luminos-setup --again
 Icon=/usr/share/pixmaps/luminos-logo.svg
 Categories=System;Settings;

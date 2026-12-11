@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""LuminOS Setup — the 10-step first-run assistant.
+
+One full window (GTK4 + WebKitGTK) showing /usr/share/luminos/setup/index.html.
+The page posts the user's choices over a script-message bridge; this program
+applies them with the same system commands the old dialog scripts used.
+Runs once per user. Reopen with: luminos-setup --again
+If GTK/WebKit aren't available it falls back to the older dialog-based setup.
+"""
+import json, os, pwd, shutil, subprocess, sys, threading
+
+HOME = os.path.expanduser("~")
+FLAG = os.path.join(HOME, ".config", "luminos-setup-done")
+PAGE = "/usr/share/luminos/setup/index.html"
+CONF = os.path.join(HOME, ".config", "luminos")
+
+if "--again" not in sys.argv and os.path.exists(FLAG):
+    sys.exit(0)
+
+try:
+    import gi
+    gi.require_version("Gtk", "4.0"); gi.require_version("WebKit", "6.0"); gi.require_version("Adw", "1")
+    from gi.repository import Gtk, WebKit, Adw, GLib
+except Exception:
+    fb = shutil.which("luminos-onboarding")
+    if fb:
+        os.execv(fb, [fb] + (["--again"] if "--again" in sys.argv else []))
+    sys.exit("LuminOS Setup needs GTK4 + WebKitGTK 6.")
+
+
+def run(*cmd, root=False):
+    """Run a command quietly; as root via passwordless sudo, else pkexec."""
+    if root:
+        cmd = (("sudo", "-n") if subprocess.call(["sudo", "-n", "true"], stderr=subprocess.DEVNULL) == 0 else ("pkexec",)) + cmd
+    try:
+        return subprocess.call(list(cmd), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0
+    except FileNotFoundError:
+        return False
+
+
+def kw(file, group, key, value):
+    run("kwriteconfig6", "--file", os.path.join(HOME, ".config", file), "--group", group, "--key", key, str(value))
+
+
+def apply(s, regions):
+    ok = True
+    os.makedirs(CONF, exist_ok=True)
+    r = next((x for x in regions if x[0] == s.get("country")), None)
+    tz = r[3] if r else "UTC"
+    loc = s.get("language", "en_US.UTF-8")
+    # language + region
+    ok &= run("bash", "-c",
+              f"sed -i 's/^#\\s*{loc} /{loc} /' /etc/locale.gen; grep -q '^{loc}' /etc/locale.gen || echo '{loc} UTF-8' >> /etc/locale.gen; "
+              f"locale-gen >/dev/null; localectl set-locale LANG={loc}", root=True)
+    kw("plasma-localerc", "Formats", "LANG", r[2] if r else loc)
+    kw("plasma-localerc", "Translations", "LANGUAGE", loc.split(".")[0])
+    run("timedatectl", "set-timezone", tz, root=True)
+    # keyboard
+    km = s.get("keyboard", "us")
+    run("localectl", "set-x11-keymap", km, root=True); run("localectl", "set-keymap", km, root=True)
+    kw("kxkbrc", "Layout", "LayoutList", km); kw("kxkbrc", "Layout", "Use", "true")
+    # name (for the greeting) + avatar colour
+    name = (s.get("name") or "").strip()
+    if name:
+        run("usermod", "-c", name, pwd.getpwuid(os.getuid()).pw_name, root=True)
+        with open(os.path.join(CONF, "profile.conf"), "w") as f:
+            f.write(f"name={name}\navatar={s.get('avatar', 0)}\n")
+    # look
+    look = s.get("look", "light")
+    run("lumin-darkmode", "on" if look == "dark" else "off")
+    with open(os.path.join(CONF, "appearance.conf"), "w") as f:
+        f.write(f"mode={look}\naccent={s.get('accent', '#6d5efc')}\n")
+    acc = s.get("accent", "#6d5efc").lstrip("#")
+    kw("kdeglobals", "General", "AccentColor", ",".join(str(int(acc[i:i + 2], 16)) for i in (0, 2, 4)))
+    run("lumin-glass", "intensity", str(int(s.get("glass", 60))))
+    # layout (+ lite)
+    run("luminos-layout", s.get("layout", "mac"))
+    if s.get("lite"):
+        run("luminos-layout", "lite")
+    # privacy
+    with open(os.path.join(CONF, "privacy.conf"), "w") as f:
+        f.write("telemetry=off\n"
+                f"dnt={int(bool(s.get('gpc')))}\ngpc={int(bool(s.get('gpc')))}\n"
+                f"location_prompt={'ask' if s.get('location') else 'allow'}\n"
+                f"tracker_blocker={'on' if s.get('trackers') else 'off'}\n"
+                f"region={s.get('country', '')}\nprivacy_profile={r[5] if r else 'standard'}\n")
+    with open(os.path.join(CONF, "region.conf"), "w") as f:
+        f.write(f"country={s.get('country', '')}\nlocale={loc}\ntimezone={tz}\nkeymap={km}\n")
+    # Lumix, phone, sync
+    with open(os.path.join(CONF, "lumix.conf"), "w") as f:
+        f.write(f"enabled={int(bool(s.get('lumix')))}\nphone_link={int(bool(s.get('phone')))}\n")
+    if s.get("sync"):
+        subprocess.Popen(["lumin-cloud", "sync"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) if shutil.which("lumin-cloud") else None
+    # terms
+    run("luminos-legal", "accept")
+    # mark done (and retire the old dialog flow)
+    for p in (FLAG, os.path.join(HOME, ".config", "luminos-onboarding-done"), os.path.join(HOME, ".config", "luminos-welcome-done")):
+        open(p, "a").close()
+    return ok
+
+
+class Setup(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.luminos.Setup")
+        self.regions = []
+
+    def do_activate(self):
+        win = Adw.ApplicationWindow(application=self, title="Set up LuminOS")
+        win.set_default_size(1100, 760)
+        ucm = WebKit.UserContentManager()
+        ucm.register_script_message_handler("luminos", None)
+        ucm.connect("script-message-received::luminos", self.on_msg)
+        self.view = WebKit.WebView(user_content_manager=ucm)
+        win.set_content(self.view)
+        real = (pwd.getpwuid(os.getuid()).pw_gecos or "").split(",")[0]
+        self.view.load_uri("file://" + PAGE + "?realname=" + GLib.uri_escape_string(real, None, True))
+        try:  # region table is embedded in the page; read it back for apply()
+            src = open(PAGE, encoding="utf-8").read()
+            self.regions = json.loads(src.split("const REGIONS=", 1)[1].split(";\n", 1)[0])
+        except Exception:
+            self.regions = []
+        win.maximize(); win.present()
+
+    def on_msg(self, ucm, value):
+        try:
+            msg = json.loads(value.to_string())
+        except Exception:
+            return
+        t = msg.get("type")
+        if t == "legal":
+            subprocess.Popen(["luminos-legal", "terms" if msg.get("doc") == "terms" else "privacy"])
+        elif t == "finish":
+            def work():
+                ok = apply(msg.get("data", {}), self.regions)
+                GLib.idle_add(lambda: self.view.evaluate_javascript(f"window.applied({'true' if ok else 'false'})", -1, None, None, None))
+            threading.Thread(target=work, daemon=True).start()
+        elif t == "close":
+            self.quit()
+            # continue to the desktop tour (drivers / Windows migration offers live there)
+            if shutil.which("lumin-welcome"):
+                subprocess.Popen(["lumin-welcome", "--again"])
+
+
+if __name__ == "__main__":
+    sys.exit(Setup().run([sys.argv[0]]))

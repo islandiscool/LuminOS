@@ -3,5 +3,5 @@ Type=Application
 Name=LuminOS Setup
 Comment=Language, region, keyboard and privacy
 Icon=preferences-system
-Exec=luminos-onboarding --again
+Exec=luminos-setup --again
 Categories=System;Settings;

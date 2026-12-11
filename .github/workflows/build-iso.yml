@@ -24,6 +24,8 @@ concurrency:
 jobs:
   iso:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     timeout-minutes: 120
     env:
       EDITION: ${{ inputs.edition || 'standard' }}
@@ -57,10 +59,14 @@ jobs:
           sha256sum *.iso > SHA256SUMS
           cat SHA256SUMS
 
+      - name: Release tag
+        id: tag
+        run: echo "tag=${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('iso-{0}-{1}', env.EDITION, github.run_number) }}" >> "$GITHUB_OUTPUT"
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('iso-{0}-{1}', env.EDITION, github.run_number) }}
+          tag_name: ${{ steps.tag.outputs.tag }}
           name: LuminOS ${{ env.EDITION }} — build ${{ github.run_number }}
           body: |
             Bootable LuminOS ISO (${{ env.EDITION }} edition), built from this commit by GitHub Actions.
@@ -69,3 +75,11 @@ jobs:
           files: |
             out/*.iso
             out/SHA256SUMS
+
+  boot-test:
+    needs: iso
+    uses: ./.github/workflows/boot-test.yml
+    with:
+      tag: ${{ needs.iso.outputs.tag }}
+    permissions:
+      contents: write

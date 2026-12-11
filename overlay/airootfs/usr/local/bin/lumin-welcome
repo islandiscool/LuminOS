@@ -1,20 +1,14 @@
 #!/usr/bin/env bash
-# Lumin Welcome: first-login setup. Runs once per user; reopen any time from the app menu.
+# Lumin Welcome: runs right after LuminOS Setup. Only speaks up when there's
+# something worth doing on this machine (missing drivers, files on Windows).
 set -u
-D=kdialog; T="Welcome to LuminOS"
-done_flag="$HOME/.config/luminos-welcome-done"
-[[ "${1:-}" != --again && -f "$done_flag" ]] && exit 0
-$D --title "$T" --msgbox "Welcome to LuminOS.\n\nA few quick choices and you're set. You can change every one of them later." || exit 0
-layout=$($D --title "$T" --radiolist "Pick your desktop layout:" mac "Mac style: menu bar on top, dock below" on windows "Windows style: taskbar and start menu" off gnome "Minimal: slim top bar and overview" off tiling "Tiling windows, keyboard first" off)
-[[ -n "$layout" ]] && luminos-layout "$layout"
-$D --title "$T" --yesno "Is this an older or slower computer?\n\nLite mode turns off blur and animations so everything stays fast." && luminos-layout lite
+D=kdialog; T="LuminOS"
+command -v "$D" >/dev/null || exit 0
 out=$(luminos-drivers 2>/dev/null)
 if grep -q "Drivers to install" <<<"$out"; then
   $D --title "$T" --yesno "LuminOS found drivers that will make your hardware work better:\n\n$(grep 'Drivers to install' <<<"$out")\n\nInstall them now?" && konsole -e sudo luminos-drivers --install
 fi
-if lsblk -lno FSTYPE | grep -q ntfs; then
+if lsblk -lno FSTYPE 2>/dev/null | grep -q ntfs; then
   $D --title "$T" --yesno "Windows is installed on this PC.\n\nCopy your Documents, Pictures, Music, Videos and browser bookmarks into LuminOS? Windows itself won't be changed." && konsole -e luminos-migrate
 fi
-$D --title "$T" --yesno "Turn on Lumin Cloud device sync?\n\nKeeps chosen folders in sync with your other computers and phone, directly and encrypted, with no account needed." && lumin-cloud sync &
-$D --title "$T" --msgbox "You're all set.\n\nTry:\n• Meta + Space to search anything\n• lumin \"make it nighttime\" in a terminal\n• luma-guard to see your protection\n• Right-click a .exe to run a Windows app"
-mkdir -p "$(dirname "$done_flag")"; touch "$done_flag"
+exit 0

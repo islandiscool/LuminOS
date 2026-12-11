@@ -240,3 +240,7 @@ gammastep
 dmidecode
 element-desktop
 v4l-utils
+python-gobject
+webkitgtk-6.0
+libadwaita
+gtk4

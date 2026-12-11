@@ -1,0 +1,81 @@
+name: Boot test ISO
+
+# Boots a released LuminOS ISO in a UEFI virtual machine and screenshots it while
+# it starts, so every release has proof that it actually boots. Screenshots are
+# attached to the release and committed to the `boot-tests` branch.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to test"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Install QEMU + UEFI firmware
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 ovmf python3-pil >/dev/null
+          ls -l /dev/kvm || echo "no KVM (software emulation — slower)"
+
+      - name: Download the ISO
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.iso' -D iso
+          ls -lh iso
+
+      - name: Boot it and take screenshots
+        run: |
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; ACC="-enable-kvm -cpu host"; else ACC=""; fi
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd 2>/dev/null || cp /usr/share/OVMF/OVMF_VARS.fd vars.fd
+          CODE=$(ls /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd 2>/dev/null | head -1)
+          qemu-system-x86_64 $ACC -m 4096 -smp 2 -machine q35 \
+            -drive if=pflash,format=raw,readonly=on,file=$CODE -drive if=pflash,format=raw,file=vars.fd \
+            -cdrom iso/*.iso -boot d -vga virtio -display none \
+            -monitor unix:/tmp/mon,server,nowait -serial file:serial.log &
+          mkdir -p shots
+          for s in 8 20 40 70 110 160 220 300; do
+            while [ $SECONDS -lt $s ]; do sleep 1; done
+            echo "screendump /tmp/s.ppm" | python3 -c "import socket,sys,time;c=socket.socket(socket.AF_UNIX);c.connect('/tmp/mon');time.sleep(.3);c.recv(4096);c.sendall(sys.stdin.read().encode()+b'\n');time.sleep(1.5)"
+            python3 -c "from PIL import Image;Image.open('/tmp/s.ppm').save('shots/boot-$(printf %03d $s)s.png')" && echo "shot at ${s}s"
+          done
+          kill %1 || true
+
+      - name: Summarise
+        run: |
+          python3 - <<'PY'
+          from PIL import Image, ImageStat
+          import glob
+          rows = []
+          for p in sorted(glob.glob('shots/*.png')):
+              im = Image.open(p).convert('L'); st = ImageStat.Stat(im)
+              rows.append(f"| {p.split('/')[-1]} | {im.size[0]}x{im.size[1]} | brightness {st.mean[0]:.0f} |")
+          open('summary.md','w').write("| shot | size | note |\n|---|---|---|\n" + "\n".join(rows) + "\n")
+          print(open('summary.md').read())
+          PY
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attach screenshots to the release
+        run: gh release upload "$TAG" shots/*.png -R "$GITHUB_REPOSITORY" --clobber
+
+      - name: Commit screenshots to the boot-tests branch
+        run: |
+          git init -q pub && cd pub
+          git config user.name "LuminOS CI"; git config user.email "ci@luminos.local"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin boot-tests && git checkout -q -b boot-tests FETCH_HEAD || git checkout -q --orphan boot-tests
+          mkdir -p "$TAG" && cp ../shots/*.png ../summary.md "$TAG"/ && cp ../serial.log "$TAG"/ 2>/dev/null || true
+          git add -A && git commit -q -m "Boot test: $TAG" && git push -q origin boot-tests
