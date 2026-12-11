@@ -20,7 +20,7 @@ if "--again" not in sys.argv and os.path.exists(FLAG):
 try:
     import gi
     gi.require_version("Gtk", "4.0"); gi.require_version("WebKit", "6.0"); gi.require_version("Adw", "1")
-    from gi.repository import Gtk, WebKit, Adw, GLib
+    from gi.repository import Gtk, Gdk, WebKit, Adw, GLib
 except Exception:
     fb = shutil.which("luminos-onboarding")
     if fb:
@@ -151,6 +151,16 @@ class Setup(Adw.Application):
         ucm.register_script_message_handler("luminos", None)
         ucm.connect("script-message-received::luminos", self.on_msg)
         self.view = WebKit.WebView(user_content_manager=ucm)
+        # see-through window: the page paints its own backdrop, and at the end opens it onto the desktop
+        self.view.set_background_color(Gdk.RGBA(red=0, green=0, blue=0, alpha=0))
+        css = Gtk.CssProvider()
+        rule = "window.luminos-setup, window.luminos-setup > * { background: transparent; box-shadow: none; }"
+        try:
+            css.load_from_string(rule)
+        except AttributeError:
+            css.load_from_data(rule, -1)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        win.add_css_class("luminos-setup")
         win.set_content(self.view)
         real = (pwd.getpwuid(os.getuid()).pw_gecos or "").split(",")[0]
         if "live" in real.lower():   # the live USB's placeholder account name

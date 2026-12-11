@@ -1,24 +1,56 @@
 #!/usr/bin/env bash
-# luminos-unfold            play the Lumin Unfold animation now
-# luminos-unfold --watch    run in the session: play it whenever the lid opens or the PC wakes
-#                           (if the screen is locked, it plays right after you unlock)
-# How it works: a still of the screen is taken, then shown full screen as two frosted panes that
-# swing open from the hinge and come into focus (/usr/share/luminos/unfold/Unfold.qml).
+# luminos-unfold            play the opening animation now (the screen rises out of the dark into focus)
+# luminos-unfold --close    play the closing animation now (it stays dark until you press a key/close it)
+# luminos-unfold --watch    run in the session: close as the PC goes to sleep (lid shut or Sleep),
+#                           open as it wakes (if the screen is locked, it opens right after you unlock)
+# A still of the screen is animated full screen by /usr/share/luminos/unfold/Unfold.qml.
 QML=/usr/share/luminos/unfold/Unfold.qml
-play(){
-  local f; f=$(mktemp --suffix=.png -p "${XDG_RUNTIME_DIR:-/tmp}" unfold-XXXX)
-  spectacle -b -n -f -o "$f" >/dev/null 2>&1
-  [[ -s $f ]] || { rm -f "$f"; return 1; }
-  local qml; qml=$(command -v qml6 || command -v qml || echo /usr/lib/qt6/bin/qml)
-  "$qml" "$QML" -- "$f" >/dev/null 2>&1
-  rm -f "$f"
+RUN=${XDG_RUNTIME_DIR:-/tmp}/lumin-unfold; mkdir -p "$RUN"
+qmlbin(){ command -v qml6 || command -v qml || echo /usr/lib/qt6/bin/qml; }
+snap(){ spectacle -b -n -f -o "$1" >/dev/null 2>&1; [[ -s $1 ]]; }
+open_from(){   # $1: screenshot to rise from
+  "$(qmlbin)" "$QML" -- "$1" >/dev/null 2>&1 &
+  local pid=$!
+  sleep 0.35; close_window       # the opening window is up: drop the dark one behind it
+  wait "$pid"
+}
+close_window(){ [[ -f $RUN/close.pid ]] && kill "$(cat "$RUN/close.pid")" 2>/dev/null; rm -f "$RUN/close.pid"; }
+play_open(){ local f="$RUN/now.png"; snap "$f" && open_from "$f"; }
+play_close(){
+  local f="$RUN/before-sleep.png"
+  snap "$f" || return 1
+  "$(qmlbin)" "$QML" -- "$f" --close >/dev/null 2>&1 &
+  echo $! > "$RUN/close.pid"
+  sleep 0.75                      # let it finish going dark before the PC sleeps
 }
 locked(){ [[ $(loginctl show-session "${XDG_SESSION_ID:-auto}" -p LockedHint --value 2>/dev/null) == yes ]]; }
-after_unlock(){ for _ in $(seq 1 600); do locked || { sleep 0.2; play; return; }; sleep 0.5; done; }
-[[ ${1:-} == --watch ]] || { play; exit; }
+on_wake(){
+  if locked; then
+    close_window                  # the lock screen shows; open once you're back in
+    for _ in $(seq 1 1200); do locked || { sleep 0.25; play_open; return; }; sleep 0.5; done
+  elif [[ -s $RUN/before-sleep.png ]]; then
+    open_from "$RUN/before-sleep.png"   # the screen as you left it, which is what comes back
+  else
+    close_window; play_open
+  fi
+}
+take_lock(){   # ask logind to wait (up to a few seconds) before sleeping, so the closing can play
+  systemd-inhibit --what=sleep --mode=delay --who="Lumin Unfold" --why="Closing animation" sleep infinity &
+  echo $! > "$RUN/inhibit.pid"
+}
+drop_lock(){ [[ -f $RUN/inhibit.pid ]] && kill "$(cat "$RUN/inhibit.pid")" 2>/dev/null; rm -f "$RUN/inhibit.pid"; }
+
+case ${1:-} in
+  --close) play_close; exit ;;
+  --watch) ;;
+  *) play_open; exit ;;
+esac
+
+trap 'drop_lock; close_window' EXIT
+take_lock
 gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null | while read -r line; do
   case $line in
-    *"PrepareForSleep (false"*) after_unlock & ;;
-    *LidClosed*"<false>"*) after_unlock & ;;
+    *"PrepareForSleep (true"*)  play_close; drop_lock ;;
+    *"PrepareForSleep (false"*) take_lock; on_wake & ;;
   esac
 done

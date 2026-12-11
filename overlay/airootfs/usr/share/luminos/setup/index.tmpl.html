@@ -90,6 +90,21 @@ footer{display:flex;align-items:center;justify-content:space-between;padding:18p
 #done h1{font-size:40px;font-weight:300;letter-spacing:-1px;margin-top:28px}
 .spin{width:26px;height:26px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--ac) 20%,transparent);border-top-color:var(--ac);animation:sp 1s linear infinite;margin-top:22px}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* the finale: the backdrop opens from the middle like light blooming, and your desktop is underneath */
+@property --r{syntax:'<percentage>';inherits:false;initial-value:0%}
+#veil{position:fixed;inset:0;z-index:3;pointer-events:none;display:none;background:linear-gradient(160deg,var(--bg1),var(--bg2));--r:0%;
+  -webkit-mask-image:radial-gradient(circle at 50% 47%,transparent var(--r),#000 calc(var(--r) + 14%));mask-image:radial-gradient(circle at 50% 47%,transparent var(--r),#000 calc(var(--r) + 14%))}
+#glow{position:fixed;left:50%;top:47%;width:60vmax;height:60vmax;margin:-30vmax 0 0 -30vmax;border-radius:50%;z-index:3;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,color-mix(in srgb,#fff 90%,var(--ac)) 0,color-mix(in srgb,var(--ac) 30%,transparent) 28%,transparent 62%);transform:scale(.2)}
+body.reveal{background:transparent!important}
+body.reveal>*:not(#veil):not(#glow):not(#done):not(script){opacity:0!important;transition:opacity .35s}
+body.reveal #veil{display:block;animation:bloom 1.9s cubic-bezier(.6,0,.2,1) .2s forwards}
+body.reveal #glow{animation:glow 1.8s cubic-bezier(.3,0,.2,1) forwards}
+body.reveal #done img{transform:scale(1.5);opacity:0;filter:blur(8px);transition:transform 1.1s cubic-bezier(.3,0,.2,1),opacity .9s .15s,filter .9s}
+body.reveal #done h1{transform:translateY(-10px);opacity:0;transition:transform .8s,opacity .6s}
+@keyframes bloom{to{--r:160%}}
+@keyframes glow{0%{opacity:0;transform:scale(.2)}35%{opacity:.9}100%{opacity:0;transform:scale(2.4)}}
+@media (prefers-reduced-motion:reduce){body.reveal #veil{animation:none;opacity:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head>
 <body>
@@ -177,6 +192,7 @@ footer{display:flex;align-items:center;justify-content:space-between;padding:18p
 <footer><button class="ghost" id="back">Back</button><div class="right"><button class="ghost" id="skip" hidden>Skip for now</button><button class="btn" id="next">Next</button></div></footer>
 </div></div>
 
+<div id="veil"></div><div id="glow"></div>
 <div id="done"><img src="mark.svg" style="width:72px" alt=""><h1 id="dt">Getting things ready…</h1><div class="spin" id="spin"></div></div>
 
 <script>
@@ -280,5 +296,6 @@ document.addEventListener("keydown",e=>{
     const rows=[...el.querySelectorAll(".row[data-v]")];let j=rows.findIndex(r=>r.classList.contains("sel"));j=Math.max(0,Math.min(rows.length-1,j+(e.key==="ArrowDown"?1:-1)));
     if(rows[j])pick(el,el._key,rows[j],el._after)}});
 window.applied=ok=>{$("#spin").style.display="none";$("#dt").textContent=ok?`You're all set${S.name?", "+S.name.split(" ")[0]:""}.`:"Some settings need another try in Settings.";
-  setTimeout(()=>bridge({type:"close"}),2200)};
+  // hold the line a moment, then open onto the desktop
+  setTimeout(()=>{document.body.classList.add("reveal");setTimeout(()=>bridge({type:"close"}),2200)},1600)};
 </script></body></html>
