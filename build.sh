@@ -64,6 +64,12 @@ fi
 # 5b. LuminOS To Go boot entries (persistent USB).
 "$HERE/tools/add-togo-entries.sh" "$PROFILE"
 
+# 5d. Every program in /usr/local/bin is executable, even ones not listed above.
+for f in "$PROFILE"/airootfs/usr/local/bin/*; do
+  rel="/usr/local/bin/$(basename "$f")"
+  grep -q "\"$rel\"" "$PROFILE/profiledef.sh" || sed -i "/^file_permissions=(/a\\  [\"$rel\"]=\"0:0:755\"" "$PROFILE/profiledef.sh"
+done
+
 # 5c. Boot menu names: say LuminOS, not "Arch Linux install medium" (UEFI, BIOS and GRUB menus).
 grep -rlZ 'Arch Linux' "$PROFILE/efiboot" "$PROFILE/grub" "$PROFILE/syslinux" 2>/dev/null | xargs -0 -r sed -i \
   -e 's/Arch Linux install medium (\(x86_64, \)\?\(UEFI\|BIOS\)\?[^)]*) with speech/LuminOS (accessibility: screen reader)/' \

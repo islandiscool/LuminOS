@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# luminos-unfold            play the Lumin Unfold animation now
+# luminos-unfold --watch    run in the session: play it whenever the lid opens or the PC wakes
+#                           (if the screen is locked, it plays right after you unlock)
+play(){ qdbus6 org.kde.kglobalaccel /component/kwin invokeShortcut "LuminOS Unfold" >/dev/null 2>&1 \
+     || gdbus call --session --dest org.kde.kglobalaccel --object-path /component/kwin --method org.kde.kglobalaccel.Component.invokeShortcut "LuminOS Unfold" >/dev/null 2>&1; }
+locked(){ [[ $(loginctl show-session "${XDG_SESSION_ID:-auto}" -p LockedHint --value 2>/dev/null) == yes ]]; }
+after_unlock(){ for _ in $(seq 1 600); do locked || { sleep 0.15; play; return; }; sleep 0.5; done; }
+[[ ${1:-} == --watch ]] || { play; exit; }
+gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null | while read -r line; do
+  case $line in
+    *"PrepareForSleep (false"*) after_unlock & ;;
+    *LidClosed*"<false>"*) after_unlock & ;;
+  esac
+done

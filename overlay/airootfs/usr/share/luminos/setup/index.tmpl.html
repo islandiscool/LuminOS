@@ -2,261 +2,283 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Set up LuminOS</title>
 <style>
-:root{--ink:#16142a;--dim:#5f5c78;--faint:#9a97b2;--line:rgba(40,30,90,.10);--panel:rgba(255,255,255,.66);--field:rgba(255,255,255,.78);
-  --ac:#6d5efc;--acw:rgba(109,94,252,.12);--card:rgba(255,255,255,.62);--cardb:rgba(255,255,255,.75);
-  --sans:-apple-system,"SF Pro Display","SF Pro Text",Inter,"Segoe UI Variable","Segoe UI",system-ui,sans-serif}
-body.dark{--ink:#f3f1ff;--dim:#b9b5d6;--faint:#8783a6;--line:rgba(255,255,255,.10);--panel:rgba(255,255,255,.06);--field:rgba(255,255,255,.08);
-  --card:rgba(22,19,40,.62);--cardb:rgba(255,255,255,.10);--acw:rgba(139,124,255,.22)}
+:root{--ac:#6d5efc;--ink:#15141c;--dim:#6b6880;--faint:#a4a1b5;--line:#ebe9f2;--soft:#f5f4f9;--card:#fff;--bg1:#f6f4fc;--bg2:#fbf3f6;
+  --sans:Inter,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--ease:cubic-bezier(.1,.9,.2,1)}
+body.dark{--ink:#f2f1f7;--dim:#a9a6bd;--faint:#6f6c82;--line:#2b2a36;--soft:#23222c;--card:#1a1922;--bg1:#0e0d13;--bg2:#120f18}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden}
-body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;user-select:none;background:#efeaff;transition:background .8s,color .5s}
-body.dark{background:#0d0b19}
-/* ---- living background: soft colour fields that drift (like a lock-screen aurora) ---- */
-.bg{position:fixed;inset:-20%;z-index:0;filter:blur(70px) saturate(1.15);opacity:.95;transition:opacity .8s}
-.bg i{position:absolute;border-radius:50%;mix-blend-mode:normal}
-.bg i:nth-child(1){width:60vmax;height:60vmax;left:-6%;top:-10%;background:radial-gradient(circle,#b7a6ff 0,#b7a6ff00 70%);animation:d1 26s ease-in-out infinite alternate}
-.bg i:nth-child(2){width:55vmax;height:55vmax;right:-8%;top:-4%;background:radial-gradient(circle,#ffb3d6 0,#ffb3d600 70%);animation:d2 30s ease-in-out infinite alternate}
-.bg i:nth-child(3){width:58vmax;height:58vmax;left:18%;bottom:-22%;background:radial-gradient(circle,#9fd4ff 0,#9fd4ff00 70%);animation:d3 34s ease-in-out infinite alternate}
-.bg i:nth-child(4){width:40vmax;height:40vmax;right:12%;bottom:-6%;background:radial-gradient(circle,#ffd9b0 0,#ffd9b000 70%);animation:d1 38s ease-in-out infinite alternate-reverse}
-body.dark .bg{opacity:.55}
-@keyframes d1{to{transform:translate(9vw,7vh) scale(1.12)}}
-@keyframes d2{to{transform:translate(-8vw,9vh) scale(.92)}}
-@keyframes d3{to{transform:translate(6vw,-8vh) scale(1.08)}}
-/* ---- frame ---- */
-.shell{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3vh 3vw}
-.dots{display:flex;gap:6px;margin-bottom:18px}
-.dots b{width:7px;height:7px;border-radius:4px;background:rgba(60,40,140,.18);transition:width .5s cubic-bezier(.2,.8,.2,1),background .4s}
-body.dark .dots b{background:rgba(255,255,255,.18)}
-.dots b.done{background:color-mix(in srgb,var(--ac) 55%,transparent)}.dots b.on{width:26px;background:var(--ac)}
-.win{position:relative;width:min(1080px,94vw);height:min(660px,84vh);border-radius:28px;background:var(--card);
-  backdrop-filter:blur(40px) saturate(1.6);-webkit-backdrop-filter:blur(40px) saturate(1.6);
-  box-shadow:0 40px 120px rgba(60,30,140,.22),0 2px 0 rgba(255,255,255,.7) inset,0 0 0 1px var(--cardb);display:flex;flex-direction:column;overflow:hidden;transition:background .6s,box-shadow .6s}
-body.dark .win{box-shadow:0 40px 120px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.08) inset,0 0 0 1px var(--cardb)}
-main{flex:1;position:relative}
-.step{position:absolute;inset:0;display:grid;grid-template-columns:38% 1fr;gap:0;opacity:0;pointer-events:none;transform:translateX(50px);
-  transition:opacity .45s ease,transform .7s cubic-bezier(.16,1,.3,1)}
-.step.on{opacity:1;pointer-events:auto;transform:none}.step.past{transform:translateX(-50px)}
-.lead{padding:56px 34px 0 52px;display:flex;flex-direction:column}
-.ico{width:96px;height:96px;margin-bottom:26px;filter:drop-shadow(0 12px 24px rgba(80,50,200,.22))}
-h1{font-size:36px;font-weight:700;letter-spacing:-.9px;line-height:1.08}
-.sub{color:var(--dim);font-size:16px;line-height:1.5;margin-top:14px;max-width:360px}
-.ctl{padding:56px 52px 0 18px;display:flex;flex-direction:column;min-height:0}
-/* full-width steps (hello) */
-.step.solo{grid-template-columns:1fr;place-items:center;text-align:center}
-.solo .lead{padding:0;align-items:center}
-/* controls */
-.list{border-radius:16px;background:var(--panel);box-shadow:0 0 0 1px var(--line);max-height:100%;overflow:auto;flex:0 1 auto}
-.row{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;cursor:pointer;font-size:15px;border-top:1px solid var(--line);transition:background .15s}
-.row:first-child{border-top:0}.row:hover{background:var(--acw)}
-.row small{color:var(--faint);font-size:13px}
-.row.sel{background:var(--acw);font-weight:600}.row.sel::after{content:"";width:20px;height:20px;border-radius:50%;background:var(--ac) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center/12px no-repeat;flex:none}
-.search,.field{width:100%;padding:13px 18px;border:0;border-radius:14px;font:16px var(--sans);color:var(--ink);outline:none;background:var(--field);box-shadow:0 0 0 1px var(--line);transition:box-shadow .2s}
+body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;user-select:none;
+  background:linear-gradient(160deg,var(--bg1),var(--bg2));transition:background .6s,color .4s}
+/* a calm, barely-moving wash of colour behind everything */
+.wash{position:fixed;inset:0;pointer-events:none;opacity:.7;transition:opacity .6s;
+  background:radial-gradient(42vw 36vw at 18% 22%,color-mix(in srgb,var(--ac) 16%,transparent),transparent 70%),
+             radial-gradient(40vw 34vw at 84% 80%,rgba(255,170,200,.22),transparent 70%);animation:wash 24s ease-in-out infinite alternate}
+body.dark .wash{opacity:.35}
+@keyframes wash{to{transform:translate(2vw,-1.5vh) scale(1.04)}}
+/* ---------- hello (no window, full screen, like a new phone) ---------- */
+#hello{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s,transform .8s var(--ease)}
+#hello.gone{opacity:0;transform:scale(1.04);pointer-events:none}
+#hello .mk{width:44px;height:44px;margin-bottom:44px;opacity:.9}
+.greet{position:relative;height:140px;width:100vw;text-align:center}
+.greet span{position:absolute;left:0;right:0;font-size:112px;font-weight:300;letter-spacing:-3px;line-height:140px;opacity:0;transform:translateY(14px);filter:blur(6px);
+  transition:opacity .9s ease,transform 1.2s var(--ease),filter .9s}
+.greet span.on{opacity:1;transform:none;filter:none}
+#hello p{color:var(--dim);font-size:17px;margin-top:26px}
+#hello .go{margin-top:44px}
+/* ---------- the setup window ---------- */
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.98);transition:opacity .6s,transform .8s var(--ease);pointer-events:none}
+.stage.on{opacity:1;transform:none;pointer-events:auto}
+.win{position:relative;width:min(980px,92vw);height:min(640px,86vh);border-radius:22px;background:var(--card);overflow:hidden;
+  box-shadow:0 1px 2px rgba(20,10,60,.04),0 24px 70px rgba(40,25,110,.12);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);display:flex;flex-direction:column;transition:background .5s}
+body.dark .win{box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.bar{height:3px;background:var(--line)}.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .6s var(--ease)}
+main{flex:1;position:relative;overflow:hidden}
+.step{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:44px 60px 0;opacity:0;pointer-events:none;transform:translateX(28px);
+  transition:opacity .25s ease,transform .45s var(--ease)}
+.step.on{opacity:1;pointer-events:auto;transform:none;transition-delay:.08s}.step.past{transform:translateX(-28px)}
+.ic{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--ac) 11%,transparent);color:var(--ac);margin-bottom:20px}
+.ic svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:30px;font-weight:650;letter-spacing:-.6px;text-align:center}
+.sub{color:var(--dim);font-size:15px;line-height:1.5;margin-top:8px;text-align:center;max-width:470px}
+.body{width:100%;max-width:480px;margin-top:26px;display:flex;flex-direction:column;min-height:0;flex:0 1 auto}
+/* lists */
+.search{width:100%;height:42px;border:0;border-radius:10px;padding:0 14px 0 38px;font:15px var(--sans);color:var(--ink);background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a4a1b5' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") 12px center/16px no-repeat;outline:none;margin-bottom:10px}
 .search:focus,.field:focus{box-shadow:0 0 0 2px var(--ac)}
-.search{margin-bottom:12px}.field{margin-top:14px}
-.preview{margin-top:14px;font-size:14px;color:var(--dim)}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.cards.four{grid-template-columns:repeat(2,1fr)}
-.card{border-radius:18px;background:var(--panel);box-shadow:0 0 0 1px var(--line);padding:10px 10px 14px;cursor:pointer;font-size:15px;font-weight:600;transition:box-shadow .25s,transform .25s cubic-bezier(.2,.8,.2,1)}
-.card:hover{transform:translateY(-3px)}.card.sel{box-shadow:0 0 0 2.5px var(--ac),0 12px 30px rgba(109,94,252,.18)}
-.card .th{height:96px;border-radius:12px;margin-bottom:10px;position:relative;overflow:hidden}
-.cards.four .th{height:84px}
-.card small{display:block;font-weight:400;color:var(--faint);font-size:12.5px;margin-top:3px}
-.sw{display:flex;gap:14px;margin-top:24px;align-items:center}
-.sw span{font-size:14px;color:var(--dim);margin-right:6px}
-.sw b{width:28px;height:28px;border-radius:50%;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);transition:transform .2s}
-.sw b:hover{transform:scale(1.1)}.sw b.sel{outline:2.5px solid var(--ink);outline-offset:3px}
-.toggles{border-radius:16px;background:var(--panel);box-shadow:0 0 0 1px var(--line)}
-.tg{display:flex;align-items:center;gap:16px;padding:16px 18px;border-top:1px solid var(--line)}.tg:first-child{border-top:0}
-.tg div{flex:1}.tg b{display:block;font-size:15px;font-weight:600}.tg span{font-size:13.5px;color:var(--dim);line-height:1.4}
-.sx{width:46px;height:28px;border-radius:14px;background:rgba(120,110,170,.28);position:relative;cursor:pointer;flex:none;transition:background .25s}
-.sx::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.2);transition:left .3s cubic-bezier(.3,1.4,.5,1)}
-.sx.on{background:var(--ac)}.sx.on::after{left:21px}.sx.lock{opacity:.45;cursor:default}
-.me{display:flex;flex-direction:column;align-items:center;margin-top:8px}
-.big{width:120px;height:120px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:50px;font-weight:700;box-shadow:0 18px 40px rgba(80,50,200,.25);transition:background .4s}
-.avs{display:flex;gap:12px;justify-content:center;margin-top:22px}
-.av{width:40px;height:40px;border-radius:50%;cursor:pointer;transition:transform .2s}.av:hover{transform:scale(1.1)}
-.av.sel{outline:2.5px solid var(--ac);outline-offset:3px}
-.range{margin-top:22px;font-size:14px;color:var(--dim)}
-.range input{width:100%;accent-color:var(--ac);margin-top:8px}
-/* hello */
-.hello{height:150px;width:900px;font-size:128px;font-weight:600;letter-spacing:-4px;position:relative;line-height:150px}
-.hello span{position:absolute;left:0;right:0;opacity:0;transform:translateY(24px) scale(.98);filter:blur(10px);transition:opacity .9s,transform 1.1s cubic-bezier(.16,1,.3,1),filter .9s;
-  background:linear-gradient(100deg,#4b35e8 0%,#8b5cf6 35%,#e2458f 70%,#f59e0b 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hello span.on{opacity:1;transform:none;filter:none}
-.helloSub{color:var(--dim);font-size:18px;margin-top:22px;max-width:520px;line-height:1.5}
-.mark{width:72px;height:72px;margin-bottom:10px}
-.sum{border-radius:16px;background:var(--panel);box-shadow:0 0 0 1px var(--line)}
-.sum div{display:flex;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--line);font-size:14.5px}.sum div:first-child{border-top:0}
+.list{border:1px solid var(--line);border-radius:12px;max-height:276px;overflow:auto;scroll-behavior:smooth}
+.row{display:flex;align-items:center;gap:12px;height:46px;padding:0 16px;font-size:15px;cursor:pointer;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}.row:hover{background:var(--soft)}
+.row .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row small{color:var(--faint);font-size:13px}
+.row.sel{color:var(--ac);font-weight:600}
+.row.sel::after{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/18px no-repeat}
+.note{font-size:13.5px;color:var(--dim);text-align:center;margin-top:14px;min-height:20px}
+.field{width:100%;height:44px;border:0;border-radius:10px;padding:0 14px;font:16px var(--sans);color:var(--ink);background:var(--soft);outline:none}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tiles.four{grid-template-columns:repeat(4,1fr)}
+.tile{cursor:pointer;text-align:center;font-size:14px;font-weight:500}
+.tile .th{height:92px;border-radius:12px;margin-bottom:9px;position:relative;overflow:hidden;box-shadow:0 0 0 1px var(--line);transition:box-shadow .2s}
+.tiles.four .th{height:70px}
+.tile.sel .th{box-shadow:0 0 0 2.5px var(--ac)}.tile.sel{color:var(--ac);font-weight:600}
+.tile small{display:block;color:var(--faint);font-weight:400;font-size:12px;margin-top:2px}
+.dots{display:flex;gap:12px;justify-content:center;margin-top:24px}
+.dots b{width:24px;height:24px;border-radius:50%;cursor:pointer;transition:transform .2s}.dots b.sel{box-shadow:0 0 0 2px var(--card),0 0 0 4px currentColor}
+/* toggles */
+.opts{border:1px solid var(--line);border-radius:12px}
+.opt{display:flex;align-items:center;gap:14px;padding:13px 16px;border-top:1px solid var(--line)}.opt:first-child{border-top:0}
+.opt div{flex:1}.opt b{display:block;font-size:14.5px;font-weight:600}.opt span{font-size:13px;color:var(--dim)}
+.sx{width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.sx::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .25s var(--ease)}
+.sx.on{background:var(--ac)}.sx.on::after{left:18px}
+/* you */
+.av{width:92px;height:92px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font-size:38px;font-weight:600;transition:background .3s}
+/* summary */
+.sum{border:1px solid var(--line);border-radius:12px}
+.sum div{display:flex;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--line);font-size:14px}.sum div:first-child{border-top:0}
 .sum span{color:var(--dim)}
-.agree{display:flex;align-items:center;gap:10px;margin-top:18px;font-size:14px;color:var(--dim);cursor:pointer}
-.agree input{width:18px;height:18px;accent-color:var(--ac)}
-.agree a{color:var(--ac);text-decoration:none;cursor:pointer;font-weight:600}
-footer{display:flex;align-items:center;justify-content:space-between;padding:20px 30px 26px}
-.cnt{font-size:13px;color:var(--faint)}
-.btns{display:flex;gap:10px}
-.back{background:var(--panel);box-shadow:0 0 0 1px var(--line);border:0;color:var(--ink);font:600 15px var(--sans);cursor:pointer;padding:12px 24px;border-radius:980px}
-.back[hidden]{visibility:hidden;display:block}
-.next{background:var(--ac);color:#fff;border:0;border-radius:980px;padding:12px 30px;font:600 15px var(--sans);cursor:pointer;box-shadow:0 8px 22px color-mix(in srgb,var(--ac) 40%,transparent);transition:opacity .2s,transform .12s,background .3s}
-.next:active{transform:scale(.96)}.next:disabled{opacity:.4;cursor:default;box-shadow:none}
-.done{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .8s}
-.done.on{opacity:1;pointer-events:auto}
-.done h1{font-size:44px;margin-top:26px}
-.spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--acw);border-top-color:var(--ac);animation:sp 1s linear infinite;margin-top:24px}
+.agree{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:16px;font-size:13.5px;color:var(--dim);cursor:pointer}
+.agree input{width:17px;height:17px;accent-color:var(--ac)}.agree a{color:var(--ac);cursor:pointer;text-decoration:none;font-weight:600}
+/* footer */
+footer{display:flex;align-items:center;justify-content:space-between;padding:18px 26px 22px}
+.ghost{background:none;border:0;color:var(--dim);font:500 15px var(--sans);cursor:pointer;padding:10px 14px;border-radius:10px}.ghost:hover{background:var(--soft)}
+.ghost[hidden]{visibility:hidden;display:block}
+.right{display:flex;gap:6px;align-items:center}
+.btn{min-width:132px;height:42px;padding:0 24px;border:0;border-radius:21px;background:var(--ac);color:#fff;font:600 15px var(--sans);cursor:pointer;transition:transform .1s,opacity .2s,filter .2s}
+.btn:hover{filter:brightness(1.06)}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.35;cursor:default}
+/* done */
+#done{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .7s}
+#done.on{opacity:1;pointer-events:auto}
+#done h1{font-size:40px;font-weight:300;letter-spacing:-1px;margin-top:28px}
+.spin{width:26px;height:26px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--ac) 20%,transparent);border-top-color:var(--ac);animation:sp 1s linear infinite;margin-top:22px}
 @keyframes sp{to{transform:rotate(360deg)}}
-body.lite .bg,body.lite .win{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}body.lite .bg i{animation:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head>
 <body>
-<div class="bg"><i></i><i></i><i></i><i></i></div>
-<div class="shell">
-<div class="dots" id="dots"></div>
-<div class="win">
-<main id="steps">
+<div class="wash"></div>
 
-<section class="step solo on" data-k="hello"><div class="lead">
-  <img class="mark" src="mark.svg" alt="">
-  <div class="hello" id="hello"></div>
-  <p class="helloSub">Welcome to LuminOS. Setup takes about two minutes, and you can change every choice later in Settings.</p>
-</div></section>
+<div id="hello">
+  <img class="mk" src="mark.svg" alt="">
+  <div class="greet" id="greet"></div>
+  <p>Welcome to LuminOS</p>
+  <button class="btn go" id="start">Get started</button>
+</div>
+
+<div class="stage" id="stage"><div class="win">
+<div class="bar"><i id="bar"></i></div>
+<main>
 
 <section class="step" data-k="language">
-  <div class="lead"><img class="ico" src="icons/language.svg" alt=""><h1>Choose your language</h1>
-  <p class="sub">Menus, apps and Lumix will use this language.</p></div>
-  <div class="ctl"><div class="list" id="langs"></div></div></section>
+  <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.8 5.8 3.8 9s-1.2 6.2-3.8 9c-2.6-2.8-3.8-5.8-3.8-9S9.4 5.8 12 3z"/></svg></div>
+  <h1>Choose your language</h1><p class="sub">You can add more languages later.</p>
+  <div class="body"><div class="list" id="langs"></div></div></section>
 
 <section class="step" data-k="region">
-  <div class="lead"><img class="ico" src="icons/region.svg" alt=""><h1>Where are you?</h1>
-  <p class="sub">This sets your time zone, date formats, and the privacy defaults your local laws expect.</p></div>
-  <div class="ctl"><input class="search" id="rq" placeholder="Search countries" autocomplete="off">
-  <div class="list" id="regions"></div>
-  <div class="preview" id="rprev"></div></div></section>
+  <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
+  <h1>Select your country or region</h1><p class="sub">This sets your time zone and formats.</p>
+  <div class="body"><input class="search" id="rq" placeholder="Search" autocomplete="off"><div class="list" id="regions" style="max-height:228px"></div>
+  <p class="note" id="rnote"></p></div></section>
 
 <section class="step" data-k="keyboard">
-  <div class="lead"><img class="ico" src="icons/keyboard.svg" alt=""><h1>Keyboard</h1>
-  <p class="sub">We picked the usual layout for your region. Try it out below.</p></div>
-  <div class="ctl"><div class="list" id="kbs" style="max-height:300px"></div>
-  <input class="field" id="kbtest" placeholder="Type here to test your keyboard" autocomplete="off"></div></section>
+  <div class="ic"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7.5 14h9"/></svg></div>
+  <h1>Is this the right keyboard layout?</h1><p class="sub">Pick another one if it isn't.</p>
+  <div class="body"><div class="list" id="kbs" style="max-height:220px"></div>
+  <input class="field" id="kbtest" placeholder="Type here to try it" autocomplete="off" style="margin-top:12px"></div></section>
+
+<section class="step" data-k="network">
+  <div class="ic"><svg viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.6 16a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19.2" r=".9" fill="currentColor"/></svg></div>
+  <h1>Let's connect you to a network</h1><p class="sub">You can skip this. LuminOS works offline.</p>
+  <div class="body"><div class="list" id="nets"><div class="row"><span class="t" style="color:var(--faint)">Looking for networks…</span></div></div>
+  <div id="pwbox" style="display:none;margin-top:12px;gap:8px"><input class="field" id="pw" type="password" placeholder="Password" autocomplete="off"><button class="btn" id="join" style="min-width:110px">Connect</button></div>
+  <p class="note" id="nnote"></p></div></section>
 
 <section class="step" data-k="you">
-  <div class="lead"><img class="ico" src="icons/user.svg" alt=""><h1>What should we call you?</h1>
-  <p class="sub">LuminOS greets you by name. It stays on this computer — no online account.</p></div>
-  <div class="ctl"><div class="me"><div class="big" id="bigav">?</div>
-  <div class="avs" id="avs"></div></div>
-  <input class="field" id="name" placeholder="Your name" autocomplete="off" style="text-align:center;font-size:20px;margin-top:26px"></div></section>
+  <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.3-4 4.3-6 8-6s6.7 2 8 6"/></svg></div>
+  <h1>What's your name?</h1><p class="sub">It stays on this computer. There's no online account.</p>
+  <div class="body" style="max-width:380px"><div class="av" id="av">?</div>
+  <div class="dots" id="avs"></div>
+  <input class="field" id="name" placeholder="Your name" autocomplete="off" style="text-align:center;margin-top:24px"></div></section>
 
 <section class="step" data-k="look">
-  <div class="lead"><img class="ico" src="icons/appearance.svg" alt=""><h1>Choose a look</h1>
-  <p class="sub">See it change as you pick. Dark mode even reaches apps that ignore the system setting.</p></div>
-  <div class="ctl"><div class="cards" id="looks">
-    <div class="card sel" data-v="light"><div class="th" style="background:linear-gradient(#fff,#f1efff);box-shadow:inset 0 0 0 1px #ebe9f5"><i style="position:absolute;left:12px;right:12px;top:12px;height:14px;border-radius:4px;background:#e4e1f6"></i><i style="position:absolute;left:12px;width:46%;top:34px;bottom:12px;border-radius:6px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)"></i></div>Light</div>
-    <div class="card" data-v="dark"><div class="th" style="background:linear-gradient(#1a1830,#0f0e17)"><i style="position:absolute;left:12px;right:12px;top:12px;height:14px;border-radius:4px;background:#2a2740"></i><i style="position:absolute;left:12px;width:46%;top:34px;bottom:12px;border-radius:6px;background:#24213a"></i></div>Dark</div>
-    <div class="card" data-v="auto"><div class="th" style="background:linear-gradient(90deg,#f6f5fb 50%,#15131f 50%)"></div>Auto<small>Light by day, dark at night</small></div>
+  <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></div>
+  <h1>Choose your look</h1><p class="sub">Change it any time in Settings.</p>
+  <div class="body"><div class="tiles" id="looks">
+    <div class="tile sel" data-v="light"><div class="th" style="background:#f4f3f9"><i style="position:absolute;left:14px;right:14px;top:14px;bottom:14px;border-radius:7px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)"></i></div>Light</div>
+    <div class="tile" data-v="dark"><div class="th" style="background:#14131b"><i style="position:absolute;left:14px;right:14px;top:14px;bottom:14px;border-radius:7px;background:#25232f"></i></div>Dark</div>
+    <div class="tile" data-v="auto"><div class="th" style="background:linear-gradient(90deg,#f4f3f9 50%,#14131b 50%)"></div>Auto</div>
   </div>
-  <div class="sw" id="accents"><span>Accent</span></div>
-  <div class="range">Liquid glass <span id="gv" style="float:right">60%</span><input type="range" id="glass" min="0" max="100" value="60"></div></div></section>
+  <div class="dots" id="accents"></div></div></section>
 
 <section class="step" data-k="layout">
-  <div class="lead"><img class="ico" src="icons/layout.svg" alt=""><h1>Pick a layout</h1>
-  <p class="sub">How your desktop is arranged. Coming from Windows? Classic will feel like home. Switch any time.</p></div>
-  <div class="ctl"><div class="cards four" id="layouts">
-    <div class="card sel" data-v="mac"><div class="th" style="background:#ecebfa"><i style="position:absolute;left:0;right:0;top:0;height:8px;background:#d7d3f3"></i><i style="position:absolute;left:28%;right:28%;bottom:7px;height:11px;border-radius:5px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)"></i></div>LuminOS<small>Menu bar + dock</small></div>
-    <div class="card" data-v="windows"><div class="th" style="background:#ecebfa"><i style="position:absolute;left:0;right:0;bottom:0;height:13px;background:#fff;box-shadow:0 -1px 3px rgba(0,0,0,.08)"></i><i style="position:absolute;left:6px;bottom:3px;width:7px;height:7px;border-radius:2px;background:var(--ac)"></i></div>Classic<small>Taskbar + start</small></div>
-    <div class="card" data-v="gnome"><div class="th" style="background:#ecebfa"><i style="position:absolute;left:0;right:0;top:0;height:7px;background:#232037"></i></div>Minimal<small>Slim top bar</small></div>
-    <div class="card" data-v="tiling"><div class="th" style="background:#ecebfa;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px"><i style="background:#fff;border-radius:4px"></i><i style="display:grid;gap:4px"><b style="background:#fff;border-radius:4px"></b><b style="background:#fff;border-radius:4px"></b></i></div>Tiling<small>Keyboard first</small></div>
+  <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 8h18M8 20v-6h8v6"/></svg></div>
+  <h1>Pick a desktop layout</h1><p class="sub">Coming from Windows? Classic will feel familiar.</p>
+  <div class="body"><div class="tiles four" id="layouts">
+    <div class="tile sel" data-v="mac"><div class="th" style="background:#eeedf6"><i style="position:absolute;left:0;right:0;top:0;height:7px;background:#dcd9ee"></i><i style="position:absolute;left:30%;right:30%;bottom:6px;height:9px;border-radius:4px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)"></i></div>LuminOS<small>Dock</small></div>
+    <div class="tile" data-v="windows"><div class="th" style="background:#eeedf6"><i style="position:absolute;left:0;right:0;bottom:0;height:11px;background:#fff;box-shadow:0 -1px 3px rgba(0,0,0,.08)"></i><i style="position:absolute;left:46%;bottom:3px;width:6px;height:6px;border-radius:2px;background:var(--ac)"></i></div>Classic<small>Taskbar</small></div>
+    <div class="tile" data-v="gnome"><div class="th" style="background:#eeedf6"><i style="position:absolute;left:0;right:0;top:0;height:6px;background:#26243a"></i></div>Minimal<small>Top bar</small></div>
+    <div class="tile" data-v="tiling"><div class="th" style="background:#eeedf6;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:7px"><i style="background:#fff;border-radius:3px"></i><i style="display:grid;gap:3px"><b style="background:#fff;border-radius:3px"></b><b style="background:#fff;border-radius:3px"></b></i></div>Tiling<small>Keyboard</small></div>
   </div>
-  <div class="toggles" style="margin-top:16px"><div class="tg"><div><b>This is an older computer</b><span>Lite mode turns off blur and animations so everything stays fast.</span></div><i class="sx" data-k="lite"></i></div></div></div></section>
+  <div class="opts" style="margin-top:22px"><div class="opt"><div><b>Lite mode</b><span>For older computers: no blur, fewer animations.</span></div><i class="sx" data-k="lite"></i></div></div></div></section>
 
 <section class="step" data-k="privacy">
-  <div class="lead"><img class="ico" src="icons/privacy.svg" alt=""><h1>Privacy</h1>
-  <p class="sub" id="psub">LuminOS is private by default. These are already on.</p></div>
-  <div class="ctl"><div class="toggles">
-    <div class="tg"><div><b>Block ads and trackers</b><span>System-wide, in every browser and app.</span></div><i class="sx on" data-k="trackers"></i></div>
-    <div class="tg"><div><b>Ask before apps use location</b><span>Every app asks, every time it matters.</span></div><i class="sx on" data-k="location"></i></div>
-    <div class="tg"><div><b>Send Do Not Track &amp; Global Privacy Control</b><span>Tells websites not to sell or share your data.</span></div><i class="sx on" data-k="gpc"></i></div>
-    <div class="tg"><div><b>Telemetry</b><span>LuminOS has none. There's nothing to switch on.</span></div><i class="sx lock" data-k="telemetry"></i></div>
-  </div></div></section>
-
-<section class="step" data-k="lumix">
-  <div class="lead"><img class="ico" src="mark.svg" alt=""><h1>Lumix and your devices</h1>
-  <p class="sub">Lumix runs on this computer. Nothing you ask it leaves your machine.</p></div>
-  <div class="ctl"><div class="toggles">
-    <div class="tg"><div><b>Turn on Lumix</b><span>Your on-device assistant. Press Meta + Space to ask. Downloads a model the first time you use it.</span></div><i class="sx on" data-k="lumix"></i></div>
-    <div class="tg"><div><b>Link a phone later</b><span>Calls, texts and notifications on your desktop. Pair with a QR code from Settings.</span></div><i class="sx on" data-k="phone"></i></div>
-    <div class="tg"><div><b>Sync with my other devices</b><span>Encrypted, device to device. No account needed.</span></div><i class="sx" data-k="sync"></i></div>
+  <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.4-7.5 9.5-4.3-1.1-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg></div>
+  <h1>Your privacy</h1><p class="sub" id="psub">LuminOS collects nothing. These protections are on.</p>
+  <div class="body"><div class="opts">
+    <div class="opt"><div><b>Block ads and trackers</b><span>In every browser and app.</span></div><i class="sx on" data-k="trackers"></i></div>
+    <div class="opt"><div><b>Ask before apps use location</b><span>Every time it matters.</span></div><i class="sx on" data-k="location"></i></div>
+    <div class="opt"><div><b>Tell sites not to sell my data</b><span>Global Privacy Control and Do Not Track.</span></div><i class="sx on" data-k="gpc"></i></div>
+    <div class="opt"><div><b>Lumix assistant</b><span>Runs on this computer. Press Meta + Space.</span></div><i class="sx on" data-k="lumix"></i></div>
   </div></div></section>
 
 <section class="step" data-k="finish">
-  <div class="lead"><img class="ico" src="icons/done.svg" alt=""><h1>Ready when you are</h1>
-  <p class="sub">Here's what you chose. Change anything later in Settings.</p></div>
-  <div class="ctl"><div class="sum" id="sum"></div>
-  <label class="agree"><input type="checkbox" id="agree"> I agree to the <a data-doc="terms">Terms of Use</a> and <a data-doc="privacy">Privacy Policy</a></label>
-</div></section>
+  <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></svg></div>
+  <h1>You're almost done</h1><p class="sub">Here's a summary. You can change all of it later.</p>
+  <div class="body"><div class="sum" id="sum"></div>
+  <label class="agree"><input type="checkbox" id="agree"> I agree to the <a data-doc="terms">Terms</a> and <a data-doc="privacy">Privacy Policy</a></label></div></section>
 </main>
-<footer><span class="cnt" id="cnt">Step 1 of 10</span><div class="btns"><button class="back" id="back" hidden>Back</button><button class="next" id="next">Get started</button></div></footer>
+<footer><button class="ghost" id="back">Back</button><div class="right"><button class="ghost" id="skip" hidden>Skip for now</button><button class="btn" id="next">Next</button></div></footer>
 </div></div>
-<div class="done" id="done"><img src="mark.svg" style="width:110px" alt=""><h1 id="dt">Setting things up…</h1><div class="spin" id="spin"></div></div>
+
+<div id="done"><img src="mark.svg" style="width:72px" alt=""><h1 id="dt">Getting things ready…</h1><div class="spin" id="spin"></div></div>
 
 <script>
 const REGIONS=__REGIONS__;
-const LANGS=[["en_US.UTF-8","English (US)"],["en_GB.UTF-8","English (UK)"],["es_ES.UTF-8","Español"],["fr_FR.UTF-8","Français"],["de_DE.UTF-8","Deutsch"],["pt_BR.UTF-8","Português (Brasil)"],["it_IT.UTF-8","Italiano"],["nl_NL.UTF-8","Nederlands"],["pl_PL.UTF-8","Polski"],["ru_RU.UTF-8","Русский"],["tr_TR.UTF-8","Türkçe"],["ar_SA.UTF-8","العربية"],["hi_IN.UTF-8","हिन्दी"],["zh_CN.UTF-8","中文 (简体)"],["zh_TW.UTF-8","中文 (繁體)"],["ja_JP.UTF-8","日本語"],["ko_KR.UTF-8","한국어"]];
-const KBS=[["us","English (US)"],["gb","English (UK)"],["de","German"],["fr","French (AZERTY)"],["es","Spanish"],["it","Italian"],["latam","Spanish (Latin America)"],["br","Portuguese (Brazil)"],["pt","Portuguese"],["ch","Swiss"],["se","Swedish"],["no","Norwegian"],["dk","Danish"],["fi","Finnish"],["pl","Polish"],["cz","Czech"],["ru","Russian"],["jp","Japanese"],["kr","Korean"]];
-const ACC=[["#6d5efc","Violet"],["#2f7cf6","Blue"],["#e2458f","Pink"],["#20a464","Green"],["#f08c1b","Orange"],["#596078","Graphite"]];
-const AVC=["linear-gradient(135deg,#8b7cff,#5b46e8)","linear-gradient(135deg,#ff8ab0,#e2458f)","linear-gradient(135deg,#5fd3b2,#20a464)","linear-gradient(135deg,#ffc36b,#f08c1b)","linear-gradient(135deg,#6cb6ff,#2f7cf6)","linear-gradient(135deg,#8a8fa8,#4a4f63)"];
+const LANGS=[["en_US.UTF-8","English (United States)"],["en_GB.UTF-8","English (United Kingdom)"],["es_ES.UTF-8","Español"],["fr_FR.UTF-8","Français"],["de_DE.UTF-8","Deutsch"],["pt_BR.UTF-8","Português (Brasil)"],["it_IT.UTF-8","Italiano"],["nl_NL.UTF-8","Nederlands"],["pl_PL.UTF-8","Polski"],["ru_RU.UTF-8","Русский"],["tr_TR.UTF-8","Türkçe"],["ar_SA.UTF-8","العربية"],["hi_IN.UTF-8","हिन्दी"],["zh_CN.UTF-8","中文（简体）"],["zh_TW.UTF-8","中文（繁體）"],["ja_JP.UTF-8","日本語"],["ko_KR.UTF-8","한국어"]];
+const KBS=[["us","US"],["gb","United Kingdom"],["de","German"],["fr","French"],["es","Spanish"],["it","Italian"],["latam","Latin American"],["br","Portuguese (Brazil)"],["pt","Portuguese"],["ch","Swiss"],["se","Swedish"],["no","Norwegian"],["dk","Danish"],["fi","Finnish"],["pl","Polish"],["cz","Czech"],["ru","Russian"],["jp","Japanese"],["kr","Korean"]];
+const ACC=["#6d5efc","#2f7cf6","#e2458f","#20a464","#f08c1b","#6b7186"];
+const AVC=["#6d5efc","#e2458f","#20a464","#f08c1b","#2f7cf6","#6b7186"];
 const P=new URLSearchParams(location.search);
-const S={language:"en_US.UTF-8",country:"US",keyboard:"us",name:P.get("realname")||"",avatar:0,look:"light",accent:"#6d5efc",glass:60,layout:"mac",lite:false,trackers:true,location:true,gpc:true,lumix:true,phone:true,sync:false};
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const bridge=m=>{try{window.webkit.messageHandlers.luminos.postMessage(JSON.stringify(m))}catch(e){console.log("bridge",m)}};
-// hello
+const S={language:"en_US.UTF-8",country:"US",keyboard:"us",name:P.get("realname")||"",avatar:0,look:"light",accent:"#6d5efc",glass:60,layout:"mac",lite:false,
+  trackers:true,location:true,gpc:true,lumix:true,phone:true,sync:false,network:""};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const bridge=m=>{try{window.webkit.messageHandlers.luminos.postMessage(JSON.stringify(m))}catch(e){console.log("bridge",JSON.stringify(m))}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---- hello ----
 const HI=["hello","hola","bonjour","hallo","ciao","olá","こんにちは","안녕하세요","你好","привет","مرحبا","नमस्ते"];
-$("#hello").innerHTML=HI.map(h=>`<span>${h}</span>`).join("");let hi=0;
-const hiT=()=>{$$("#hello span").forEach((s,i)=>s.classList.toggle("on",i===hi%HI.length));hi++};hiT();setInterval(hiT,2200);
-function list(el,items,key,sub){el.innerHTML=items.map(([v,l,s])=>`<div class="row${S[key]===v?" sel":""}" data-v="${v}"><span>${l}${s?`<br><small>${s}</small>`:""}</span></div>`).join("");
-  el.onclick=e=>{const r=e.target.closest(".row");if(!r)return;S[key]=r.dataset.v;$$(`#${el.id} .row`).forEach(x=>x.classList.toggle("sel",x===r));sub&&sub();}}
+$("#greet").innerHTML=HI.map(h=>`<span>${h}</span>`).join("");let hi=0;
+const hiT=()=>{$$("#greet span").forEach((s,i)=>s.classList.toggle("on",i===hi%HI.length));hi++};hiT();const hiI=setInterval(hiT,2400);
+
+// ---- lists (click or arrow keys) ----
+function list(el,items,key,after){
+  el.innerHTML=items.map(([v,l,s])=>`<div class="row${S[key]===v?" sel":""}" data-v="${esc(v)}"><span class="t">${esc(l)}</span>${s?`<small>${esc(s)}</small>`:""}</div>`).join("");
+  el.onclick=e=>{const r=e.target.closest(".row");if(!r||r.dataset.v===undefined)return;pick(el,key,r,after)};el._key=key;el._after=after;
+  const s=el.querySelector(".sel");if(s)s.scrollIntoView({block:"nearest"})}
+function pick(el,key,r,after){S[key]=r.dataset.v;el.querySelectorAll(".row").forEach(x=>x.classList.toggle("sel",x===r));r.scrollIntoView({block:"nearest"});after&&after();check()}
 list($("#langs"),LANGS,"language");
-const regionItems=()=>REGIONS.filter(r=>r[1].toLowerCase().includes(($("#rq").value||"").toLowerCase())).map(r=>[r[0],r[1],r[3].replace(/_/g," ")]);
-function rprev(){const r=REGIONS.find(x=>x[0]===S.country);if(!r)return;
-  try{const now=new Date();$("#rprev").textContent=`${r[3].replace(/_/g," ")} · ${now.toLocaleDateString(r[2].split(".")[0].replace("_","-"),{dateStyle:"long"})} · ${now.toLocaleTimeString(r[2].split(".")[0].replace("_","-"),{timeZone:r[3],timeStyle:"short"})}`}catch(e){$("#rprev").textContent=r[3]}
-  S.keyboard=r[4];list($("#kbs"),[[r[4],`Suggested for ${r[1]}`]].concat(KBS.filter(k=>k[0]!==r[4])),"keyboard");}
-const drawRegions=()=>list($("#regions"),regionItems(),"country",rprev);
-$("#rq").oninput=drawRegions;drawRegions();rprev();
-// you
+const regionItems=()=>REGIONS.filter(r=>r[1].toLowerCase().includes(($("#rq").value||"").toLowerCase())).map(r=>[r[0],r[1]]);
+function onRegion(){const r=REGIONS.find(x=>x[0]===S.country);if(!r)return;
+  let t=r[3].replace(/_/g," ").split("/").pop();
+  try{t+=" · "+new Date().toLocaleTimeString(r[2].split(".")[0].replace("_","-"),{timeZone:r[3],timeStyle:"short"})}catch(e){}
+  $("#rnote").textContent=t;S.keyboard=r[4];
+  list($("#kbs"),[[r[4],(KBS.find(k=>k[0]===r[4])||[0,r[4].toUpperCase()])[1]]].concat(KBS.filter(k=>k[0]!==r[4])),"keyboard")}
+const drawRegions=()=>list($("#regions"),regionItems(),"country",onRegion);
+$("#rq").oninput=()=>{drawRegions();const f=$("#regions .row");if(f&&!$("#regions .sel"))pick($("#regions"),"country",f,onRegion)};
+drawRegions();onRegion();
+
+// ---- network ----
+let nets=[],netSel=null;
+window.netList=d=>{nets=d.wifi||[];const el=$("#nets");let h="";
+  if(d.wired)h+=`<div class="row sel"><span class="t">Ethernet</span><small>Connected</small></div>`;
+  h+=nets.map((n,i)=>`<div class="row${n.active?" sel":""}" data-i="${i}"><span class="t">${esc(n.ssid)}</span><small>${n.secure?"Secured":"Open"} · ${n.signal}%</small></div>`).join("");
+  if(!h)h=`<div class="row"><span class="t" style="color:var(--faint)">No networks found</span></div>`;
+  el.innerHTML=h;$("#nnote").textContent=d.online?"You're connected to the internet.":(d.wifiDevice===false&&!d.wired?"No network adapter was found. You can connect later.":"");
+  S.network=d.online?"connected":"";$("#skip").hidden=!!S.network;check()};
+$("#nets").onclick=e=>{const r=e.target.closest(".row[data-i]");if(!r)return;netSel=nets[+r.dataset.i];
+  $$("#nets .row").forEach(x=>x.classList.toggle("sel",x===r));
+  if(netSel.secure){$("#pwbox").style.display="flex";$("#pw").value="";$("#pw").focus()}else{$("#pwbox").style.display="none";join()}};
+function join(){if(!netSel)return;$("#nnote").textContent=`Connecting to ${netSel.ssid}…`;bridge({type:"net-join",ssid:netSel.ssid,pw:$("#pw").value})}
+$("#join").onclick=join;$("#pw").onkeydown=e=>{if(e.key==="Enter"){e.stopPropagation();join()}};
+window.netJoined=(ok,msg)=>{$("#nnote").textContent=ok?"You're connected to the internet.":(msg||"Couldn't connect. Check the password and try again.");
+  if(ok){$("#pwbox").style.display="none";S.network="connected";$("#skip").hidden=true}check()};
+
+// ---- you ----
 $("#name").value=S.name;$("#name").oninput=e=>{S.name=e.target.value.trim();drawAv();check()};
-function drawAv(){const ini=(S.name||"?").trim().charAt(0).toUpperCase()||"?";
-  $("#bigav").textContent=ini;$("#bigav").style.background=AVC[S.avatar];
-  $("#avs").innerHTML=AVC.map((g,i)=>`<div class="av${i===S.avatar?" sel":""}" data-i="${i}" style="background:${g}"></div>`).join("")}
-$("#avs").onclick=e=>{const a=e.target.closest(".av");if(a){S.avatar=+a.dataset.i;drawAv()}};drawAv();
-// look — previews live: the setup itself turns dark, takes the accent and the glass amount
-const pickCards=(id,key,after)=>$(id).onclick=e=>{const c=e.target.closest(".card");if(!c)return;S[key]=c.dataset.v;$$(id+" .card").forEach(x=>x.classList.toggle("sel",x===c));after&&after()};
+function drawAv(){$("#av").textContent=(S.name.charAt(0)||"?").toUpperCase();$("#av").style.background=AVC[S.avatar];
+  $("#avs").innerHTML=AVC.map((c,i)=>`<b data-i="${i}" class="${i===S.avatar?"sel":""}" style="background:${c};color:${c}"></b>`).join("")}
+$("#avs").onclick=e=>{const b=e.target.closest("b");if(b){S.avatar=+b.dataset.i;drawAv()}};drawAv();
+
+// ---- look & layout (the setup itself previews the choice) ----
+const tiles=(id,key,after)=>$(id).onclick=e=>{const c=e.target.closest(".tile");if(!c)return;S[key]=c.dataset.v;$$(id+" .tile").forEach(x=>x.classList.toggle("sel",x===c));after&&after()};
 const applyLook=()=>{const h=new Date().getHours();document.body.classList.toggle("dark",S.look==="dark"||(S.look==="auto"&&(h<7||h>=19)))};
-pickCards("#looks","look",applyLook);pickCards("#layouts","layout");
-$("#accents").insertAdjacentHTML("beforeend",ACC.map(([c,n])=>`<b title="${n}" data-c="${c}" style="background:${c}" class="${c===S.accent?"sel":""}"></b>`).join(""));
-$("#accents").onclick=e=>{const b=e.target.closest("b");if(!b)return;S.accent=b.dataset.c;document.documentElement.style.setProperty("--ac",S.accent);$$("#accents b").forEach(x=>x.classList.toggle("sel",x===b))};
-const applyGlass=()=>{const g=S.glass/100;document.querySelector(".win").style.setProperty("backdrop-filter",`blur(${10+50*g}px) saturate(${1+.8*g})`);document.querySelector(".win").style.background=document.body.classList.contains("dark")?`rgba(22,19,40,${.9-.45*g})`:`rgba(255,255,255,${.92-.5*g})`};
-$("#glass").oninput=e=>{S.glass=+e.target.value;$("#gv").textContent=S.glass+"%";applyGlass()};
-$$(".sx").forEach(x=>{if(x.classList.contains("lock"))return;x.onclick=()=>{x.classList.toggle("on");S[x.dataset.k]=x.classList.contains("on");if(x.dataset.k==="lite")document.body.classList.toggle("lite",S.lite)}});
+tiles("#looks","look",applyLook);tiles("#layouts","layout");
+const drawAcc=()=>$("#accents").innerHTML=ACC.map(c=>`<b data-c="${c}" class="${c===S.accent?"sel":""}" style="background:${c};color:${c}"></b>`).join("");drawAcc();
+$("#accents").onclick=e=>{const b=e.target.closest("b");if(!b)return;S.accent=b.dataset.c;document.documentElement.style.setProperty("--ac",S.accent);drawAcc()};
+$$(".sx").forEach(x=>x.onclick=()=>{x.classList.toggle("on");S[x.dataset.k]=x.classList.contains("on")});
 $$(".agree a").forEach(a=>a.onclick=e=>{e.preventDefault();bridge({type:"legal",doc:a.dataset.doc})});
-// navigation
-const steps=$$(".step");let cur=0;
-$("#dots").innerHTML=steps.map(()=>"<b></b>").join("");
-function summary(){const r=REGIONS.find(x=>x[0]===S.country)||[];const L=(LANGS.find(l=>l[0]===S.language)||[])[1];
-  const rows=[["Language",L],["Region",r[1]],["Keyboard",S.keyboard.toUpperCase()],["Name",S.name||"—"],["Look",S.look[0].toUpperCase()+S.look.slice(1)+(S.lite?" · Lite mode":"")],["Layout",{mac:"LuminOS",windows:"Classic",gnome:"Minimal",tiling:"Tiling"}[S.layout]],["Privacy",S.trackers&&S.gpc?"Strict":"Custom"],["Lumix",S.lumix?"On":"Off"]];
-  $("#sum").innerHTML=rows.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join("")}
-function check(){const k=steps[cur].dataset.k;$("#next").disabled=(k==="you"&&!S.name)||(k==="finish"&&!$("#agree").checked)}
+
+// ---- navigation ----
+const steps=$$(".step");let cur=-1;const N=steps.length+1; // + the hello screen = 10
+function summary(){const r=REGIONS.find(x=>x[0]===S.country)||[];
+  const rows=[["Language",(LANGS.find(l=>l[0]===S.language)||[])[1]],["Region",r[1]],["Keyboard",(KBS.find(k=>k[0]===S.keyboard)||[0,S.keyboard])[1]],["Network",S.network?"Connected":"Not now"],
+    ["Name",S.name],["Look",S.look[0].toUpperCase()+S.look.slice(1)+(S.lite?", Lite mode":"")],["Layout",{mac:"LuminOS",windows:"Classic",gnome:"Minimal",tiling:"Tiling"}[S.layout]],["Lumix",S.lumix?"On":"Off"]];
+  $("#sum").innerHTML=rows.map(([k,v])=>`<div><span>${k}</span><b>${esc(v||"—")}</b></div>`).join("")}
+function check(){if(cur<0)return;const k=steps[cur].dataset.k;$("#next").disabled=(k==="you"&&!S.name)||(k==="finish"&&!$("#agree").checked)}
 $("#agree").onchange=check;
-function go(i){steps.forEach((s,j)=>{s.classList.toggle("on",j===i);s.classList.toggle("past",j<i)});cur=i;
-  $$("#dots b").forEach((b,j)=>{b.classList.toggle("on",j===i);b.classList.toggle("done",j<i)});
-  $("#cnt").textContent=`Step ${i+1} of 10`;
-  $("#back").hidden=i===0;$("#next").textContent=i===0?"Get started":i===9?"Start using LuminOS":"Continue";
-  if(steps[i].dataset.k==="finish")summary();
-  if(steps[i].dataset.k==="privacy"){const r=REGIONS.find(x=>x[0]===S.country);$("#psub").textContent=r&&r[5]==="strict"?`${r[1]} has strong privacy laws. LuminOS keeps all of these on.`:"LuminOS is private by default. These are already on."}
-  check()}
-$("#next").onclick=()=>{if(cur<9)return go(cur+1);
-  document.querySelector(".shell").style.cssText+="transition:opacity .6s,transform .8s cubic-bezier(.16,1,.3,1);opacity:0;transform:scale(.96)";
-  $("#done").classList.add("on");bridge({type:"finish",data:S});
-  if(!window.webkit)setTimeout(()=>window.applied(true),1500)};
-$("#back").onclick=()=>cur>0&&go(cur-1);
-document.addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("#next").disabled&&e.target.tagName!=="INPUT")$("#next").click()});
+function go(i){
+  if(i<0){$("#hello").classList.remove("gone");$("#stage").classList.remove("on");cur=-1;return}
+  $("#hello").classList.add("gone");$("#stage").classList.add("on");
+  steps.forEach((s,j)=>{s.classList.toggle("on",j===i);s.classList.toggle("past",j<i)});cur=i;
+  $("#bar").style.width=((i+2)/N*100)+"%";
+  const k=steps[i].dataset.k;
+  $("#next").textContent=k==="finish"?"Start using LuminOS":"Next";
+  $("#skip").hidden=k!=="network"||!!S.network;
+  if(k==="finish")summary();
+  if(k==="network")bridge({type:"net-scan"});
+  if(k==="privacy"){const r=REGIONS.find(x=>x[0]===S.country);$("#psub").textContent=r&&r[5]==="strict"?`LuminOS collects nothing, and follows ${r[1]}'s privacy laws.`:"LuminOS collects nothing. These protections are on."}
+  check();
+  setTimeout(()=>{const f={region:"#rq",you:"#name",keyboard:"#kbtest"}[k];if(f)$(f).focus({preventScroll:true});else document.activeElement&&document.activeElement.blur()},460)}
+function next(){if(cur<steps.length-1)return go(cur+1);
+  $("#stage").classList.remove("on");$("#done").classList.add("on");bridge({type:"finish",data:S});
+  if(!window.webkit)setTimeout(()=>window.applied(true),1500)}
+$("#start").onclick=()=>{clearInterval(hiI);go(0)};
+$("#next").onclick=()=>{if(!$("#next").disabled)next()};$("#skip").onclick=()=>go(cur+1);
+$("#back").onclick=()=>go(cur-1);
+// keyboard: Enter = Next, arrows move through the list on screen
+document.addEventListener("keydown",e=>{
+  if(cur<0){if(e.key==="Enter"){e.preventDefault();$("#start").click()}return}
+  if(e.key==="Enter"){if(e.target.id==="pw")return;e.preventDefault();$("#next").click();return}
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){const el=steps[cur].querySelector(".list");if(!el||!el._key)return;e.preventDefault();
+    const rows=[...el.querySelectorAll(".row[data-v]")];let j=rows.findIndex(r=>r.classList.contains("sel"));j=Math.max(0,Math.min(rows.length-1,j+(e.key==="ArrowDown"?1:-1)));
+    if(rows[j])pick(el,el._key,rows[j],el._after)}});
 window.applied=ok=>{$("#spin").style.display="none";$("#dt").textContent=ok?`You're all set${S.name?", "+S.name.split(" ")[0]:""}.`:"Some settings need another try in Settings.";
   setTimeout(()=>bridge({type:"close"}),2200)};
-go(0);
 </script></body></html>

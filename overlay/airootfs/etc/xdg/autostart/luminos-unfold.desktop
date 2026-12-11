@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Lumin Unfold
+Comment=Plays the unfold animation when the lid opens
+Exec=luminos-unfold --watch
+OnlyShowIn=KDE;
+NoDisplay=true
+X-KDE-autostart-phase=2

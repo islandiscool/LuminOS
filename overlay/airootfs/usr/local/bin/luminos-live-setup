@@ -8,3 +8,8 @@ if ! id liveuser &>/dev/null; then
   passwd -d liveuser
 fi
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+# Live session only: never blank or lock the screen while someone is trying LuminOS.
+c=/home/liveuser/.config; mkdir -p "$c"
+printf '[AC][Display]\nDimDisplayWhenIdle=false\nTurnOffDisplayWhenIdle=false\n\n[Battery][Display]\nDimDisplayWhenIdle=false\nTurnOffDisplayWhenIdle=false\n' > "$c/powerdevilrc"
+printf '[Daemon]\nAutolock=false\nLockOnResume=false\n' > "$c/kscreenlockerrc"
+chown -R liveuser:liveuser "$c" 2>/dev/null || true
