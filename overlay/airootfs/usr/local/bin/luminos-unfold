@@ -2,8 +2,12 @@
 # luminos-unfold            play the opening animation now (the screen rises out of the dark into focus)
 # luminos-unfold --close    play the closing animation now (it stays dark until you press a key/close it)
 # luminos-unfold --cycle    close, hold dark two seconds, open again (to try it, or to show it off)
-# luminos-unfold --watch    run in the session: close as the PC goes to sleep (lid shut or Sleep),
-#                           open as it wakes (if the screen is locked, it opens right after you unlock)
+# luminos-unfold --sleep    close, then put the PC to sleep (what shutting the lid does)
+# luminos-unfold --watch    run in the session: when the lid shuts, close and sleep; when the PC wakes, open
+#                           (if the screen is locked, it opens right after you unlock).
+# Why the lid goes through here: once sleep has started, KWin switches the screens off at once, so the
+# closing has to play first. LuminOS sets the lid action in Power settings to "do nothing" and this
+# watcher closes, then sleeps; with an external monitor plugged in (docked), it leaves the PC awake.
 # A still of the screen is animated full screen by /usr/share/luminos/unfold/Unfold.qml.
 QML=/usr/share/luminos/unfold/Unfold.qml
 RUN=${XDG_RUNTIME_DIR:-/tmp}/lumin-unfold; mkdir -p "$RUN"
@@ -35,24 +39,23 @@ on_wake(){
     close_window; play_open
   fi
 }
-take_lock(){   # ask logind to wait (up to a few seconds) before sleeping, so the closing can play
-  systemd-inhibit --what=sleep --mode=delay --who="Lumin Unfold" --why="Closing animation" sleep infinity &
-  echo $! > "$RUN/inhibit.pid"
-}
-drop_lock(){ [[ -f $RUN/inhibit.pid ]] && kill "$(cat "$RUN/inhibit.pid")" 2>/dev/null; rm -f "$RUN/inhibit.pid"; }
 
 case ${1:-} in
   --close) play_close; exit ;;
+  --sleep) play_close; systemctl suspend; exit ;;
   --cycle) play_close && { sleep 2; open_from "$RUN/before-sleep.png"; }; exit ;;
   --watch) ;;
   *) play_open; exit ;;
 esac
 
-trap 'drop_lock; close_window' EXIT
-take_lock
-gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null | while read -r line; do
-  case $line in
-    *"PrepareForSleep (true"*)  play_close; drop_lock ;;
-    *"PrepareForSleep (false"*) take_lock; on_wake & ;;
-  esac
+docked(){ [[ $(kscreen-doctor -o 2>/dev/null | grep -c 'enabled') -gt 1 ]]; }
+trap 'close_window' EXIT
+while :; do   # if the monitor ever stops, start it again
+  gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null | while read -r line; do
+    case $line in
+      *LidClosed*"<true>"*)  docked || { play_close; systemctl suspend; } ;;
+      *"PrepareForSleep (false"*) on_wake & ;;
+    esac
+  done
+  sleep 2
 done

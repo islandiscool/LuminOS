@@ -1,0 +1,7 @@
+# Shutting the lid goes through Lumin Unfold (closing animation, then sleep): see luminos-unfold.
+[AC][SuspendAndShutdown]
+LidAction=0
+[Battery][SuspendAndShutdown]
+LidAction=0
+[LowBattery][SuspendAndShutdown]
+LidAction=0

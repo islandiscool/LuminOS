@@ -154,6 +154,14 @@ def detect():
     return items
 
 
+def wait_pacman(limit=900):
+    """Another install or update may be running (first-boot apps, weekly update): wait for it."""
+    import time
+    t = time.time()
+    while os.path.exists("/var/lib/pacman/db.lck") and time.time() - t < limit:
+        time.sleep(3)
+
+
 def install(items, quiet=False):
     def emit(d):
         if not quiet:
@@ -179,11 +187,16 @@ def install(items, quiet=False):
         except OSError:
             pass
         subprocess.call(["snapper", "-c", "root", "create", "--description", "Before drivers"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        subprocess.call(["pacman", "-Sy", "--noconfirm"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        wait_pacman()
+        with open("/var/log/luminos-drivers.log", "a") as log:
+            subprocess.call(["pacman", "-Sy", "--noconfirm"], stdout=log, stderr=subprocess.STDOUT)
     for i, it in enumerate(items):
         if it["missing"]:
             emit({"i": i, "state": "installing"})
-            ok = subprocess.call(["pacman", "-S", "--needed", "--noconfirm", *it["missing"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0
+            wait_pacman()
+            with open("/var/log/luminos-drivers.log", "a") as log:
+                log.write(f"\n== {it['kind']}: {it['device']}: pacman -S {' '.join(it['missing'])}\n"); log.flush()
+                ok = subprocess.call(["pacman", "-S", "--needed", "--noconfirm", *it["missing"]], stdout=log, stderr=subprocess.STDOUT) == 0
         else:
             ok = True
         if ok:
