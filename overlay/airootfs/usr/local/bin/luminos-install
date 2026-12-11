@@ -8,6 +8,9 @@
 # What To Go changes: no hardware-specific initramfs (boots anywhere), bootloader in the
 # removable-media path, logs kept in RAM and fewer disk writes to spare the USB stick.
 set -euo pipefail
+LOGF=/var/log/luminos-install.log; TTY=/dev/null; [[ -w /dev/ttyS0 ]] && TTY=/dev/ttyS0
+exec > >(tee -a "$LOGF" "$TTY") 2>&1
+trap 'echo "!! luminos-install failed at line $LINENO: $BASH_COMMAND"' ERR
 
 TOGO=0; [[ "${1:-}" == "--to-go" ]] && { TOGO=1; shift; }
 MNT=/mnt/luminos
@@ -46,6 +49,7 @@ while :; do
 done
 read -rp "Computer name [luminos]: " HOST; HOST=${HOST:-luminos}
 TZ_NOW=$(timedatectl show -p Timezone --value 2>/dev/null || echo UTC)
+KEYMAP_NOW=$(localectl status 2>/dev/null | sed -n "s/.*VC Keymap: *//p" | head -1); [[ -z $KEYMAP_NOW || $KEYMAP_NOW == "(unset)" || $KEYMAP_NOW == "n/a" ]] && KEYMAP_NOW=us
 
 # Disk encryption: on by default for a real install (not for To Go). The login password unlocks the disk;
 # after setup the key is also sealed to this PC's TPM so it auto-unlocks here and nowhere else. Turn it off
@@ -144,6 +148,7 @@ default_image="/boot/initramfs-linux.img"
 fallback_image="/boot/initramfs-linux-fallback.img"
 fallback_options="-S autodetect"
 EOF
+echo "KEYMAP=${KEYMAP_NOW:-us}" > "$MNT/etc/vconsole.conf"
 echo "$HOST" > "$MNT/etc/hostname"
 ln -sf "/usr/share/zoneinfo/$TZ_NOW" "$MNT/etc/localtime"
 # package mirrors: the live session's list (filled in by reflector at boot), or a worldwide fallback, so
@@ -163,18 +168,19 @@ if [[ $ENCRYPT == 1 ]]; then
 fi
 
 say "Setting up your account, boot loader and snapshots"
-export USERNAME FULLNAME TOGO DISK
+export USERNAME FULLNAME TOGO DISK ENCRYPT
 arch-chroot "$MNT" /bin/bash -e <<'CHROOT'
+trap 'echo "!! setup step failed: $BASH_COMMAND"' ERR
 systemd-machine-id-setup >/dev/null
 pacman-key --init >/dev/null 2>&1; pacman-key --populate archlinux >/dev/null 2>&1
 groups=wheel; for g in audio video network storage realtime gamemode docker libvirt; do getent group "$g" >/dev/null && groups+=",$g"; done
 useradd -m -G "$groups" -s /bin/bash -c "$FULLNAME" "$USERNAME"
 mkinitcpio -P >/dev/null
-EFIDIR=/boot/efi; [[ -d /boot/EFI || ! -d /boot/efi ]] && grep -q ' /boot ' /proc/mounts && EFIDIR=/boot
+EFIDIR=/boot/efi; [[ "$ENCRYPT" == 1 ]] && EFIDIR=/boot
 grub-install --target=x86_64-efi --efi-directory="$EFIDIR" --bootloader-id=LuminOS --removable >/dev/null
 [[ "$TOGO" == 1 ]] || grub-install --target=x86_64-efi --efi-directory="$EFIDIR" --bootloader-id=LuminOS >/dev/null 2>&1 || true
 grub-install --target=i386-pc "$DISK" >/dev/null 2>&1 || true
-grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
+grub-mkconfig -o /boot/grub/grub.cfg >/dev/null
 systemctl enable fstrim.timer snapper-timeline.timer snapper-cleanup.timer luminos-update.timer >/dev/null 2>&1 || true
 systemctl enable grub-btrfsd >/dev/null 2>&1 || true
 # security: USB device control, and the lock/auto-reboot/duress watcher
@@ -185,6 +191,7 @@ for f in /etc/pam.d/sddm /etc/pam.d/kde; do
   [[ -f $f ]] && ! grep -q lumin-duress-check "$f" && \
     sed -i '0,/^auth/s//auth       optional   pam_exec.so expose_authtok quiet \/usr\/local\/bin\/lumin-duress-check\n&/' "$f"
 done
+true
 CHROOT
 echo "$USERNAME:$PW1" | arch-chroot "$MNT" chpasswd
 # seal the disk key to this PC's TPM, so it auto-unlocks here (and only here) without a passphrase.
@@ -202,6 +209,7 @@ mkdir -p "$MNT/.snapshots"; mount -o "$OPTS,subvol=@snapshots" "$ROOT" "$MNT/.sn
 chmod 750 "$MNT/.snapshots"
 arch-chroot "$MNT" snapper --no-dbus -c root create -d "Fresh install" >/dev/null 2>&1 || true
 
+cp "$LOGF" "$MNT/var/log/luminos-install.log" 2>/dev/null || true
 say "Finishing up"
 sync; umount -R "$MNT"
 if [[ $TOGO == 1 ]]; then
