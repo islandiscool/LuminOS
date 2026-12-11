@@ -4,11 +4,8 @@
 set -u
 D=kdialog; T="LuminOS"
 command -v "$D" >/dev/null || exit 0
-out=$(luminos-drivers 2>/dev/null)
-if grep -q "Drivers to install" <<<"$out"; then
-  $D --title "$T" --yesno "LuminOS found drivers that will make your hardware work better:\n\n$(grep 'Drivers to install' <<<"$out")\n\nInstall them now?" && konsole -e sudo luminos-drivers --install
-fi
+# drivers are handled by Setup itself (luminos-drivers, with a checklist)
 if lsblk -lno FSTYPE 2>/dev/null | grep -q ntfs; then
-  $D --title "$T" --yesno "Windows is installed on this PC.\n\nCopy your Documents, Pictures, Music, Videos and browser bookmarks into LuminOS? Windows itself won't be changed." && konsole -e luminos-migrate
+  $D --title "$T" --yesno "Windows is installed on this PC.\n\nCopy your Documents, Pictures, Music, Videos and browser bookmarks into LuminOS? Windows itself won't be changed." && { notify-send -a LuminOS -i lumin-files "Copying your files from Windows" "This can take a while. You can keep working."; luminos-migrate >/dev/null 2>&1 && notify-send -a LuminOS -i lumin-files "Your files are here" "Documents, Pictures, Music and Videos were copied from Windows."; }
 fi
 exit 0

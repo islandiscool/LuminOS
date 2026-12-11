@@ -5,4 +5,4 @@ Exec=lumin-app --id lumin-store --title "Lumin Store" /usr/share/luminos/store/i
 Icon=lumin-store
 Type=Application
 Categories=System;PackageManager;
-StartupWMClass=lumin-store
+StartupWMClass=org.luminos.luminstore

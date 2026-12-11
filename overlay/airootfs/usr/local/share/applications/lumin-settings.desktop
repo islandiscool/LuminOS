@@ -7,6 +7,6 @@ Exec=lumin-settings
 Icon=lumin-settings
 Terminal=false
 StartupNotify=true
-StartupWMClass=lumin-settings
 Categories=Settings;
 Keywords=preferences;wifi;bluetooth;display;sound;wallpaper;dark;
+StartupWMClass=org.luminos.Settings

@@ -7,3 +7,4 @@ Icon=lumix
 Exec=lumix
 Categories=Utility;System;
 Keywords=assistant;ai;voice;jarvis;lumix;
+StartupWMClass=org.luminos.lumix

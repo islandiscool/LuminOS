@@ -4,3 +4,4 @@ Name=About This PC
 Exec=luminos-about
 Icon=lumin-about
 Categories=System;
+StartupWMClass=org.luminos.luminosabout

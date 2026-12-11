@@ -66,7 +66,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const convo=$("#convo");
 function bubble(who,text,cls=""){const d=document.createElement("div");d.className=`msg ${who} ${cls}`;d.innerHTML=esc(text);convo.append(d);d.scrollIntoView({behavior:"smooth",block:"end"});return d}
 // ---- the bridge to the PC (lumin-app). Outside LuminOS the page explains instead of pretending.
-const ON=location.protocol==="file:"&&!!window.webkit;
+const ON=location.protocol==="file:"&&!/Chrome\/|Firefox\//.test(navigator.userAgent);   // inside the LuminOS app window (WebKit)
 const ACT={dark:"Dark mode is on.",light:"Light mode is on.",shot:"Screenshot taken. It's in your Pictures folder.",wifi:"Opening Wi-Fi settings.",update:"Opening Software Update.",
   settings:"Opening Settings.",files:"Opening Files.",store:"Opening the Lumin Store.",focus:"Focus is on for 25 minutes. Notifications are silenced until then."};
 function act(id){if(ON){location.href="lumin://lumix/run?id="+id;return bubble("ai",ACT[id])}

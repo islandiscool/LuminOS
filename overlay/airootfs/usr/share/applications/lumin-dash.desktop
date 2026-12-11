@@ -4,3 +4,4 @@ Name=Dashboard
 Exec=lumin-dash
 Icon=lumin-dashboard
 Categories=Utility;
+StartupWMClass=org.luminos.lumindash
