@@ -93,3 +93,7 @@ def until_bright(lo, timeout, name):
 SCRIPT = os.environ.get("TOUR", "full")
 exec(open(os.path.join(os.path.dirname(__file__), f"tour_{SCRIPT}.py")).read())
 mark("end")
+try:
+    q.cmd("quit")
+except Exception:
+    pass

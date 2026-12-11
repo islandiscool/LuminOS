@@ -44,9 +44,9 @@ jobs:
           qemu-system-x86_64 $ACCEL -machine q35 -m 8192 -smp 4 \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd \
             -cdrom iso/*.iso -boot d \
-            -device virtio-vga,xres=1920,yres=1080 -display gtk,show-menubar=off,zoom-to-fit=off \
+            -device virtio-vga,edid=on,xres=1920,yres=1080 -display gtk,show-menubar=off,zoom-to-fit=off \
             -device qemu-xhci -device usb-tablet \
-            -audiodev wav,id=snd0,path=$PWD/rec/guest.wav -device intel-hda -device hda-duplex,audiodev=snd0 \
+            -audiodev wav,id=snd0,path=$PWD/rec/guest.wav -device intel-hda -device hda-output,audiodev=snd0 \
             -nic user,model=virtio-net-pci -qmp unix:/tmp/qmp,server,nowait -serial file:rec/serial.log &
           QEMU=$!
           OUT=rec python3 tools/record/tour.py || echo "tour failed"
