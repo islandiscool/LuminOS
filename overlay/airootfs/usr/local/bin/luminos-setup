@@ -119,7 +119,12 @@ class Setup(Adw.Application):
             self.regions = json.loads(src.split("const REGIONS=", 1)[1].split(";\n", 1)[0])
         except Exception:
             self.regions = []
-        win.maximize(); win.present()
+        # First run: full screen, like a phone or Windows/macOS out-of-box setup. Re-runs open in a normal window.
+        if "--again" in sys.argv:
+            win.maximize()
+        else:
+            win.fullscreen()
+        win.present()
 
     def on_msg(self, ucm, value):
         try:
