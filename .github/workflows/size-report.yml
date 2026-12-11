@@ -1,0 +1,25 @@
+name: Size report
+# Which packages make the ISO big: every package that goes in (with all its dependencies), by download size.
+on: workflow_dispatch
+jobs:
+  sizes:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve and measure
+        run: |
+          docker run --rm -v "$PWD":/l -w /l archlinux:latest bash -c '
+            set -e
+            sed -i "/^#\[multilib\]/,/^#Include/ s/^#//" /etc/pacman.conf
+            pacman -Sy --noconfirm archiso >/dev/null
+            { cat /usr/share/archiso/configs/releng/packages.x86_64; cat packages.luminos; } | grep -v "^\s*#" | grep -v "^\s*$" | sort -u > /tmp/want
+            ok=(); while read -r p; do pacman -Sp --print-format "%n" "$p" >/dev/null 2>&1 && ok+=("$p"); done < /tmp/want
+            pacman -Sp --print-format "%s %n" "${ok[@]}" 2>/dev/null | sort -u -k2 | sort -rn > /tmp/sizes
+            awk "{t+=\$1} END {printf \"TOTAL %.0f MB in %d packages\n\", t/1048576, NR}" /tmp/sizes
+            echo "--- top 120 (MB, compressed download) ---"
+            head -120 /tmp/sizes | awk "{printf \"%7.1f  %s\n\", \$1/1048576, \$2}"
+            echo "--- why each top package is in (direct request or dependency) ---"
+            for p in $(head -60 /tmp/sizes | awk "{print \$2}"); do grep -qx "$p" /tmp/want && echo "direct  $p" || echo "dep     $p"; done
+          ' | tee size-report.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: size-report, path: size-report.txt }
