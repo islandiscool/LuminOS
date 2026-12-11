@@ -2,7 +2,7 @@
 """lumin-app — open a LuminOS page as its own app window (no tabs, no address bar).
 usage: lumin-app --id <app-id> --title <Title> [--size WxH] <file-or-url>
 Used by Lumin Store, Lumix, the Dashboard and About This PC."""
-import argparse, sys
+import argparse, json, subprocess, sys, threading, urllib.parse
 p = argparse.ArgumentParser(); p.add_argument("--id", default="lumin-app"); p.add_argument("--title", default="LuminOS")
 p.add_argument("--size", default="1180x760"); p.add_argument("url"); a = p.parse_args()
 import gi
@@ -25,6 +25,27 @@ class App(Adw.Application):
         tv = Adw.ToolbarView(); hb = Adw.HeaderBar(); hb.set_title_widget(Adw.WindowTitle(title=a.title))
         tv.add_top_bar(hb); tv.set_content(view); win.set_content(tv)
         view.connect("notify::title", lambda v, _: v.get_title() and win.set_title(v.get_title()))
-        view.load_uri(url); win.present()
+        view.connect("decide-policy", self.policy)
+        view.load_uri(url); win.present(); self.view = view
+
+    # lumin://store/install?id=<app>  ->  lumin-store install <app>, then tell the page how it went
+    def policy(self, view, decision, kind):
+        if kind != WebKit.PolicyDecisionType.NAVIGATION_ACTION:
+            return False
+        uri = decision.get_navigation_action().get_request().get_uri()
+        if not uri.startswith("lumin://"):
+            return False
+        decision.ignore()
+        u = urllib.parse.urlparse(uri); q = urllib.parse.parse_qs(u.query)
+        if u.netloc == "store" and u.path == "/install" and q.get("id"):
+            app = q["id"][0]
+            def work():
+                try:
+                    ok = subprocess.run(["lumin-store", "install", app], capture_output=True, timeout=3600).returncode == 0
+                except Exception:
+                    ok = False
+                GLib.idle_add(lambda: view.evaluate_javascript(f"window.storeDone && window.storeDone({json.dumps(app)}, {'true' if ok else 'false'})", -1, None, None, None))
+            threading.Thread(target=work, daemon=True).start()
+        return True
 
 sys.exit(App().run([sys.argv[0]]))

@@ -159,10 +159,11 @@ padding:7px 16px;font-weight:650;font-size:13px;cursor:pointer}
 </div>
 <div class="foot">Sources: Flatpak, AUR, native packages, and web apps. Paid apps open the publisher's own licensed checkout — LuminOS never handles your card. Brand icons belong to their respective owners and are shown to identify each app.</div>
 <script>
-function get(btn,id,name){btn.textContent='Opening…';
-  // in the OS this invokes: lumin-store install <id> (resolves + dedupes first)
-  location.href='lumin://store/install?id='+encodeURIComponent(id);
-  setTimeout(()=>{btn.textContent='Installed';btn.classList.add('got');},600);}
+function get(btn,id,name){if(btn.dataset.busy)return;btn.dataset.busy=1;btn.textContent='Installing…';
+  // the app window runs: lumin-store install <id> (opens it instead if it's already installed)
+  window.__btn=window.__btn||{};window.__btn[id]=btn;location.href='lumin://store/install?id='+encodeURIComponent(id);}
+window.storeDone=(id,ok)=>{const b=(window.__btn||{})[id];if(!b)return;delete b.dataset.busy;
+  if(ok){b.textContent='Open';b.classList.add('got');}else{b.textContent='Try again';}};
 function filt(v){v=v.toLowerCase();document.querySelectorAll('.app').forEach(a=>{
   a.style.display=a.querySelector('h3').textContent.toLowerCase().includes(v)?'':'none';});}
 </script></body></html>
