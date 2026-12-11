@@ -61,6 +61,18 @@
       "widget.gtk.non-native-titlebar-buttons.enabled": {
         "Value": true,
         "Status": "default"
+      },
+      "browser.warnOnQuit": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.tabs.warnOnClose": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.warnOnQuitShortcut": {
+        "Value": false,
+        "Status": "default"
       }
     }
   }

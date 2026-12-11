@@ -1,14 +1,14 @@
 [kdeglobals][KDE]
-widgetStyle=Breeze
+widgetStyle=kvantum
 
 [kdeglobals][General]
 ColorScheme=LuminOSLight
 
 [kdeglobals][Icons]
-Theme=Papirus
+Theme=WhiteSur-purple
 
 [plasmarc][Theme]
-name=default
+name=WhiteSur
 
 [kcminputrc][Mouse]
 cursorTheme=breeze_cursors

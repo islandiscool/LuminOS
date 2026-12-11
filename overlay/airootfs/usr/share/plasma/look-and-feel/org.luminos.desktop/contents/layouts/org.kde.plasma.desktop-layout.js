@@ -43,9 +43,10 @@ var tasks = dock.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
-    "applications:brave-browser.desktop",
-    "applications:org.kde.discover.desktop",
-    "applications:org.kde.konsole.desktop",
+    "applications:firefox.desktop",
+    "applications:lumin-store.desktop",
+    "applications:lumix.desktop",
+    "applications:org.kde.gwenview.desktop",
     "applications:org.kde.kate.desktop",
     "applications:systemsettings.desktop"
 ].join(","));

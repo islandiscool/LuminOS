@@ -4,6 +4,8 @@ mark("boot: firmware")
 wait(5); shot("menu"); wait(2); key("ret"); mark("boot: chose LuminOS")
 wait(18); shot("splash")
 ok = until_bright(150, 420, "wait-setup"); mark(f"setup visible={ok}")
+# the VM screen starts at 1280x800; switch it to 1080p before recording the setup (cut from the edit)
+run("kscreen-doctor output.Virtual-1.mode.1920x1080@60", 6); shot("res")
 
 # ---------- setup (live session) ----------
 wait(6); mark("setup: hello"); wait(6); key("ret"); wait(2.5)
@@ -37,7 +39,7 @@ mark("app: about"); run("kinfocenter", 8); shot("about"); wait(5); key("ctrl", "
 mark("app: activity"); run("plasma-systemmonitor", 9); shot("activity"); wait(6); key("ctrl", "q"); wait(2.5)
 mark("dark mode"); run("lumin-darkmode on", 6); shot("dark"); wait(3); run("dolphin", 5); shot("dark-files"); wait(3); key("ctrl", "q"); wait(2)
 run("lumin-darkmode off", 6); wait(2)
-mark("unfold"); key("meta_l", "d"); wait(2); run("luminos-unfold", 0.2); wait(3); shot("unfold-after"); wait(2)
+mark("unfold"); key("meta_l", "d"); wait(2); run("luminos-unfold", 0.2); wait(1.2); shot("unfold-mid"); wait(2); shot("unfold-after"); wait(2)
 mark("unfold again"); run("luminos-unfold", 0.2); wait(4)
 
 mark("outro"); move(960, 540, 1.5); wait(5); shot("final")

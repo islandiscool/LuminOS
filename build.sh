@@ -65,8 +65,8 @@ fi
 "$HERE/tools/add-togo-entries.sh" "$PROFILE"
 
 # 5d. Every program in /usr/local/bin is executable, even ones not listed above.
-for f in "$PROFILE"/airootfs/usr/local/bin/*; do
-  rel="/usr/local/bin/$(basename "$f")"
+for f in "$PROFILE"/airootfs/usr/local/bin/* "$PROFILE"/airootfs/etc/skel/Desktop/*.desktop; do
+  rel="${f#"$PROFILE"/airootfs}"
   grep -q "\"$rel\"" "$PROFILE/profiledef.sh" || sed -i "/^file_permissions=(/a\\  [\"$rel\"]=\"0:0:755\"" "$PROFILE/profiledef.sh"
 done
 
@@ -138,6 +138,26 @@ else
   echo "   WhiteSur icons unavailable, keeping Papirus"
   sed -i 's/^Theme=WhiteSur-purple$/Theme=Papirus/' "$PROFILE/airootfs/etc/xdg/kdeglobals"
 fi
+
+# 8c. Plasma style + Qt widget style: WhiteSur KDE (GPL-3.0, by vinceliuice) — rounded, translucent
+#     panels and rounded, Mac-like controls inside apps (via Kvantum). Copied by us; their install.sh is not run.
+WSK=$(mktemp -d)
+if git clone -q --depth 1 https://github.com/vinceliuice/WhiteSur-kde.git "$WSK/kde" 2>/dev/null; then
+  A="$PROFILE/airootfs/usr/share"
+  mkdir -p "$A/plasma/desktoptheme" "$A/Kvantum"
+  for v in WhiteSur WhiteSur-dark; do
+    cp -r "$WSK/kde/plasma/desktoptheme/$v" "$A/plasma/desktoptheme/"
+    cp -r "$WSK/kde/plasma/desktoptheme/"{icons,weather} "$A/plasma/desktoptheme/$v/" 2>/dev/null || true
+  done
+  cp -r "$WSK/kde/Kvantum/WhiteSur" "$A/Kvantum/"
+  cp "$WSK/kde/LICENSE" "$A/Kvantum/WhiteSur/COPYING-WhiteSur-kde" 2>/dev/null || true
+  echo "WhiteSur KDE style added"
+else
+  echo "WhiteSur KDE not reachable; keeping Breeze"
+  sed -i 's/^widgetStyle=kvantum/widgetStyle=Breeze/' "$PROFILE/airootfs/etc/xdg/kdeglobals"
+  sed -i 's/^name=WhiteSur$/name=default/' "$PROFILE/airootfs/etc/xdg/plasmarc"
+fi
+rm -rf "$WSK"
 
 # 9. Drop anything the repositories don't have, so one renamed package can't break the build.
 pacman --config "$PROFILE/pacman.conf" -Sy >/dev/null

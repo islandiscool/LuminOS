@@ -11,6 +11,7 @@ AccentColor=10,132,255
 Theme=WhiteSur-purple
 
 [KDE]
+widgetStyle=kvantum
 LookAndFeelPackage=org.luminos.desktop
 SingleClick=false
 AnimationDurationFactor=0.85

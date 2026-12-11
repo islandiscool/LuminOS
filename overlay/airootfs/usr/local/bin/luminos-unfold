@@ -2,10 +2,19 @@
 # luminos-unfold            play the Lumin Unfold animation now
 # luminos-unfold --watch    run in the session: play it whenever the lid opens or the PC wakes
 #                           (if the screen is locked, it plays right after you unlock)
-play(){ qdbus6 org.kde.kglobalaccel /component/kwin invokeShortcut "LuminOS Unfold" >/dev/null 2>&1 \
-     || gdbus call --session --dest org.kde.kglobalaccel --object-path /component/kwin --method org.kde.kglobalaccel.Component.invokeShortcut "LuminOS Unfold" >/dev/null 2>&1; }
+# How it works: a still of the screen is taken, then shown full screen as two frosted panes that
+# swing open from the hinge and come into focus (/usr/share/luminos/unfold/Unfold.qml).
+QML=/usr/share/luminos/unfold/Unfold.qml
+play(){
+  local f; f=$(mktemp --suffix=.png -p "${XDG_RUNTIME_DIR:-/tmp}" unfold-XXXX)
+  spectacle -b -n -f -o "$f" >/dev/null 2>&1
+  [[ -s $f ]] || { rm -f "$f"; return 1; }
+  local qml; qml=$(command -v qml6 || command -v qml || echo /usr/lib/qt6/bin/qml)
+  "$qml" "$QML" -- "$f" >/dev/null 2>&1
+  rm -f "$f"
+}
 locked(){ [[ $(loginctl show-session "${XDG_SESSION_ID:-auto}" -p LockedHint --value 2>/dev/null) == yes ]]; }
-after_unlock(){ for _ in $(seq 1 600); do locked || { sleep 0.15; play; return; }; sleep 0.5; done; }
+after_unlock(){ for _ in $(seq 1 600); do locked || { sleep 0.2; play; return; }; sleep 0.5; done; }
 [[ ${1:-} == --watch ]] || { play; exit; }
 gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null | while read -r line; do
   case $line in
