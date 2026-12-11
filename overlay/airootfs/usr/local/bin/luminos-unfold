@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# luminos-unfold            play the opening animation now (the screen rises out of the dark into focus)
-# luminos-unfold --close    play the closing animation now (it stays dark until you press a key/close it)
+# luminos-unfold            play the opening animation now (the laptop's lid rises, the screen comes into focus)
+# luminos-unfold --close    play the closing animation now (it ends on the closed laptop and stays there)
 # luminos-unfold --cycle    close, hold dark two seconds, open again (to try it, or to show it off)
 # luminos-unfold --sleep    close, then put the PC to sleep (what shutting the lid does)
 # luminos-unfold --watch    run in the session: when the lid shuts, close and sleep; when the PC wakes, open
@@ -26,7 +26,7 @@ play_close(){
   snap "$f" || return 1
   "$(qmlbin)" "$QML" -- "$f" --close >/dev/null 2>&1 &
   echo $! > "$RUN/close.pid"
-  sleep 0.75                      # let it finish going dark before the PC sleeps
+  sleep 6                         # the whole closing film (5.9 s) plays before the PC sleeps
 }
 locked(){ [[ $(loginctl show-session "${XDG_SESSION_ID:-auto}" -p LockedHint --value 2>/dev/null) == yes ]]; }
 on_wake(){

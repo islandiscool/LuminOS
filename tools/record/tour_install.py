@@ -53,8 +53,10 @@ run("Lumin Store", 7); shot("i-store"); mark("store"); wait(5); key("alt", "f4")
 run("kate /var/log/luminos-drivers.log", 7); shot("i-driverlog"); wait(3); key("ctrl", "q"); wait(3)
 # the lid animations: close, a moment dark, open (the same code the lid runs; a VM has no lid)
 mark("unfold: cycle"); run("luminos-unfold --cycle", 0)
-for i in range(12): shot(f"u{i:02d}"); wait(0.25)
-wait(4); shot("i-after-cycle")
+for i in range(13): shot(f"u{i:02d}"); wait(0.5)        # closing film, about 6 s
+wait(1.5)
+for i in range(13): shot(f"o{i:02d}"); wait(0.5)        # opening film, about 6 s
+wait(2); shot("i-after-cycle")
 # dark mode: the same desktop, glass dock and apps in dark
 run("lumin-darkmode on", 8); shot("i-dark-desktop"); run("Settings", 6); shot("i-dark-settings"); key("alt", "f4"); wait(2)
 run("lumin-darkmode off", 8)
