@@ -1,8 +1,8 @@
 # Window controls on the left, like macOS (X = close, I = minimize, A = maximize)
 [org.kde.kdecoration2]
-# Klassy (rounded, Mac-style buttons) if the AUR extras were built; KWin falls back to Breeze otherwise
-library=org.kde.klassy
-theme=Klassy
+# Mac-style title bars: red, yellow and green buttons on the left (WhiteSur Aurorae, added at build time)
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__WhiteSur
 ButtonsOnLeft=XIA
 ButtonsOnRight=
 BorderSize=None

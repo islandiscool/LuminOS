@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Windows Apps
+GenericName=Windows Apps
+Comment=Run real Windows programs in their own windows
+Exec=luminos-windows
+Icon=lumin-windows
+Terminal=false
+Categories=System;Utility;
+Keywords=windows;exe;office;adobe;winboat;

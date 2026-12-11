@@ -153,6 +153,16 @@ if git clone -q --depth 1 https://github.com/vinceliuice/WhiteSur-kde.git "$WSK/
   rm -f "$A/plasma/desktoptheme/WhiteSur/colors"
   cp -r "$WSK/kde/Kvantum/WhiteSur" "$A/Kvantum/"
   cp "$WSK/kde/LICENSE" "$A/Kvantum/WhiteSur/COPYING-WhiteSur-kde" 2>/dev/null || true
+  # window title bars: WhiteSur's Aurorae decoration (red/yellow/green buttons on the left), light and dark,
+  # assembled the way its install script does it
+  for c in "" "-dark"; do
+    T="$A/aurorae/themes/WhiteSur$c"; mkdir -p "$T"
+    cp -r "$WSK/kde/aurorae/main/WhiteSur$c/." "$T/"
+    cp "$WSK/kde/aurorae/common/assets$c/"*.svg "$T/"
+    cp "$WSK/kde/aurorae/"{metadata.desktop,metadata.json} "$T/"
+    cp "$WSK/kde/aurorae/main/WhiteSur${c}rc" "$T/WhiteSur${c}rc"
+    sed -i "s/WhiteSur/WhiteSur$c/g" "$T/metadata.desktop" "$T/metadata.json"
+  done
   echo "WhiteSur KDE style added"
 else
   echo "WhiteSur KDE not reachable; keeping Breeze"

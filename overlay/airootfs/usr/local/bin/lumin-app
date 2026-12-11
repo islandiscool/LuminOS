@@ -7,7 +7,7 @@ p = argparse.ArgumentParser(); p.add_argument("--id", default="lumin-app"); p.ad
 p.add_argument("--size", default="1180x760"); p.add_argument("url"); a = p.parse_args()
 import gi
 gi.require_version("Gtk", "4.0"); gi.require_version("WebKit", "6.0"); gi.require_version("Adw", "1")
-from gi.repository import Gtk, WebKit, Adw, GLib, Gio
+from gi.repository import Gtk, Gdk, WebKit, Adw, GLib, Gio
 url = a.url if "://" in a.url else "file://" + a.url
 w_, h_ = (int(x) for x in a.size.split("x"))
 
@@ -15,7 +15,18 @@ class App(Adw.Application):
     def __init__(self):
         super().__init__(application_id="org.luminos." + "".join(c for c in a.id if c.isalnum()))
         GLib.set_prgname(a.id); GLib.set_application_name(a.title)
+    def traffic_lights(self):
+        """Mac-style window buttons on the left, matching the system title bars."""
+        Gtk.Settings.get_default().set_property("gtk-decoration-layout", "close,minimize,maximize:")
+        css = Gtk.CssProvider()
+        try:
+            css.load_from_path("/usr/share/luminos/ui/traffic-lights.css")
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        except Exception:
+            pass
+
     def do_activate(self):
+        self.traffic_lights()
         if self.get_active_window():
             self.get_active_window().present(); return
         win = Adw.ApplicationWindow(application=self, title=a.title); win.set_default_size(w_, h_)

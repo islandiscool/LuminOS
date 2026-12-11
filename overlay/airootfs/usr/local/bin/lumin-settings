@@ -18,7 +18,7 @@ CONF = os.path.join(HOME, ".config", "luminos")
 
 import gi
 gi.require_version("Gtk", "4.0"); gi.require_version("WebKit", "6.0"); gi.require_version("Adw", "1")
-from gi.repository import Gtk, WebKit, Adw, GLib
+from gi.repository import Gtk, Gdk, WebKit, Adw, GLib
 
 
 def sh(*a, timeout=20):
@@ -279,7 +279,18 @@ class App(Adw.Application):
         super().__init__(application_id="org.luminos.Settings")
         GLib.set_prgname("lumin-settings"); GLib.set_application_name("Settings")
 
+    def traffic_lights(self):
+        """Mac-style window buttons on the left, matching the system title bars."""
+        Gtk.Settings.get_default().set_property("gtk-decoration-layout", "close,minimize,maximize:")
+        css = Gtk.CssProvider()
+        try:
+            css.load_from_path("/usr/share/luminos/ui/traffic-lights.css")
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        except Exception:
+            pass
+
     def do_activate(self):
+        self.traffic_lights()
         if self.get_active_window():
             self.get_active_window().present(); return
         win = Adw.ApplicationWindow(application=self, title="Settings")

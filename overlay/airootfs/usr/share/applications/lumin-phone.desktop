@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Phone
+GenericName=Phone
+Comment=Make and take calls and send texts from your phone
+Exec=lumin-phone
+Icon=lumin-phone
+Terminal=false
+StartupWMClass=lumin-phone
+Categories=Network;Telephony;
+Keywords=calls;texts;sms;iphone;android;bluetooth;

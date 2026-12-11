@@ -227,3 +227,10 @@ kvantum
 pciutils
 usbutils
 curl
+
+## Phone: texts over Bluetooth (MAP via obexd); calls use PipeWire telephony (already in pipewire)
+bluez-obex
+android-tools
+scrcpy
+freerdp
+podman-compose

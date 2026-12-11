@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Windows Apps: real Windows programs in their own windows on the LuminOS desktop.
+#
+# How: WinBoat (github.com/TibixDev/winboat, MIT) runs a real copy of Windows in the background (a VM inside a
+# Podman container, installed automatically from Microsoft's own download) and shows each Windows program as
+# its own window through RemoteApp. Because it is real Windows, almost everything works: Office, Adobe, the
+# Microsoft Store. It is not an emulator and not Wine.
+# Needs: a CPU with virtualization turned on, about 32 GB of free space, and 8 GB of memory or more.
+# WinBoat is downloaded from its official GitHub releases the first time, into ~/.local/share/luminos/winboat.
+set -uo pipefail
+DIR=${XDG_DATA_HOME:-$HOME/.local/share}/luminos/winboat
+APP=$DIR/WinBoat.AppImage
+say(){ kdialog --title "Windows Apps" "$@"; }
+
+# 1. can this PC run Windows alongside LuminOS?
+problems=()
+[[ -e /dev/kvm ]] || problems+=("Virtualization is off. Turn on Intel VT-x or AMD-V (SVM) in your PC's firmware settings.")
+mem=$(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo)
+(( mem >= 7 )) || problems+=("Windows needs about 8 GB of memory; this PC has ${mem} GB.")
+free=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
+(( free >= 32 )) || problems+=("Windows needs about 32 GB of free space; you have ${free} GB.")
+if ((${#problems[@]})); then
+  say --sorry "Windows Apps can't run on this PC yet:\n\n$(printf '• %s\n' "${problems[@]}")\n\nFor simple Windows programs, double-click the .exe instead: LuminOS opens many of them directly."
+  exit 1
+fi
+groups | grep -qw kvm || pkexec usermod -aG kvm "$USER" 2>/dev/null || true
+
+# 2. get WinBoat the first time
+if [[ ! -x $APP ]]; then
+  say --yesno "Windows Apps runs real Windows programs in their own windows, next to your other apps.\n\nThe first time, LuminOS downloads WinBoat (about 150 MB). WinBoat then sets up Windows for you (about 6 GB, downloaded from Microsoft). It takes 20–40 minutes, once.\n\nSet it up now?" || exit 0
+  mkdir -p "$DIR"
+  url=$(curl -fsSL https://api.github.com/repos/TibixDev/winboat/releases/latest | python3 -c '
+import json,sys
+a=[x["browser_download_url"] for x in json.load(sys.stdin).get("assets",[]) if x["name"].endswith(".AppImage") and ("x86_64" in x["name"] or "amd64" in x["name"] or "x64" in x["name"])]
+print(a[0] if a else "")')
+  if [[ -z $url ]]; then say --sorry "Couldn't reach WinBoat's download page. Check your internet connection and try again."; exit 1; fi
+  notify-send -a "Windows Apps" -i lumin-windows "Downloading WinBoat" "About 150 MB. Windows Apps opens when it's done."
+  curl -fsSL -o "$APP.part" "$url" && mv "$APP.part" "$APP" && chmod +x "$APP"
+  [[ -x $APP ]] || { rm -f "$APP.part"; say --sorry "The download didn't finish. Try again."; exit 1; }
+fi
+
+# 3. Podman stands in for Docker (WinBoat supports both); make sure its socket is up for this user
+systemctl --user enable --now podman.socket >/dev/null 2>&1 || true
+export DOCKER_HOST=unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock
+exec "$APP" "$@"

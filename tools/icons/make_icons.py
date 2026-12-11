@@ -142,12 +142,9 @@ ICONS.append(icon("lumin-preview", "#7fc1ff", "#3a7fe9", '''
 <circle cx="586" cy="606" r="86" fill="#eaf3ff" stroke="#3a7fe9" stroke-width="30"/>
 <path d="M650 670l70 70" stroke="#3a7fe9" stroke-width="40" stroke-linecap="round"/>'''))
 
-# Phone Link: a phone, linked
+# Phone: a handset
 ICONS.append(icon("lumin-phone", "#5de08a", "#1fa64e", '''
-<rect x="384" y="262" width="256" height="500" rx="64" fill="url(#gw)"/>
-<rect x="414" y="310" width="196" height="380" rx="26" fill="#1fa64e" opacity=".18"/>
-<rect x="476" y="714" width="72" height="16" rx="8" fill="#9ad9ae"/>
-<path d="M512 430v90M470 478l42 42 42-42" fill="none" stroke="#1fa64e" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>'''))
+<path transform="translate(262 262) scale(20.8)" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z" fill="url(#gw)"/>'''))
 
 # Dashboard: four widgets
 ICONS.append(icon("lumin-dashboard", "#ffffff", "#eceef6", '''
@@ -160,6 +157,14 @@ ICONS.append(icon("lumin-install", "#9a8cff", "#5a43f0", f'''
 <rect x="290" y="560" width="444" height="176" rx="48" fill="url(#gw)"/>
 <circle cx="664" cy="648" r="18" fill="#6a55f6"/>
 <path d="M512 260v230M432 412l80 80 80-80" fill="none" stroke="#fff" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>'''))
+
+# Windows Apps: four panes in a window
+ICONS.append(icon("lumin-windows", "#58b4ff", "#1f6fe0", '''
+<rect x="282" y="306" width="460" height="412" rx="54" fill="url(#gw)"/>
+<rect x="282" y="306" width="460" height="72" rx="36" fill="#dbe9ff"/><rect x="282" y="342" width="460" height="36" fill="#dbe9ff"/>
+<circle cx="330" cy="342" r="11" fill="#ff5f57"/><circle cx="366" cy="342" r="11" fill="#febc2e"/><circle cx="402" cy="342" r="11" fill="#28c840"/>
+<rect x="336" y="430" width="250" height="196" rx="26" fill="#9cc6ff"/>
+<rect x="430" y="490" width="262" height="186" rx="26" fill="#2f7cf0"/><rect x="430" y="490" width="262" height="40" rx="20" fill="#5a98f5"/><rect x="430" y="510" width="262" height="20" fill="#5a98f5"/>'''))
 
 # About: the mark on white
 MARK_BODY = '''<path d="M492 742C352 720 268 590 300 420c4-20 26-24 36-6 32 128 82 216 156 262z" fill="url(#ml)"/>

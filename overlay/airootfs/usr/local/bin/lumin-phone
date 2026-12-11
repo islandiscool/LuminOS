@@ -1,22 +1,225 @@
-#!/usr/bin/env bash
-# Link your phone to LuminOS over the local network with a QR code — notifications, calls,
-# clipboard, file send, and (Android) reply to SMS. Built on KDE Connect, which both phones support.
-# Honest limits: Android allows notifications, call alerts, SMS reply and screen-mirror.
-# iPhone (iOS) allows notifications, clipboard and file transfer only — Apple does not permit
-# third-party apps to read iMessage, place calls, or mirror the whole screen. We never pretend otherwise.
-set -euo pipefail
-case ${1:-pair} in
-  pair)
-    command -v kdeconnect-app >/dev/null || { echo "Install: lumin-store install kdeconnect"; exit 1; }
-    ip=$(ip route get 1.1.1.1 2>/dev/null | awk '{print $7;exit}')
-    name=$(kdeconnectctl --id 2>/dev/null || hostname)
-    echo "On your phone, install 'KDE Connect' (Android: Play Store / F-Droid · iPhone: App Store),"
-    echo "connect it to the same Wi-Fi, and scan this code:"
-    payload="kdeconnect://pair?name=$(hostname)&id=${name}"
-    if command -v qrencode >/dev/null; then qrencode -t ANSIUTF8 "$payload"; else echo "  $payload"; fi
-    setsid kdeconnect-app >/dev/null 2>&1 &
-    echo "…or open the KDE Connect window that just appeared and tap your phone." ;;
-  send)  kdeconnect-cli -d "$(kdeconnect-cli -a --id-only|head -1)" --share "${2:?file}";;
-  ring)  kdeconnect-cli -d "$(kdeconnect-cli -a --id-only|head -1)" --ring;;
-  *) sed -n '2,9p' "$0"|sed 's/^# \{0,1\}//';;
-esac
+#!/usr/bin/env python3
+"""Phone: calls and texts from your phone, on this PC.
+
+How it works (no cloud, no account): the phone pairs with this PC over Bluetooth like it would with a car.
+  Calls  - PipeWire's hands-free support (org.pipewire.Telephony): dial, answer, hang up; the audio goes
+           through this PC's speakers and microphone (lumin-phoned does that part).
+  Texts  - Bluetooth MAP through BlueZ's obexd (org.bluez.obex): read the inbox, send a message.
+  Android extras - KDE Connect (notifications, files, clipboard) and scrcpy (the phone's screen, over USB).
+Works with iPhone and Android for calls and texts. iPhone screen mirroring and iMessage-only features
+aren't available to anything that isn't a Mac.
+
+  lumin-phone                         open the app
+  lumin-phone --json inbox <MAC>      print the inbox as JSON (used by lumin-phoned)
+"""
+import json, os, re, shutil, subprocess, sys, tempfile, threading, time
+import gi
+gi.require_version("Gtk", "4.0"); gi.require_version("WebKit", "6.0"); gi.require_version("Adw", "1")
+from gi.repository import Gtk, Gdk, WebKit, Adw, GLib, Gio
+
+PAGE = "/usr/share/luminos/phone/index.html"
+DATA = os.path.join(GLib.get_user_data_dir(), "luminos", "phone")
+TEL = "org.pipewire.Telephony"
+
+
+def sh(*a, timeout=15):
+    try:
+        return subprocess.run(a, capture_output=True, text=True, timeout=timeout).stdout
+    except Exception:
+        return ""
+
+
+def bus():
+    return Gio.bus_get_sync(Gio.BusType.SESSION, None)
+
+
+# ---------------------------------------------------------------- the phone itself
+def phones():
+    out = []
+    for line in sh("bluetoothctl", "devices", "Paired").splitlines():
+        m = re.match(r"Device (\S+) (.+)", line)
+        if not m:
+            continue
+        info = sh("bluetoothctl", "info", m.group(1))
+        if "Icon: phone" in info:
+            out.append({"mac": m.group(1), "name": m.group(2), "connected": "Connected: yes" in info})
+    return out
+
+
+def gateways():
+    """Phones connected for calls, from PipeWire's telephony service."""
+    try:
+        r = bus().call_sync(TEL, "/org/pipewire/Telephony", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects",
+                            None, GLib.VariantType("(a{oa{sa{sv}}})"), 0, 3000, None)
+        objs = r.unpack()[0]
+    except Exception:
+        return [], []
+    ags = [p for p, i in objs.items() if "org.pipewire.Telephony.AudioGateway1" in i]
+    calls = [{"path": p, "state": i["org.pipewire.Telephony.Call1"].get("State", ""),
+              "number": i["org.pipewire.Telephony.Call1"].get("LineIdentification", ""),
+              "name": i["org.pipewire.Telephony.Call1"].get("Name", "")}
+             for p, i in objs.items() if "org.pipewire.Telephony.Call1" in i]
+    return ags, calls
+
+
+def status():
+    ags, calls = gateways()
+    android = bool(shutil.which("kdeconnect-cli")) and "paired and reachable" in sh("kdeconnect-cli", "-l")
+    return {"phones": phones(), "calls": calls, "callReady": bool(ags), "android": android,
+            "adb": bool(shutil.which("scrcpy")) and "\tdevice" in sh("adb", "devices") if shutil.which("adb") else False}
+
+
+def history():
+    try:
+        return json.load(open(os.path.join(DATA, "calls.json")))
+    except Exception:
+        return []
+
+
+def dial(number):
+    number = re.sub(r"[^0-9+*#]", "", number or "")
+    ags, _ = gateways()
+    if not number or not ags:
+        return False
+    try:
+        bus().call_sync(TEL, ags[0], "org.pipewire.Telephony.AudioGateway1", "Dial", GLib.Variant("(s)", (number,)), None, 0, 15000, None)
+        return True
+    except Exception:
+        return False
+
+
+def call_do(path, method):
+    if not str(path).startswith("/org/pipewire/Telephony/") or method not in ("Answer", "Hangup"):
+        return False
+    try:
+        bus().call_sync(TEL, path, "org.pipewire.Telephony.Call1", method, None, None, 0, 10000, None)
+        return True
+    except Exception:
+        return False
+
+
+# ---------------------------------------------------------------- texts over Bluetooth MAP
+def map_session(mac):
+    b = bus()
+    r = b.call_sync("org.bluez.obex", "/org/bluez/obex", "org.bluez.obex.Client1", "CreateSession",
+                    GLib.Variant("(sa{sv})", (mac, {"Target": GLib.Variant("s", "map")})), GLib.VariantType("(o)"), 0, 20000, None)
+    s = r.unpack()[0]
+    b.call_sync("org.bluez.obex", s, "org.bluez.obex.MessageAccess1", "SetFolder", GLib.Variant("(s)", ("telecom/msg",)), None, 0, 10000, None)
+    return b, s
+
+
+def map_close(b, s):
+    try:
+        b.call_sync("org.bluez.obex", "/org/bluez/obex", "org.bluez.obex.Client1", "RemoveSession", GLib.Variant("(o)", (s,)), None, 0, 5000, None)
+    except Exception:
+        pass
+
+
+def inbox(mac, folder="inbox", count=60):
+    b, s = map_session(mac)
+    try:
+        r = b.call_sync("org.bluez.obex", s, "org.bluez.obex.MessageAccess1", "ListMessages",
+                        GLib.Variant("(sa{sv})", (folder, {"MaxCount": GLib.Variant("q", count)})), GLib.VariantType("(a{oa{sv}})"), 0, 30000, None)
+        out = []
+        for path, p in r.unpack()[0].items():
+            out.append({"id": f"{folder}:{p.get('Timestamp', '')}:{p.get('SenderAddress', '') or p.get('RecipientAddress', '')}",
+                        "from": p.get("Sender") or p.get("SenderAddress", ""), "address": p.get("SenderAddress") or p.get("RecipientAddress", ""),
+                        "to": p.get("Recipient", ""), "text": p.get("Subject", ""), "at": p.get("Timestamp", ""), "read": bool(p.get("Read")),
+                        "sent": folder == "sent"})
+        return out
+    finally:
+        map_close(b, s)
+
+
+def send_text(mac, number, text):
+    number = re.sub(r"[^0-9+]", "", number or "")
+    if not number or not text:
+        return False
+    body = f"BEGIN:MSG\r\n{text}\r\nEND:MSG\r\n"
+    bmsg = ("BEGIN:BMSG\r\nVERSION:1.0\r\nSTATUS:READ\r\nTYPE:SMS_GSM\r\nFOLDER:telecom/msg/outbox\r\n"
+            "BEGIN:VCARD\r\nVERSION:2.1\r\nN:\r\nEND:VCARD\r\nBEGIN:BENV\r\nBEGIN:VCARD\r\nVERSION:2.1\r\n"
+            f"TEL:{number}\r\nEND:VCARD\r\nBEGIN:BBODY\r\nCHARSET:UTF-8\r\nLENGTH:{len(body.encode())}\r\n{body}"
+            "END:BBODY\r\nEND:BENV\r\nEND:BMSG\r\n")
+    f = tempfile.NamedTemporaryFile("w", suffix=".bmsg", delete=False, dir=GLib.get_user_runtime_dir() or None)
+    f.write(bmsg); f.close()
+    b, s = map_session(mac)
+    try:
+        b.call_sync("org.bluez.obex", s, "org.bluez.obex.MessageAccess1", "PushMessage",
+                    GLib.Variant("(ssa{sv})", (f.name, "outbox", {})), GLib.VariantType("(oa{sv})"), 0, 30000, None)
+        time.sleep(2)
+        return True
+    except Exception:
+        return False
+    finally:
+        map_close(b, s); os.unlink(f.name)
+
+
+if len(sys.argv) > 2 and sys.argv[1] == "--json":
+    try:
+        print(json.dumps(inbox(sys.argv[3]) if sys.argv[2] == "inbox" else []))
+    except Exception:
+        print("[]")
+    sys.exit(0)
+
+
+def act(cmd, a):
+    if cmd == "status": return status()
+    if cmd == "history": return history()
+    if cmd == "dial": return dial(a.get("number", ""))
+    if cmd == "answer": return call_do(a.get("path"), "Answer")
+    if cmd == "hangup": return call_do(a.get("path"), "Hangup")
+    if cmd == "pair":
+        sh("bluetoothctl", "discoverable", "on")
+        subprocess.Popen(["bluedevil-wizard"] if shutil.which("bluedevil-wizard") else ["lumin-settings", "bluetooth"]); return True
+    if cmd == "texts":
+        mac = a.get("mac", "")
+        try:
+            return inbox(mac, "inbox") + inbox(mac, "sent", 30)
+        except Exception as e:
+            return {"error": "Couldn't read messages. On iPhone, turn on Show Notifications for this PC in Bluetooth settings; on Android, allow Message access."}
+    if cmd == "send": return send_text(a.get("mac", ""), a.get("number", ""), a.get("text", ""))
+    if cmd == "mirror":
+        subprocess.Popen(["scrcpy", "--window-title", "Your phone"]); return True
+    if cmd == "kdeconnect":
+        subprocess.Popen(["kdeconnect-app"]); return True
+    return False
+
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.luminos.Phone")
+        GLib.set_prgname("lumin-phone"); GLib.set_application_name("Phone")
+
+    def do_activate(self):
+        Gtk.Settings.get_default().set_property("gtk-decoration-layout", "close,minimize,maximize:")
+        css = Gtk.CssProvider()
+        try:
+            css.load_from_path("/usr/share/luminos/ui/traffic-lights.css")
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        except Exception:
+            pass
+        if self.get_active_window():
+            self.get_active_window().present(); return
+        win = Adw.ApplicationWindow(application=self, title="Phone"); win.set_default_size(980, 660); win.set_size_request(720, 480)
+        ucm = WebKit.UserContentManager(); ucm.register_script_message_handler("luminos", None)
+        ucm.connect("script-message-received::luminos", self.on_msg)
+        self.view = WebKit.WebView(user_content_manager=ucm)
+        tv = Adw.ToolbarView(); hb = Adw.HeaderBar(); hb.add_css_class("flat"); hb.set_title_widget(Gtk.Label(label=""))
+        tv.add_top_bar(hb); tv.set_extend_content_to_top_edge(True); tv.set_content(self.view); win.set_content(tv)
+        self.view.load_uri("file://" + PAGE); win.present()
+
+    def on_msg(self, ucm, value):
+        try:
+            m = json.loads(value.to_string())
+        except Exception:
+            return
+        def work():
+            try:
+                res = act(m.get("cmd", ""), m.get("args") or {})
+            except Exception as e:
+                res = {"error": str(e)}
+            GLib.idle_add(lambda: self.view.evaluate_javascript(f"window.reply({json.dumps(m.get('id'))}, {json.dumps(res)})", -1, None, None, None))
+        threading.Thread(target=work, daemon=True).start()
+
+
+sys.exit(App().run([sys.argv[0]]))

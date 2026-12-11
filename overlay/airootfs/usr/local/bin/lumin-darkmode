@@ -4,12 +4,18 @@
 # even apps that don't honor the portal render dark. Honest: a few apps hard-code
 # their own light theme and can't be forced without breaking them; those are left.
 set -euo pipefail
+# title bars follow light/dark (only when the WhiteSur decoration is installed)
+deco(){ [[ -d /usr/share/aurorae/themes/WhiteSur ]] || return 0
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "$1"
+  qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true; }
 on() {
   command -v gsettings >/dev/null && {
     gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
     gsettings set org.gnome.desktop.interface gtk-theme 'Breeze-Dark' 2>/dev/null || true; }
   command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme LuminOSDark 2>/dev/null || true
   command -v plasma-apply-desktoptheme >/dev/null && plasma-apply-desktoptheme WhiteSur-dark >/dev/null 2>&1 || true
+  deco __aurorae__svg__WhiteSur-dark
   mkdir -p "$HOME/.config/Kvantum"; printf '[General]\ntheme=WhiteSurDark\n' > "$HOME/.config/Kvantum/kvantum.kvconfig"
   # force overrides for stragglers (written to the user environment)
   local env="$HOME/.config/environment.d/90-luminos-dark.conf"; mkdir -p "$(dirname "$env")"
@@ -23,6 +29,7 @@ off() {
   command -v gsettings >/dev/null && gsettings set org.gnome.desktop.interface color-scheme 'default' 2>/dev/null || true
   command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme LuminOSLight 2>/dev/null || true
   command -v plasma-apply-desktoptheme >/dev/null && plasma-apply-desktoptheme WhiteSur >/dev/null 2>&1 || true
+  deco __aurorae__svg__WhiteSur
   mkdir -p "$HOME/.config/Kvantum"; printf '[General]\ntheme=WhiteSur\n' > "$HOME/.config/Kvantum/kvantum.kvconfig"
   rm -f "$HOME/.config/environment.d/90-luminos-dark.conf"
   echo "Dark mode off (purple + white)."

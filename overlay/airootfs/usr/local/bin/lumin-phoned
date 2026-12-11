@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""lumin-phoned: the part of Phone that runs all the time in your session.
+
+Your phone connects to this PC over Bluetooth the way it connects to a car: as a hands-free device.
+PipeWire's Bluetooth support then publishes the phone's calls on D-Bus (org.pipewire.Telephony), and
+this daemon:
+  * shows an incoming call as a notification with Answer and Decline,
+  * while a call is up, plays the caller through this PC's speakers and sends this PC's microphone to the
+    phone (two PipeWire loopbacks),
+  * keeps a call history for the Phone app (~/.local/share/luminos/phone/calls.json),
+  * checks for new text messages over Bluetooth MAP every 30 s when a phone is connected and shows them.
+"""
+import json, os, re, subprocess, time
+import gi
+from gi.repository import Gio, GLib
+
+TEL = "org.pipewire.Telephony"
+TEL_ROOT = "/org/pipewire/Telephony"
+CALL_IF = "org.pipewire.Telephony.Call1"
+DATA = os.path.join(GLib.get_user_data_dir(), "luminos", "phone")
+os.makedirs(DATA, exist_ok=True)
+LOG = os.path.join(DATA, "calls.json")
+
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+calls = {}          # path -> {"number","name","state","start","dir"}
+notes = {}          # notification id -> call path
+loops = []          # running pw-loopback processes
+
+
+def history_add(entry):
+    try:
+        h = json.load(open(LOG))
+    except Exception:
+        h = []
+    h.insert(0, entry)
+    json.dump(h[:200], open(LOG, "w"))
+
+
+def notify(summary, body, actions=(), urgency=1, replaces=0, icon="lumin-phone"):
+    hints = {"urgency": GLib.Variant("y", urgency), "category": GLib.Variant("s", "call.incoming" if actions else "im.received"),
+             "desktop-entry": GLib.Variant("s", "lumin-phone")}
+    if actions:
+        hints["resident"] = GLib.Variant("b", True)
+        hints["sound-name"] = GLib.Variant("s", "phone-incoming-call")
+    r = bus.call_sync("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify",
+                      GLib.Variant("(susssasa{sv}i)", ("Phone", replaces, icon, summary, body, list(actions), hints, 0 if actions else 8000)),
+                      GLib.VariantType("(u)"), 0, -1, None)
+    return r.unpack()[0]
+
+
+def close_note(nid):
+    try:
+        bus.call_sync("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications",
+                      "CloseNotification", GLib.Variant("(u)", (nid,)), None, 0, -1, None)
+    except Exception:
+        pass
+
+
+def call_method(path, method):
+    try:
+        bus.call_sync(TEL, path, CALL_IF, method, None, None, 0, 10000, None)
+    except Exception as e:
+        print("call", method, "failed:", e, flush=True)
+
+
+# ---------------------------------------------------------------- call audio
+def bluez_nodes():
+    try:
+        objs = json.loads(subprocess.run(["pw-dump"], capture_output=True, text=True, timeout=10).stdout or "[]")
+    except Exception:
+        return None, None
+    src = sink = None
+    for o in objs:
+        p = (o.get("info") or {}).get("props") or {}
+        if p.get("device.api") != "bluez5":
+            continue
+        name, cls = p.get("node.name", ""), p.get("media.class", "")
+        if cls == "Audio/Source" and name:
+            src = name          # the caller's voice, from the phone
+        elif cls == "Audio/Sink" and name:
+            sink = name         # what the phone hears
+    return src, sink
+
+
+def audio_on():
+    if loops:
+        return
+    for _ in range(10):           # the SCO link takes a moment to appear
+        src, sink = bluez_nodes()
+        if src and sink:
+            break
+        time.sleep(0.5)
+    if not (src and sink):
+        print("call audio: phone audio nodes not found", flush=True)
+        return
+    loops.append(subprocess.Popen(["pw-loopback", "-n", "lumin-phone-in", "-C", src], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+    loops.append(subprocess.Popen(["pw-loopback", "-n", "lumin-phone-out", "-P", sink], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+
+
+def audio_off():
+    while loops:
+        p = loops.pop()
+        p.terminate()
+
+
+# ---------------------------------------------------------------- calls
+def props_of(path):
+    try:
+        r = bus.call_sync(TEL, path, "org.freedesktop.DBus.Properties", "GetAll", GLib.Variant("(s)", (CALL_IF,)),
+                          GLib.VariantType("(a{sv})"), 0, 5000, None)
+        return r.unpack()[0]
+    except Exception:
+        return {}
+
+
+def update(path, props):
+    c = calls.setdefault(path, {"number": "", "name": "", "state": "", "start": None, "dir": None, "note": 0})
+    c["number"] = props.get("LineIdentification", c["number"]) or c["number"]
+    c["name"] = props.get("Name", c["name"]) or c["name"]
+    st = props.get("State", c["state"])
+    if st == c["state"]:
+        return
+    prev, c["state"] = c["state"], st
+    who = c["name"] or c["number"] or "Unknown caller"
+    if st in ("incoming", "waiting"):
+        c["dir"] = "in"
+        c["note"] = notify(who, "Incoming call on your phone", ["answer", "Answer", "decline", "Decline"], urgency=2)
+        notes[c["note"]] = path
+    elif st in ("dialing", "alerting"):
+        c["dir"] = c["dir"] or "out"
+    elif st == "active":
+        if c["note"]:
+            close_note(c["note"])
+        c["start"] = c["start"] or time.time()
+        audio_on()
+    elif st == "disconnected":
+        if c["note"]:
+            close_note(c["note"])
+        dur = int(time.time() - c["start"]) if c["start"] else 0
+        missed = c["dir"] == "in" and not c["start"]
+        history_add({"number": c["number"], "name": c["name"], "dir": c["dir"] or "in", "missed": missed, "at": int(time.time()), "seconds": dur})
+        if missed:
+            notify("Missed call", who)
+        if not any(x["state"] == "active" for p, x in calls.items() if p != path):
+            audio_off()
+        calls.pop(path, None)
+
+
+def on_signal(conn, sender, path, iface, signal, params):
+    if signal == "InterfacesAdded":
+        obj, ifaces = params.unpack()
+        if CALL_IF in ifaces:
+            update(obj, ifaces[CALL_IF])
+    elif signal == "InterfacesRemoved":
+        obj, ifaces = params.unpack()
+        if CALL_IF in ifaces and obj in calls:
+            update(obj, {"State": "disconnected"})
+    elif signal == "PropertiesChanged" and params.unpack()[0] == CALL_IF:
+        update(path, params.unpack()[1])
+
+
+def on_action(conn, sender, path, iface, signal, params):
+    nid, action = params.unpack()
+    call = notes.pop(nid, None)
+    if call:
+        call_method(call, "Answer" if action == "answer" else "Hangup")
+
+
+bus.signal_subscribe(TEL, "org.freedesktop.DBus.ObjectManager", None, None, None, Gio.DBusSignalFlags.NONE, on_signal)
+bus.signal_subscribe(TEL, "org.freedesktop.DBus.Properties", "PropertiesChanged", None, None, Gio.DBusSignalFlags.NONE, on_signal)
+bus.signal_subscribe("org.freedesktop.Notifications", "org.freedesktop.Notifications", "ActionInvoked", "/org/freedesktop/Notifications",
+                     None, Gio.DBusSignalFlags.NONE, on_action)
+
+
+# ---------------------------------------------------------------- texts (Bluetooth MAP, through BlueZ's obexd)
+SEEN = os.path.join(DATA, "seen.json")
+try:
+    seen = set(json.load(open(SEEN)))
+except Exception:
+    seen = set()
+
+
+def connected_phone():
+    out = subprocess.run(["bluetoothctl", "devices", "Connected"], capture_output=True, text=True).stdout
+    for line in out.splitlines():
+        m = re.match(r"Device (\S+) (.+)", line)
+        if m and "phone" in subprocess.run(["bluetoothctl", "info", m.group(1)], capture_output=True, text=True).stdout:
+            return m.group(1)
+    return None
+
+
+def check_texts():
+    mac = connected_phone()
+    if not mac:
+        return True
+    try:
+        r = subprocess.run(["lumin-phone", "--json", "inbox", mac], capture_output=True, text=True, timeout=40)
+        msgs = json.loads(r.stdout or "[]")
+    except Exception:
+        return True
+    first = not seen
+    for m in msgs:
+        key = m.get("id")
+        if key and key not in seen:
+            seen.add(key)
+            if not first and not m.get("read"):
+                notify(m.get("from") or "New message", m.get("text") or m.get("subject") or "")
+    json.dump(sorted(seen)[-2000:], open(SEEN, "w"))
+    return True
+
+
+GLib.timeout_add_seconds(30, check_texts)
+GLib.timeout_add_seconds(8, lambda: (check_texts(), False)[1])
+print("lumin-phoned: listening for calls and texts", flush=True)
+GLib.MainLoop().run()

@@ -7,3 +7,4 @@ Icon=lumin-phone
 Terminal=false
 StartupNotify=true
 Categories=Network;
+NoDisplay=true

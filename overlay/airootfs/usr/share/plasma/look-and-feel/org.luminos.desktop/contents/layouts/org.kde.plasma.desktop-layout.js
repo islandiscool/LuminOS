@@ -45,7 +45,7 @@ tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
     "applications:firefox.desktop",
     "applications:lumin-store.desktop",
-    "applications:lumix.desktop",
+    "applications:lumix.desktop", "applications:lumin-phone.desktop",
     "applications:org.kde.gwenview.desktop",
     "applications:org.kde.kate.desktop",
     "applications:lumin-settings.desktop"
