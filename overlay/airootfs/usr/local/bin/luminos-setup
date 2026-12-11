@@ -7,7 +7,7 @@ applies them with the same system commands the old dialog scripts used.
 Runs once per user. Reopen with: luminos-setup --again
 If GTK/WebKit aren't available it falls back to the older dialog-based setup.
 """
-import json, os, pwd, shutil, subprocess, sys, threading
+import json, os, pwd, shutil, subprocess, sys, threading, time
 
 HOME = os.path.expanduser("~")
 FLAG = os.path.join(HOME, ".config", "luminos-setup-done")
@@ -96,6 +96,32 @@ def apply(s, regions):
     for p in (FLAG, os.path.join(HOME, ".config", "luminos-onboarding-done"), os.path.join(HOME, ".config", "luminos-welcome-done")):
         open(p, "a").close()
     return ok
+
+
+def drivers(emit):
+    """Find this PC's hardware and install what it needs, telling the page about each item as it goes."""
+    if not shutil.which("luminos-drivers"):
+        return
+    if os.path.isdir("/run/archiso"):      # live USB: everything loads from the USB itself
+        try:
+            items = json.loads(subprocess.run(["luminos-drivers", "--json"], capture_output=True, text=True, timeout=60).stdout)
+        except Exception:
+            return
+        emit({"items": items})
+        for i in range(len(items)):
+            time.sleep(0.18); emit({"i": i, "state": "included"})
+        emit({"done": True, "live": True}); return
+    root = ["sudo", "-n"] if subprocess.call(["sudo", "-n", "true"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0 else ["pkexec"]
+    try:
+        p = subprocess.Popen(root + ["/usr/local/bin/luminos-drivers", "--install"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        for line in p.stdout:
+            try:
+                emit(json.loads(line))
+            except ValueError:
+                pass
+        p.wait(timeout=3600)
+    except Exception:
+        emit({"done": False})
 
 
 def net_scan():
@@ -187,9 +213,13 @@ class Setup(Adw.Application):
         if t == "legal":
             subprocess.Popen(["luminos-legal", "terms" if msg.get("doc") == "terms" else "privacy"])
         elif t == "finish":
+            def js(code):
+                GLib.idle_add(lambda: self.view.evaluate_javascript(code, -1, None, None, None))
             def work():
                 ok = apply(msg.get("data", {}), self.regions)
-                GLib.idle_add(lambda: self.view.evaluate_javascript(f"window.applied({'true' if ok else 'false'})", -1, None, None, None))
+                drivers(lambda d: js(f"window.drv({json.dumps(d)})"))
+                time.sleep(1.6)   # let the last ticks be seen
+                js(f"window.applied({'true' if ok else 'false'})")
             threading.Thread(target=work, daemon=True).start()
         elif t == "net-scan":
             def scan():

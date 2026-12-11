@@ -1,0 +1,13 @@
+[Unit]
+Description=Install the drivers this PC needs (after Setup, once online)
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=!/run/archiso
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/luminos-drivers --auto
+TimeoutStartSec=30min
+
+[Install]
+WantedBy=multi-user.target

@@ -1,30 +1,215 @@
-#!/usr/bin/env bash
-# luminos-drivers: detect hardware and install the right drivers (NVIDIA, Broadcom Wi-Fi, CPU microcode).
-#   luminos-drivers           show what would be installed
-#   sudo luminos-drivers --install
-set -uo pipefail
-want=(); notes=()
-gpu=$(lspci -nn | grep -Ei 'vga|3d|display')
-if grep -qi nvidia <<<"$gpu"; then
-  # Open kernel modules support Turing (GTX 16xx / RTX 20xx) and newer.
-  if grep -Eqi 'RTX|GTX 16|TU1|GA1|AD1|GB2|\[10de:(1e|1f|2[0-9a-f])' <<<"$gpu"; then
-    want+=(nvidia-open nvidia-utils nvidia-settings); grep -q '^\[multilib\]' /etc/pacman.conf && want+=(lib32-nvidia-utils)
-  else
-    notes+=("Older NVIDIA card: the open-source nouveau driver stays in use. For full speed install the legacy driver from the AUR (nvidia-580xx-dkms or older).")
-  fi
-fi
-grep -qi 'BCM43' < <(lspci -nn) && want+=(broadcom-wl-dkms linux-headers)
-grep -qi GenuineIntel /proc/cpuinfo && want+=(intel-ucode)
-grep -qi AuthenticAMD /proc/cpuinfo && want+=(amd-ucode)
-grep -qi 'Intel' <<<"$gpu" && want+=(intel-media-driver vulkan-intel)
-grep -Eqi 'AMD|ATI' <<<"$gpu" && want+=(vulkan-radeon libva-mesa-driver)
-echo "Graphics: ${gpu:-none found}"
-missing=(); for p in "${want[@]}"; do pacman -Q "$p" &>/dev/null || missing+=("$p"); done
-((${#missing[@]})) && echo "Drivers to install: ${missing[*]}" || echo "All recommended drivers are installed."
-for n in "${notes[@]}"; do echo "Note: $n"; done
-if [[ "${1:-}" == --install && ${#missing[@]} -gt 0 ]]; then
-  [[ $EUID -eq 0 ]] || exec sudo "$0" --install
-  [[ -d /run/archiso ]] && { echo "Live session: drivers load from the ISO; installing happens on your installed system."; exit 0; }
-  snapper -c root create --description "Before driver install" 2>/dev/null || true
-  pacman -Syu --needed --noconfirm "${missing[@]}" && echo "Done. Restart to use the new drivers."
-fi
+#!/usr/bin/env python3
+"""luminos-drivers: look at this PC's hardware and give it exactly the drivers it needs.
+
+  luminos-drivers              list what this PC has and what it needs (plain text)
+  luminos-drivers --json       the same, for LuminOS Setup
+  luminos-drivers --install    install what's missing and turn on the services it needs (as root)
+                               prints one JSON line per item as it goes, then {"done": ...}
+  luminos-drivers --auto       like --install, quietly; used by luminos-drivers.service once online
+
+Everything is read from the hardware itself (PCI and USB IDs, the CPU, DMI chassis type, the
+hypervisor). Nothing is guessed from the model name. Packages come from the official Arch repos;
+anything that only exists outside them is reported as a note, never installed silently.
+"""
+import json, os, re, shutil, subprocess, sys
+
+
+def sh(*a):
+    try:
+        return subprocess.run(a, capture_output=True, text=True, timeout=30).stdout
+    except Exception:
+        return ""
+
+
+def have(pkg):
+    return subprocess.call(["pacman", "-Q", pkg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0
+
+
+VENDORS = [("NVIDIA Corporation", "NVIDIA"), ("Advanced Micro Devices, Inc. [AMD/ATI]", "AMD"), ("Advanced Micro Devices, Inc. [AMD]", "AMD"),
+           ("Intel Corporation", "Intel"), ("Broadcom Inc. and subsidiaries", "Broadcom"), ("Broadcom Corporation", "Broadcom"),
+           ("Realtek Semiconductor Co., Ltd.", "Realtek"), ("Qualcomm Atheros", "Qualcomm"), ("Qualcomm Technologies, Inc", "Qualcomm"),
+           ("MEDIATEK Corp.", "MediaTek"), ("Red Hat, Inc.", ""), ("VMware", "VMware"), ("InnoTek Systemberatung GmbH", "VirtualBox")]
+
+
+# Broadcom Wi-Fi chips that need broadcom-wl (the in-kernel b43/brcmfmac drivers don't run them well)
+WL_IDS = {"4311", "4312", "4313", "4315", "4328", "4329", "432a", "432b", "432c", "432d", "4331", "4353", "4357",
+          "4358", "4359", "4360", "4365", "43a0", "43b1"}
+
+
+def pretty(desc):
+    """'01:00.0 VGA compatible controller [0300]: NVIDIA Corporation GA106 [GeForce RTX 3060] [10de:2503] (rev a1)' -> 'NVIDIA GeForce RTX 3060'"""
+    d = desc.split(": ", 1)[-1]
+    d = re.sub(r"\s*\(rev [0-9a-f]+\)", "", d)
+    d = re.sub(r"\s*\[[0-9a-f]{4}:[0-9a-f]{4}\]", "", d).strip()
+    vendor = ""
+    for long, short in VENDORS:
+        if d.startswith(long):
+            vendor, d = short, d[len(long):].strip(); break
+    m = re.search(r"\[([^\]]+)\]\s*$", d)
+    name = m.group(1) if m else d
+    return re.sub(r"\s+", " ", f"{vendor} {name}" if vendor and not name.startswith(vendor) else name).strip()
+
+
+def detect():
+    pci = sh("lspci", "-nn").splitlines()
+    usb = sh("lsusb")
+    cpu = open("/proc/cpuinfo").read() if os.path.exists("/proc/cpuinfo") else ""
+    virt = sh("systemd-detect-virt").strip()
+    chassis = ""
+    try:
+        chassis = open("/sys/class/dmi/id/chassis_type").read().strip()
+    except OSError:
+        pass
+    laptop = chassis in ("8", "9", "10", "11", "14", "30", "31", "32") or any(os.path.exists(f"/sys/class/power_supply/{b}") for b in ("BAT0", "BAT1", "BATT"))
+    multilib = "[multilib]" in open("/etc/pacman.conf").read() if os.path.exists("/etc/pacman.conf") else False
+    items = []
+
+    def add(kind, device, pkgs=(), services=(), note=""):
+        items.append({"kind": kind, "device": device, "packages": list(pkgs), "services": list(services), "note": note})
+
+    # Graphics
+    gpus = [l for l in pci if re.search(r"VGA|3D controller|Display controller", l)]
+    for g in gpus:
+        name = pretty(g)
+        if re.search(r"\[10de:", g):                                   # NVIDIA
+            ids = re.search(r"\[10de:([0-9a-f]{4})\]", g)
+            dev = int(ids.group(1), 16) if ids else 0
+            if dev >= 0x1e00:                                           # Turing and newer: open kernel modules
+                p = ["nvidia-open", "nvidia-utils", "nvidia-settings", "libva-nvidia-driver"] + (["lib32-nvidia-utils"] if multilib else [])
+                add("Graphics", name, p, note="NVIDIA driver, with hardware video decoding")
+            else:
+                add("Graphics", name, ["mesa", "vulkan-nouveau"], note="This older NVIDIA card uses the built-in open driver. NVIDIA's own driver for it isn't in the official repos.")
+        elif re.search(r"\[1002:", g):                                  # AMD
+            add("Graphics", name, ["mesa", "vulkan-radeon", "libva-mesa-driver"] + (["lib32-mesa", "lib32-vulkan-radeon"] if multilib else []))
+        elif re.search(r"\[8086:", g):                                  # Intel
+            ids = re.search(r"\[8086:([0-9a-f]{4})\]", g)
+            dev = int(ids.group(1), 16) if ids else 0
+            media = "intel-media-driver" if dev >= 0x1600 else "libva-intel-driver"   # Broadwell and newer use the new one
+            add("Graphics", name, ["mesa", "vulkan-intel", media] + (["lib32-mesa", "lib32-vulkan-intel"] if multilib else []))
+        else:
+            add("Graphics", name, ["mesa"])
+    if len(gpus) > 1:
+        add("Graphics switching", "Two graphics chips", ["switcheroo-control"], ["switcheroo-control.service"], "Apps can be started on the faster chip from their right-click menu.")
+
+    # Wi-Fi and network
+    for l in pci:
+        if re.search(r"Network controller|Wireless", l):
+            name = pretty(l)
+            bid = re.search(r"\[14e4:([0-9a-f]{4})\]", l)
+            if bid and bid.group(1) in WL_IDS:                           # Broadcom chips only Broadcom's own driver runs
+                kernel = "linux" if have("linux") else ""
+                add("Wi-Fi", name, ["broadcom-wl"] if kernel else ["broadcom-wl-dkms", "linux-headers"], note="Broadcom Wi-Fi driver")
+            else:
+                add("Wi-Fi", name, ["linux-firmware"])
+    for vid, label in (("0bda:8812", "Realtek RTL8812AU"), ("0bda:881a", "Realtek RTL8812AU"), ("2357:0101", "TP-Link Archer T4U")):
+        if vid in usb:
+            add("Wi-Fi", label + " (USB)", note="This USB Wi-Fi adapter needs a driver that isn't in the official repos. Plug in Ethernet or a supported adapter, then install rtl8812au-dkms from the AUR.")
+
+    # Bluetooth
+    if os.path.isdir("/sys/class/bluetooth") and os.listdir("/sys/class/bluetooth"):
+        add("Bluetooth", "Bluetooth", ["bluez", "bluez-utils"], ["bluetooth.service"])
+
+    # Processor
+    if "GenuineIntel" in cpu:
+        m = re.search(r"model name\s*:\s*(.+)", cpu)
+        add("Processor", (m.group(1).strip() if m else "Intel processor").replace("(R)", "").replace("(TM)", ""), ["intel-ucode"], note="Processor security and stability updates")
+    elif "AuthenticAMD" in cpu:
+        m = re.search(r"model name\s*:\s*(.+)", cpu)
+        add("Processor", m.group(1).strip() if m else "AMD processor", ["amd-ucode"], note="Processor security and stability updates")
+
+    # Laptop power
+    if laptop:
+        p, s = ["power-profiles-daemon"], ["power-profiles-daemon.service"]
+        if "GenuineIntel" in cpu:
+            p.append("thermald"); s.append("thermald.service")
+        add("Battery", "Laptop power management", p, s, "Battery, Balanced and Performance modes")
+
+    # Fingerprint readers (Synaptics, Goodix, Elan, Validity, AuthenTec, Upek)
+    if re.search(r"ID (06cb|27c6|04f3:0c|138a|08ff|147e):", usb) or re.search(r"[Ff]ingerprint", usb):
+        add("Fingerprint", "Fingerprint reader", ["fprintd", "libfprint"], note="Add your finger in Settings › Users")
+
+    # Thunderbolt
+    if any(re.search(r"Thunderbolt|USB4", l) for l in pci):
+        add("Thunderbolt", "Thunderbolt / USB4", ["bolt"], ["bolt.service"])
+
+    # Touch screen / 2-in-1 sensors
+    if os.path.isdir("/sys/bus/iio/devices") and os.listdir("/sys/bus/iio/devices"):
+        add("Sensors", "Rotation and light sensors", ["iio-sensor-proxy"])
+
+    # Printing (always useful; the service only starts when something asks for it)
+    add("Printers", "Printing", ["cups", "cups-pk-helper", "system-config-printer"], ["cups.socket"])
+
+    # Virtual machines: the guest tools that give a sharp, resizable screen and shared clipboard
+    guest = {"kvm": (["qemu-guest-agent", "spice-vdagent"], ["qemu-guest-agent.service"]),
+             "qemu": (["qemu-guest-agent", "spice-vdagent"], ["qemu-guest-agent.service"]),
+             "oracle": (["virtualbox-guest-utils"], ["vboxservice.service"]),
+             "vmware": (["open-vm-tools", "gtkmm3"], ["vmtoolsd.service", "vmware-vmblock-fuse.service"]),
+             "microsoft": (["hyperv"], ["hv_kvp_daemon.service", "hv_vss_daemon.service"])}.get(virt)
+    if guest:
+        add("Virtual machine", {"kvm": "QEMU/KVM", "qemu": "QEMU", "oracle": "VirtualBox", "vmware": "VMware", "microsoft": "Hyper-V"}[virt] + " guest tools", *guest,
+            "Screen resizing and shared clipboard with the host")
+
+    for it in items:
+        it["missing"] = [p for p in it["packages"] if not have(p)]
+    return items
+
+
+def install(items, quiet=False):
+    def emit(d):
+        if not quiet:
+            print(json.dumps(d), flush=True)
+    if os.path.isdir("/run/archiso"):
+        for i, it in enumerate(items):
+            emit({"i": i, "state": "included"})
+        emit({"done": True, "live": True}); return 0
+    online = subprocess.call(["curl", "-sfI", "--max-time", "6", "https://geo.mirror.pkgbuild.com/"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0
+    failed = 0
+    need = [i for i, it in enumerate(items) if it["missing"]]
+    if need and not online:
+        for i, it in enumerate(items):
+            emit({"i": i, "state": "later" if it["missing"] else "ready"})
+        subprocess.call(["systemctl", "enable", "luminos-drivers.service"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        emit({"done": False, "offline": True}); return 0
+    if need:
+        subprocess.call(["snapper", "-c", "root", "create", "--description", "Before drivers"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.call(["pacman", "-Sy", "--noconfirm"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for i, it in enumerate(items):
+        if it["missing"]:
+            emit({"i": i, "state": "installing"})
+            ok = subprocess.call(["pacman", "-S", "--needed", "--noconfirm", *it["missing"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0
+        else:
+            ok = True
+        if ok:
+            for s in it["services"]:
+                subprocess.call(["systemctl", "enable", "--now", "--no-block", s], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        failed += not ok
+        emit({"i": i, "state": "ready" if ok else "failed"})
+    if not failed:
+        subprocess.call(["systemctl", "disable", "luminos-drivers.service"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if any(it["kind"] == "Graphics" and "nvidia-open" in it["missing"] for it in items) and not failed:
+        subprocess.call(["mkinitcpio", "-P"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    emit({"done": failed == 0, "restart": any(it["missing"] and it["kind"] in ("Graphics", "Wi-Fi") for it in items)})
+    return 1 if failed else 0
+
+
+def main():
+    a = sys.argv[1:]
+    items = detect()
+    if "--json" in a:
+        print(json.dumps(items)); return 0
+    if "--install" in a or "--auto" in a:
+        if os.geteuid() != 0:
+            sys.exit("Run as root (LuminOS Setup does this for you).")
+        if "--install" in a:
+            print(json.dumps({"items": items}), flush=True)
+        return install(items, quiet="--auto" in a)
+    for it in items:
+        state = "needs " + " ".join(it["missing"]) if it["missing"] else "ready"
+        print(f"{it['kind']:<18} {it['device']:<44} {state}")
+        if it["note"] and not it["packages"]:
+            print(f"{'':<18} {it['note']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

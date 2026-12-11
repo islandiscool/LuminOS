@@ -222,3 +222,8 @@ webkitgtk-6.0
 libadwaita
 gtk4
 kvantum
+
+## hardware detection for luminos-drivers
+pciutils
+usbutils
+curl
