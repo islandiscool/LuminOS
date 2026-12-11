@@ -108,7 +108,6 @@ kinfocenter
 drkonqi
 earlyoom
 thermald
-fwupd
 kcharselect
 kcolorchooser
 keepassxc
@@ -231,6 +230,12 @@ curl
 ## Phone: texts over Bluetooth (MAP via obexd); calls use PipeWire telephony (already in pipewire)
 bluez-obex
 android-tools
-scrcpy
 freerdp
 podman-compose
+tpm2-tss
+tpm2-tools
+
+## disk encryption (LUKS) in the installer + runtime
+cryptsetup
+
+## security: disk encryption + TPM sealing

@@ -1,0 +1,11 @@
+[Unit]
+Description=Set up USB device control for this PC (once)
+ConditionPathExists=!/run/archiso
+Before=display-manager.service
+Wants=local-fs.target
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/luminos-usbguard-init

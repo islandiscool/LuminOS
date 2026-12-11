@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# If someone asked for a factory reset, do it now (early boot): roll @ back to the fresh-install snapshot
+# and empty @home, then clear the flag and carry on booting into first-run setup.
+set -u
+[[ -e /var/lib/luminos-factory-reset ]] || exit 0
+rm -f /var/lib/luminos-factory-reset
+ROOTDEV=$(findmnt -no SOURCE / | sed 's/\[.*\]//')
+TOP=$(mktemp -d)
+mount -o subvolid=5 "$ROOTDEV" "$TOP" || exit 0
+# empty home
+if [[ -d "$TOP/@home" ]]; then btrfs subvolume delete "$TOP/@home" 2>/dev/null; btrfs subvolume create "$TOP/@home"; fi
+# restore @ from the oldest snapshot (the "Fresh install" one), if present
+first=$(ls -1 "$TOP/@snapshots" 2>/dev/null | sort -n | head -1)
+if [[ -n $first && -d "$TOP/@snapshots/$first/snapshot" ]]; then
+  mv "$TOP/@" "$TOP/@old-$(date +%s)" 2>/dev/null
+  btrfs subvolume snapshot "$TOP/@snapshots/$first/snapshot" "$TOP/@"
+fi
+umount "$TOP"; rmdir "$TOP"
+systemctl reboot

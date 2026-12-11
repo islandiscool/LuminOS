@@ -1,0 +1,13 @@
+[Unit]
+Description=Apply a pending LuminOS factory reset
+DefaultDependencies=no
+ConditionPathExists=/var/lib/luminos-factory-reset
+After=local-fs-pre.target
+Before=local-fs.target sysinit.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/luminos-factory-apply
+
+[Install]
+WantedBy=sysinit.target

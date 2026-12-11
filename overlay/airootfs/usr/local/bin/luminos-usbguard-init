@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# First boot on an installed system: capture the devices that are present now (the built-in keyboard,
+# trackpad, webcam, Bluetooth, etc.) as the allow-list, so USB control never locks you out of your own PC.
+# Then turn USBGuard on. Runs once.
+set -u
+R=/etc/usbguard/rules.conf
+if [[ ! -s $R ]]; then
+  { echo "# allow the hardware that was built into this PC at setup";
+    usbguard generate-policy -t allow 2>/dev/null; } > "$R" || true
+  # always keep a keyboard usable so you can type your password, even a replacement one
+  echo 'allow with-interface one-of { 03:00:01 03:01:01 }' >> "$R"
+  chmod 600 "$R"
+fi
+systemctl enable --now usbguard.service >/dev/null 2>&1
+systemctl disable luminos-usbguard-init.service >/dev/null 2>&1
+exit 0

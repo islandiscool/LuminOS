@@ -193,8 +193,15 @@ def about():
         return {}
 
 
+def security():
+    try:
+        return json.loads(sh("lumin-vault", "status", "--json") or "{}")
+    except ValueError:
+        return {}
+
+
 GET = {"me": me, "wifi": wifi, "bluetooth": bluetooth, "sound": sound, "display": display, "appearance": appearance,
-       "battery": battery, "privacy": privacy, "update": update, "drivers": drivers, "about": about}
+       "battery": battery, "privacy": privacy, "security": security, "update": update, "drivers": drivers, "about": about}
 
 
 def act(cmd, a):
@@ -266,6 +273,18 @@ def act(cmd, a):
         return ok("pkexec", "systemctl", "enable" if a.get("on") else "disable", "--now", "luminos-update.timer")
     if cmd == "drivers-install":
         return ok("pkexec", "/usr/local/bin/luminos-drivers", "--install", timeout=7200)
+    if cmd == "sec-usb":
+        return ok("lumin-vault", "usb", a.get("mode", "ask"))
+    if cmd == "sec-autoreboot":
+        return ok("lumin-vault", "autoreboot", str(a.get("hours", "8")))
+    if cmd == "sec-panic":
+        return ok("lumin-vault", "panic")
+    if cmd == "sec-tpm":
+        return ok("lumin-vault", "tpm-enroll", timeout=120)
+    if cmd == "sec-duress":
+        subprocess.Popen(["konsole", "--hold", "-e", "sudo", "lumin-vault", "duress", "set" if a.get("set", True) else "clear"]); return True
+    if cmd == "factory-reset":
+        subprocess.Popen(["lumin-recovery", "factory-reset", "--yes"]); return True
     if cmd == "more":
         subprocess.Popen(["systemsettings"] + ([a["kcm"]] if a.get("kcm") else [])); return True
     if cmd == "open":

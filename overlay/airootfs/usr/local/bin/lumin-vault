@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""lumin-vault: LuminOS device security — the engine behind the Security settings pane.
+
+Everything here is standard, defensive device security (the same ideas GrapheneOS, Android and macOS use):
+  * USB control (USBGuard): nothing new is trusted on plug-in; while the screen is locked, new devices are
+    refused outright. This is what forensic tools (which talk to the device over USB) run into.
+  * Auto-reboot: after the screen has been locked for N hours, reboot. That clears the disk-encryption key
+    from memory, returning a seized machine to the fully-encrypted "before first unlock" state.
+  * Duress password: a second password that, instead of unlocking, destroys the disk-encryption key
+    (crypto-erase) and powers off. The data becomes unrecoverable in under a second.
+  * Disk status: whether the disk is encrypted and whether its key is sealed to this machine's TPM, so the
+    disk won't auto-unlock in another computer or after firmware tampering.
+  * Lockdown / panic: lock now and refuse all USB until the next unlock.
+
+Honest limits: these protect a locked or powered-off machine. No software can protect a machine that is
+sitting unlocked and logged in, and none can "brick on contact" — anyone claiming that is selling a myth.
+
+  lumin-vault status [--json]
+  lumin-vault usb <ask|lock|unlock|trusted-only>   set the USB policy
+  lumin-vault autoreboot <off|HOURS>               reboot after this many hours locked (0/off = never)
+  lumin-vault duress set|clear                     set or remove the wipe password
+  lumin-vault panic                                lock now and refuse USB until unlock
+  lumin-vault wipe --yes-destroy-everything        crypto-erase this disk now (irreversible)
+  lumin-vault tpm-status | tpm-enroll              bind / show the disk key on this machine's TPM
+"""
+import crypt, getpass, hashlib, json, os, re, subprocess, sys
+
+CFG = "/etc/luminos/security.conf"
+DURESS = "/etc/luminos/duress"   # root-only: hashed wipe password
+
+
+def run(*a, **k):
+    return subprocess.run(a, capture_output=True, text=True, **k)
+
+
+def ok(*a):
+    return run(*a).returncode == 0
+
+
+def cfg():
+    d = {"usb": "ask", "autoreboot": "8", "duress": os.path.exists(DURESS)}
+    try:
+        for line in open(CFG):
+            k, _, v = line.strip().partition("=")
+            if k:
+                d[k] = v
+    except OSError:
+        pass
+    return d
+
+
+def cfg_set(**kv):
+    d = cfg(); d.update({k: str(v) for k, v in kv.items()}); d.pop("duress", None)
+    os.makedirs("/etc/luminos", exist_ok=True)
+    open(CFG, "w").write("".join(f"{k}={v}\n" for k, v in d.items()))
+
+
+# ---------------------------------------------------------------- disk / TPM
+def root_crypt_dev():
+    """The LUKS container backing root, if the disk is encrypted."""
+    src = run("findmnt", "-no", "SOURCE", "/").stdout.strip()
+    name = re.sub(r"\[.*\]$", "", src).split("/")[-1]
+    # walk up device-mapper to a crypt target
+    for ln in run("lsblk", "-rno", "NAME,TYPE,FSTYPE").stdout.splitlines():
+        parts = ln.split()
+        if len(parts) >= 2 and parts[1] == "crypt":
+            return "/dev/mapper/" + parts[0]
+    return None
+
+
+def backing_luks():
+    dm = root_crypt_dev()
+    if not dm:
+        return None
+    slave = run("lsblk", "-rno", "NAME,TYPE", "-s", dm).stdout
+    for ln in slave.splitlines():
+        n, t = (ln.split() + ["", ""])[:2]
+        if t in ("part", "disk") and ok("cryptsetup", "isLuks", "/dev/" + n):
+            return "/dev/" + n
+    return None
+
+
+def tpm_bound(luks):
+    if not luks:
+        return False
+    j = run("cryptsetup", "luksDump", "--dump-json-metadata", luks).stdout
+    try:
+        return any("systemd-tpm2" in t.get("type", "") for t in json.loads(j).get("tokens", {}).values())
+    except Exception:
+        return "tpm2" in run("cryptsetup", "luksDump", luks).stdout.lower()
+
+
+def status(as_json=False):
+    c = cfg()
+    luks = backing_luks()
+    s = {"encrypted": bool(luks), "tpm": bool(luks) and tpm_bound(luks),
+         "tpm_present": os.path.exists("/dev/tpmrm0") or os.path.exists("/dev/tpm0"),
+         "usb": c["usb"], "autoreboot": c["autoreboot"], "duress": os.path.exists(DURESS),
+         "usbguard": run("systemctl", "is-active", "usbguard.service").stdout.strip() == "active"}
+    if as_json:
+        print(json.dumps(s)); return
+    enc = "on" if s["encrypted"] else "OFF"
+    tpm = "sealed to this machine's TPM" if s["tpm"] else ("available" if s["tpm_present"] else "no TPM chip")
+    print(f"Disk encryption : {enc}")
+    print(f"TPM             : {tpm}")
+    print(f"USB policy      : {s['usb']}")
+    print(f"Auto-reboot     : {'off' if c['autoreboot'] in ('0', 'off') else c['autoreboot'] + ' h locked'}")
+    print(f"Duress password : {'set' if s['duress'] else 'not set'}")
+
+
+# ---------------------------------------------------------------- USB policy (USBGuard)
+def usb(mode):
+    need_root()
+    if mode == "lock":        # refuse everything new (used while locked / panic)
+        ok("usbguard", "set-parameter", "InsertedDevicePolicy", "block")
+        cfg_set(usb_locked="1")
+    elif mode == "unlock":
+        prev = cfg().get("usb", "ask")
+        ok("usbguard", "set-parameter", "InsertedDevicePolicy", "apply-policy" if prev != "trusted-only" else "block")
+        cfg_set(usb_locked="0")
+    elif mode in ("ask", "trusted-only"):
+        # ask: new devices wait for your approval (the agent prompts). trusted-only: only already-allowed ones.
+        ok("usbguard", "set-parameter", "InsertedDevicePolicy", "apply-policy" if mode == "ask" else "block")
+        cfg_set(usb=mode)
+    else:
+        sys.exit("usb: ask | lock | unlock | trusted-only")
+
+
+# ---------------------------------------------------------------- duress password
+def duress(sub):
+    need_root()
+    if sub == "clear":
+        try:
+            os.remove(DURESS)
+        except OSError:
+            pass
+        print("Duress password removed."); return
+    p1 = getpass.getpass("Duress (wipe) password: "); p2 = getpass.getpass("Again: ")
+    if not p1 or p1 != p2:
+        sys.exit("Didn't match.")
+    os.makedirs("/etc/luminos", exist_ok=True)
+    with open(DURESS, "w") as f:
+        f.write(crypt.crypt(p1, crypt.mksalt(crypt.METHOD_SHA512)) + "\n")
+    os.chmod(DURESS, 0o600)
+    print("Duress password set. Entering it at the login screen wipes this device.")
+
+
+def check_duress(password):
+    """Used by the login PAM hook: true if the password is the duress password."""
+    try:
+        h = open(DURESS).read().strip()
+        return bool(h) and crypt.crypt(password, h) == h
+    except OSError:
+        return False
+
+
+# ---------------------------------------------------------------- the wipe
+def wipe(confirmed):
+    need_root()
+    if not confirmed:
+        sys.exit("Refusing without --yes-destroy-everything.")
+    luks = backing_luks()
+    # crypto-erase: destroy every LUKS key slot, so the master key can never be derived again
+    if luks:
+        run("cryptsetup", "erase", "--batch-mode", luks)
+        run("dd", "if=/dev/urandom", f"of={luks}", "bs=1M", "count=32", "conv=fsync")
+    else:
+        # unencrypted disk: overwrite the start of the system disk (partition tables, superblocks)
+        disk = re.sub(r"p?\d+$", "", backing_disk() or "")
+        if disk:
+            run("dd", "if=/dev/urandom", f"of={disk}", "bs=1M", "count=64", "conv=fsync")
+    run("systemctl", "poweroff", "-i")
+
+
+def backing_disk():
+    dm = root_crypt_dev() or run("findmnt", "-no", "SOURCE", "/").stdout.strip()
+    pk = run("lsblk", "-rno", "PKNAME", dm).stdout.strip().splitlines()
+    return "/dev/" + pk[-1] if pk else None
+
+
+# ---------------------------------------------------------------- auto-reboot
+def autoreboot(val):
+    need_root()
+    if val in ("off", "0", "never"):
+        cfg_set(autoreboot="0"); print("Auto-reboot off."); return
+    try:
+        h = int(val)
+    except ValueError:
+        sys.exit("Give a number of hours, or off.")
+    cfg_set(autoreboot=str(h)); print(f"The PC will reboot after {h} h locked, clearing keys from memory.")
+
+
+# ---------------------------------------------------------------- TPM
+def tpm_enroll():
+    need_root()
+    luks = backing_luks()
+    if not luks:
+        sys.exit("The disk isn't encrypted, so there's no key to seal.")
+    if not (os.path.exists("/dev/tpmrm0") or os.path.exists("/dev/tpm0")):
+        sys.exit("No TPM chip on this machine.")
+    # bind to firmware + Secure Boot state (PCR 7) so another machine / tampered firmware can't auto-unlock
+    r = run("systemd-cryptenroll", "--tpm2-device=auto", "--tpm2-pcrs=7", luks)
+    sys.exit(r.returncode if r.returncode == 0 else (sys.stderr.write(r.stderr) or 1))
+
+
+def need_root():
+    if os.geteuid() != 0:
+        os.execvp("pkexec", ["pkexec", "/usr/local/bin/lumin-vault", *sys.argv[1:]])
+
+
+def main():
+    a = sys.argv[1:]
+    if not a or a[0] == "status":
+        return status("--json" in a)
+    cmd = a[0]
+    if cmd == "usb": return usb(a[1] if len(a) > 1 else "")
+    if cmd == "autoreboot": return autoreboot(a[1] if len(a) > 1 else "off")
+    if cmd == "duress": return duress(a[1] if len(a) > 1 else "set")
+    if cmd == "check-duress": sys.exit(0 if check_duress(sys.stdin.readline().rstrip("\n")) else 1)
+    if cmd == "panic":
+        need_root(); usb("lock"); ok("loginctl", "lock-sessions"); return
+    if cmd == "wipe": return wipe("--yes-destroy-everything" in a)
+    if cmd == "tpm-status": print("sealed" if tpm_bound(backing_luks()) else "not sealed"); return
+    if cmd == "tpm-enroll": return tpm_enroll()
+    sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

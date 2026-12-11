@@ -119,8 +119,9 @@ async device(m){const p=phone();
    <div class="row"><div class="t"><b>Text messages</b><small>iPhone: in Bluetooth settings, tap ⓘ next to this PC and turn on Show Notifications. Android: allow Message access when asked.</small></div></div></div>
    <p style="font-weight:600;margin:0 4px 8px">Android</p><div class="group">
    <div class="row"><div class="t"><b>Notifications, files and clipboard</b><small>${ST.android?"Connected":"Install KDE Connect on your phone and pair it"}</small></div><button class="btn" id="kc">Open</button></div>
-   <div class="row"><div class="t"><b>Use your phone's screen here</b><small>${ST.adb?"Ready":"Connect it by USB with USB debugging on"}</small></div><button class="btn" id="mir" ${ST.adb?"":"disabled"}>Show</button></div></div>`;
-  $("#pair").onclick=()=>call("pair");$("#kc").onclick=()=>call("kdeconnect");$("#mir").onclick=()=>call("mirror")}};
+   <div class="row"><div class="t"><b>Use your phone's screen here</b><small>${ST.adb?"Ready — control your Android phone from this PC":"Android: connect it by USB with USB debugging on"}</small></div><button class="btn" id="mir" ${ST.adb?"":"disabled"}>Show</button></div></div>
+   <p style="font-weight:600;margin:0 4px 8px">Control this PC from your phone</p><div class="group"><div class="row"><div class="t"><b>Phone as a remote</b><small>With the KDE Connect app (iPhone or Android), use your phone as a touchpad and keyboard, send files both ways, and run shortcuts on this PC.</small></div><button class="btn" id="kc2">Set up</button></div></div>`;
+  $("#pair").onclick=()=>call("pair");$("#kc").onclick=()=>call("kdeconnect");$("#kc2")&&($("#kc2").onclick=()=>call("kdeconnect"));$("#mir").onclick=()=>call("mirror")}};
 function show(k){page=k;document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("sel",n.dataset.p===k));$("#main").innerHTML='<div class="page" id="pg"></div>';P[k]($("#pg"))}
 document.querySelectorAll(".nav").forEach(n=>n.onclick=()=>show(n.dataset.p));
 async function refresh(){const s=await call("status");const changed=JSON.stringify(s.calls)!==JSON.stringify(ST.calls)||s.callReady!==ST.callReady;ST=s;drawDev();

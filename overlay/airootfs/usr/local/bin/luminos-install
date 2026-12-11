@@ -47,16 +47,33 @@ done
 read -rp "Computer name [luminos]: " HOST; HOST=${HOST:-luminos}
 TZ_NOW=$(timedatectl show -p Timezone --value 2>/dev/null || echo UTC)
 
+# Disk encryption: on by default for a real install (not for To Go). The login password unlocks the disk;
+# after setup the key is also sealed to this PC's TPM so it auto-unlocks here and nowhere else. Turn it off
+# only by setting LUMINOS_ENCRYPT=0.
+ENCRYPT=1; [[ $TOGO == 1 || "${LUMINOS_ENCRYPT:-1}" == 0 ]] && ENCRYPT=0
+
 say "Partitioning $DISK"
 umount -R "$MNT" 2>/dev/null || true
+cryptsetup close luminos 2>/dev/null || true
 wipefs -af "$DISK" >/dev/null
 sgdisk -Z "$DISK" >/dev/null
+# bigger ESP (holds the kernel and boot files, which stay unencrypted so the PC can start up)
 sgdisk -n1:0:+1M -t1:EF02 -c1:"BIOS boot" \
-       -n2:0:+1G -t2:EF00 -c2:"LuminOS EFI" \
+       -n2:0:+2G -t2:EF00 -c2:"LuminOS EFI" \
        -n3:0:0   -t3:8300 -c3:"LuminOS" "$DISK" >/dev/null
 partprobe "$DISK"; udevadm settle
 P=$DISK; [[ "$DISK" =~ (nvme|mmcblk|loop) ]] && P="${DISK}p"
-ESP=${P}2; ROOT=${P}3
+ESP=${P}2; PART=${P}3
+
+if [[ $ENCRYPT == 1 ]]; then
+  say "Encrypting $DISK"
+  printf '%s' "$PW1" | cryptsetup luksFormat --type luks2 --pbkdf argon2id --batch-mode "$PART" -
+  printf '%s' "$PW1" | cryptsetup open "$PART" luminos -
+  ROOT=/dev/mapper/luminos
+  LUKS_UUID=$(blkid -s UUID -o value "$PART")
+else
+  ROOT=$PART
+fi
 
 say "Creating file systems"
 mkfs.fat -F32 -n LUMIN_EFI "$ESP" >/dev/null
@@ -70,7 +87,10 @@ mkdir -p "$MNT"/{home,.snapshots,var/log,var/cache,boot/efi}
 mount -o "$OPTS,subvol=@home" "$ROOT" "$MNT/home"
 mount -o "$OPTS,subvol=@var_log" "$ROOT" "$MNT/var/log"
 mount -o "$OPTS,subvol=@var_cache" "$ROOT" "$MNT/var/cache"
-mount "$ESP" "$MNT/boot/efi"
+# the ESP holds the boot files; mount it at /boot when encrypted (kernel must be readable before unlock),
+# at /boot/efi otherwise
+if [[ $ENCRYPT == 1 ]]; then BOOT="$MNT/boot"; else BOOT="$MNT/boot/efi"; fi
+mkdir -p "$BOOT"; mount "$ESP" "$BOOT"
 
 say "Copying LuminOS (this takes a few minutes)"
 unsquashfs -f -d "$MNT" "$SFS"
@@ -110,7 +130,11 @@ else
   mkdir -p "$MNT/etc/systemd/journald.conf.d"
   printf '[Journal]\nStorage=volatile\nRuntimeMaxUse=64M\n' > "$MNT/etc/systemd/journald.conf.d/luminos-to-go.conf"
 fi
-HOOKS="base udev autodetect microcode modconf kms keyboard keymap consolefont block plymouth filesystems fsck"
+if [[ $ENCRYPT == 1 ]]; then   # systemd initramfs: unlocks the disk, and can use the TPM to do it automatically
+  HOOKS="base systemd plymouth autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck"
+else
+  HOOKS="base udev autodetect microcode modconf kms keyboard keymap consolefont block plymouth filesystems fsck"
+fi
 [[ $TOGO == 1 ]] && HOOKS="${HOOKS/autodetect /}"     # include every driver, so it boots on any PC
 printf 'MODULES=(btrfs)\nHOOKS=(%s)\nCOMPRESSION="zstd"\n' "$HOOKS" > "$MNT/etc/mkinitcpio.conf"
 cat > "$MNT/etc/mkinitcpio.d/linux.preset" <<'EOF'
@@ -132,6 +156,11 @@ genfstab -U "$MNT" > "$MNT/etc/fstab"
 echo "UUID=$(blkid -s UUID -o value "$ROOT")  /.snapshots  btrfs  $OPTS,subvol=@snapshots  0 0" >> "$MNT/etc/fstab"
 printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$MNT/etc/sudoers.d/wheel"; chmod 440 "$MNT/etc/sudoers.d/wheel"
 sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3"/; s/^#\?GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="LuminOS"/' "$MNT/etc/default/grub"
+if [[ $ENCRYPT == 1 ]]; then
+  # tell the initramfs which LUKS container to open, by UUID
+  sed -i "s|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX=\"rd.luks.name=$LUKS_UUID=luminos root=/dev/mapper/luminos\"|" "$MNT/etc/default/grub"
+  grep -q '^GRUB_CMDLINE_LINUX=' "$MNT/etc/default/grub" || echo "GRUB_CMDLINE_LINUX=\"rd.luks.name=$LUKS_UUID=luminos root=/dev/mapper/luminos\"" >> "$MNT/etc/default/grub"
+fi
 
 say "Setting up your account, boot loader and snapshots"
 export USERNAME FULLNAME TOGO DISK
@@ -141,14 +170,29 @@ pacman-key --init >/dev/null 2>&1; pacman-key --populate archlinux >/dev/null 2>
 groups=wheel; for g in audio video network storage realtime gamemode docker libvirt; do getent group "$g" >/dev/null && groups+=",$g"; done
 useradd -m -G "$groups" -s /bin/bash -c "$FULLNAME" "$USERNAME"
 mkinitcpio -P >/dev/null
-grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=LuminOS --removable >/dev/null
-[[ "$TOGO" == 1 ]] || grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=LuminOS >/dev/null 2>&1 || true
-grub-install --target=i386-pc "$DISK" >/dev/null
+EFIDIR=/boot/efi; [[ -d /boot/EFI || ! -d /boot/efi ]] && grep -q ' /boot ' /proc/mounts && EFIDIR=/boot
+grub-install --target=x86_64-efi --efi-directory="$EFIDIR" --bootloader-id=LuminOS --removable >/dev/null
+[[ "$TOGO" == 1 ]] || grub-install --target=x86_64-efi --efi-directory="$EFIDIR" --bootloader-id=LuminOS >/dev/null 2>&1 || true
+grub-install --target=i386-pc "$DISK" >/dev/null 2>&1 || true
 grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
 systemctl enable fstrim.timer snapper-timeline.timer snapper-cleanup.timer luminos-update.timer >/dev/null 2>&1 || true
 systemctl enable grub-btrfsd >/dev/null 2>&1 || true
+# security: USB device control, and the lock/auto-reboot/duress watcher
+systemctl enable luminos-usbguard-init.service >/dev/null 2>&1 || true
+mkdir -p /etc/luminos; printf 'usb=ask\nautoreboot=8\n' > /etc/luminos/security.conf
+# the duress-password check runs first at the login screen (wipes the disk if the duress password is typed)
+for f in /etc/pam.d/sddm /etc/pam.d/kde; do
+  [[ -f $f ]] && ! grep -q lumin-duress-check "$f" && \
+    sed -i '0,/^auth/s//auth       optional   pam_exec.so expose_authtok quiet \/usr\/local\/bin\/lumin-duress-check\n&/' "$f"
+done
 CHROOT
 echo "$USERNAME:$PW1" | arch-chroot "$MNT" chpasswd
+# seal the disk key to this PC's TPM, so it auto-unlocks here (and only here) without a passphrase.
+# Needs a TPM; without one the disk still unlocks with your password at startup.
+if [[ $ENCRYPT == 1 && -e /dev/tpmrm0 ]]; then
+  PASSWORD="$PW1" systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 "$PART" >/dev/null 2>&1 \
+    && say "Disk key sealed to this PC's TPM chip" || say "Couldn't use the TPM; your password unlocks the disk at startup"
+fi
 unset PW1 PW2
 
 # snapper config for / using the @snapshots subvolume

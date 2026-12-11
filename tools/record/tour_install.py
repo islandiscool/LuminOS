@@ -22,7 +22,11 @@ while time.time() - t_inst < 1200:
     if brightness(p) < 25: break
     key("ret"); wait(15)
 mark("install: restarting")
-mark("installed: boot"); wait(15); shot("i-boot")
+mark("installed: boot"); wait(12)
+# the disk is encrypted; with no TPM in this VM it asks for the passphrase at startup. Type it a few times
+# across the early-boot window (the prompt appears a little after power-on).
+for _ in range(6): shot("i-unlock"); type_("luminos\n", 7); wait(6)
+mark("unlock typed"); shot("i-boot")
 ok = until_bright(60, 300, "i-wait-login"); mark(f"login visible={ok}"); wait(6); shot("i-login")
 type_("luminos\n", 6); mark("installed: logged in"); wait(5)
 ok = until_bright(150, 240, "i-wait-setup"); mark(f"i-setup visible={ok}")

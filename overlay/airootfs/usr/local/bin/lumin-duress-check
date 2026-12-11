@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Runs during login (PAM). If the password typed is the duress password, wipe the disk key and power off.
+# The real password never matches the duress hash, so normal logins are untouched. Root-only file.
+[[ -s /etc/luminos/duress ]] || exit 0
+read -r pw
+printf '%s' "$pw" | /usr/local/bin/lumin-vault check-duress 2>/dev/null && {
+  /usr/local/bin/lumin-vault wipe --yes-destroy-everything &
+  exit 0
+}
+exit 0

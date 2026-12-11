@@ -1,0 +1,7 @@
+// LuminOS: the person at the keyboard (active wheel session) can approve USB devices and manage security.
+polkit.addRule(function(action, subject) {
+  if (subject.isInGroup("wheel") && subject.active &&
+      (action.id.indexOf("org.usbguard") === 0 || action.id === "org.luminos.security")) {
+    return polkit.Result.YES;
+  }
+});

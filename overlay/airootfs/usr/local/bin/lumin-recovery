@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""lumin-recovery: factory reset and rollback.
+
+Factory reset keeps LuminOS itself but clears your account and files, taking the system back to how it was
+right after install (using the "Fresh install" Btrfs snapshot and a fresh home). It does NOT remove disk
+encryption — an encrypted disk stays encrypted and still needs your password or TPM to open.
+
+  lumin-recovery rollback        restore the last-good system snapshot (undo a bad update)
+  lumin-recovery factory-reset --yes    erase accounts and files, back to first-run setup
+"""
+import os, subprocess, sys
+
+
+def need_root():
+    if os.geteuid() != 0:
+        os.execvp("pkexec", ["pkexec", "/usr/local/bin/lumin-recovery", *sys.argv[1:]])
+
+
+def rollback():
+    need_root()
+    r = subprocess.run(["snapper", "-c", "root", "list"], capture_output=True, text=True)
+    print(r.stdout)
+    n = input("Number of the snapshot to roll back to: ").strip()
+    if n.isdigit():
+        subprocess.run(["snapper", "-c", "root", "rollback", n])
+        print("Rolled back. Restart to use it.")
+
+
+def factory_reset(confirmed):
+    need_root()
+    if not confirmed:
+        sys.exit("This erases every account and file. Re-run with --yes to confirm.")
+    # mark for reset on next boot: a tiny unit recreates @ from the install snapshot and empties @home
+    open("/var/lib/luminos-factory-reset", "w").close()
+    subprocess.run(["systemctl", "reboot"])
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a and a[0] == "rollback":
+        rollback()
+    elif a and a[0] == "factory-reset":
+        factory_reset("--yes" in a)
+    else:
+        sys.exit(__doc__)

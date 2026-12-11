@@ -110,7 +110,8 @@ const PANES=[
  ["appearance","Appearance","#3a3946,#15141b",'<circle cx="8" cy="8" r="5.6"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2z" fill="currentColor"/>'],
  ["wallpaper","Wallpaper","#53c9e8,#26a5d6",'<path d="M2 11.5l3.6-3.6 2.6 2.6L10.6 8 14 11.5"/><rect x="1.8" y="2.6" width="12.4" height="10.8" rx="1.8"/><circle cx="10.6" cy="5.4" r="1"/>'],
  0,
- ["privacy","Privacy & Security","#7f74ff,#5b4df0",'<path d="M8 1.8l5 2v3.8c0 3.2-2.1 5.6-5 6.6-2.9-1-5-3.4-5-6.6V3.8z"/><path d="M5.8 8l1.6 1.6L10.4 6.6"/>'],
+ ["privacy","Privacy","#7f74ff,#5b4df0",'<path d="M8 1.8l5 2v3.8c0 3.2-2.1 5.6-5 6.6-2.9-1-5-3.4-5-6.6V3.8z"/><path d="M5.8 8l1.6 1.6L10.4 6.6"/>'],
+ ["security","Security","#2c2b33,#101017",'<path d="M8 1.6l5.2 2.1v4c0 3.4-2.2 5.9-5.2 6.9-3-1-5.2-3.5-5.2-6.9v-4z"/><rect x="5.9" y="7.2" width="4.2" height="3.6" rx=".7"/><path d="M6.9 7.2V6a1.1 1.1 0 0 1 2.2 0v1.2"/>'],
  ["users","Users","#a3a1ae,#83818e",'<circle cx="8" cy="5.6" r="2.6"/><path d="M2.8 14a5.2 5.2 0 0 1 10.4 0"/>'],
  0,
  ["update","Software Update","#a3a1ae,#83818e",'<path d="M13.2 8A5.2 5.2 0 1 1 11.6 4.2"/><path d="M13.4 2.4v2.6h-2.6"/>'],
@@ -247,6 +248,23 @@ async drivers(m){m.innerHTML=head("drivers")+`<div class="empty"><span class="sp
    ${d.items.filter(i=>i.note&&(!i.packages||!i.packages.length)).map(i=>`<p class="note">${esc(i.note)}</p>`).join("")}
    ${need.length?`<div class="group"><div class="row"><div class="t"><b>Install missing drivers</b><small>Needs an internet connection</small></div><button class="btn pri" id="go">Install</button></div></div>`:""}`;
   $("#go")&&($("#go").onclick=async()=>{$("#go").disabled=true;$("#go").innerHTML='<span class="spin"></span>';await call("drivers-install");R.drivers(m)})},
+async security(m){const d=await call("security");
+  const seg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,l])=>`<button data-v="${v}" class="${String(cur)===String(v)?"on":""}">${l}</button>`).join("")}</div>`;
+  m.innerHTML=head("security")+hero("security","As locked-down as it gets","These protect a locked or powered-off PC. Nothing protects a machine left unlocked — so the auto-reboot and lock settings matter most.")+
+   `<p class="label">This disk</p><div class="group"><div class="row"><div class="t"><b>Encryption</b><small>${d.encrypted?"On — the disk is unreadable without your password":"Off — turn it on by reinstalling with encryption"}</small></div><span class="v">${d.encrypted?"On":"Off"}</span></div>
+   <div class="row"><div class="t"><b>Sealed to this PC</b><small>${d.tpm?"The key is locked to this machine's TPM. The disk won't open in another computer or after firmware tampering.":d.tpm_present?"Seal the key to this PC's TPM chip, so moving the disk elsewhere won't open it.":"This PC has no TPM chip, so the key can't be hardware-sealed. Your password still protects the disk."}</small></div>${d.encrypted&&d.tpm_present&&!d.tpm?'<button class="btn pri" id="tpm">Seal</button>':`<span class="v">${d.tpm?"Sealed":"—"}</span>`}</div></div>
+   <p class="label">USB devices</p><div class="group"><div class="row"><div class="t"><b>When something is plugged in</b><small>Ask lets you allow each device; Trusted only blocks anything new outright. Locked screen always blocks new devices.</small></div>${seg("usb",[["ask","Ask"],["trusted-only","Trusted only"]],d.usb)}</div></div>
+   <p class="label">If your PC is taken</p><div class="group"><div class="row"><div class="t"><b>Auto-reboot when locked</b><small>After this long locked, restart to wipe the key from memory — the strongest protection against extraction</small></div>${seg("ar",[["0","Off"],["4","4h"],["8","8h"],["24","24h"]],d.autoreboot)}</div>
+   <div class="row"><div class="t"><b>Duress password</b><small>${d.duress?"Set. Entering it at login wipes this device.":"A second password that wipes the device the instant it's typed at login"}</small></div><button class="btn" id="dur">${d.duress?"Change or remove":"Set up"}</button></div>
+   <div class="row"><div class="t"><b>Lock everything now</b><small>Lock the screen and refuse all USB until you unlock</small></div><button class="btn" id="panic">Lock now</button></div></div>
+   <p class="label">Reset</p><div class="group"><div class="row click" id="fr"><div class="t"><b>Erase all content and settings…</b><small>Clears your accounts and files, back to first-run setup. Keeps LuminOS and encryption.</small></div>${CHEV}</div></div>`;
+  $("#tpm")&&($("#tpm").onclick=async()=>{$("#tpm").disabled=true;$("#tpm").innerHTML='<span class="spin"></span>';await call("sec-tpm");R.security(m)});
+  $("#usb").onclick=e=>{const b=e.target.closest("button");if(!b)return;$("#usb").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));call("sec-usb",{mode:b.dataset.v})};
+  $("#ar").onclick=e=>{const b=e.target.closest("button");if(!b)return;$("#ar").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));call("sec-autoreboot",{hours:b.dataset.v})};
+  $("#dur").onclick=()=>call("sec-duress",{set:true});
+  $("#panic").onclick=()=>call("sec-panic");
+  $("#fr").onclick=async()=>{const el=$("#fr");el.querySelector("small").textContent="This erases every account and file on this PC and restarts. Click again to confirm.";
+    if(el.dataset.armed){await call("factory-reset")}else{el.dataset.armed=1;el.querySelector("b").style.color="var(--ac)"}}},
 async about(m){const d=await call("about");
   m.innerHTML=`<div class="hero" style="padding-top:18px"><img src="file:///usr/share/luminos/setup/mark.svg" style="width:84px;height:84px;margin-bottom:14px" onerror="this.style.display='none'"><h2 style="font-size:24px">LuminOS</h2><p>Free. Open. Yours.</p></div>
    <div class="group">${Object.entries(d).map(([k,v])=>`<div class="row"><div class="t"><b>${esc(k)}</b></div><span class="v">${esc(v)}</span></div>`).join("")}
@@ -265,7 +283,7 @@ $("#moreBtn").onclick=()=>call("more");
 document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||!/Arrow(Up|Down)/.test(e.key))return;e.preventDefault();
   const items=[...document.querySelectorAll("#nav .nav:not(.hide)")];const i=items.findIndex(n=>n.classList.contains("sel"));
   const j=Math.max(0,Math.min(items.length-1,i+(e.key==="ArrowDown"?1:-1)));if(j!==i)show(items[j].dataset.p)});
-$("#q").oninput=e=>{const q=e.target.value.trim().toLowerCase();const K={wifi:"internet network wireless",bluetooth:"headphones mouse keyboard pair",display:"screen resolution scale brightness night",sound:"volume speakers headphones mute audio",battery:"power energy sleep",appearance:"dark light theme accent colour color glass",wallpaper:"background desktop picture",privacy:"security firewall tracker lumix camera microphone",users:"account name password picture",update:"software upgrade",drivers:"hardware graphics nvidia wifi",about:"pc computer version memory storage"};
+$("#q").oninput=e=>{const q=e.target.value.trim().toLowerCase();const K={wifi:"internet network wireless",bluetooth:"headphones mouse keyboard pair",display:"screen resolution scale brightness night",sound:"volume speakers headphones mute audio",battery:"power energy sleep",appearance:"dark light theme accent colour color glass",wallpaper:"background desktop picture",privacy:"firewall tracker lumix camera microphone",security:"encryption password wipe usb tpm duress lock reset forensic lockdown",users:"account name password picture",update:"software upgrade",drivers:"hardware graphics nvidia wifi",about:"pc computer version memory storage"};
   document.querySelectorAll("#nav .nav").forEach(n=>n.classList.toggle("hide",!!q&&!(P[n.dataset.p][1].toLowerCase().includes(q)||K[n.dataset.p].includes(q))))};
 call("me").then(d=>{ME=d;drawMe();show(location.hash.slice(1)||"wifi")});
 </script></body></html>

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# lumin-lockwatch: ties the screen lock to the device's defences.
+#   when the screen LOCKS   -> refuse all new USB, and start the auto-reboot countdown
+#   when the screen UNLOCKS -> restore the USB policy, cancel the countdown
+# Auto-reboot (after N hours locked) clears the disk key from memory: a seized machine goes back to the
+# fully-encrypted "before first unlock" state. N comes from /etc/luminos/security.conf (autoreboot=hours).
+set -u
+conf(){ grep -E "^$1=" /etc/luminos/security.conf 2>/dev/null | tail -1 | cut -d= -f2; }
+REBOOT_PID=""
+
+start_countdown(){
+  local h; h=$(conf autoreboot); [[ -z $h || $h == 0 || $h == off ]] && return
+  ( sleep $(( h * 3600 ))
+    # still locked after the wait? clear memory by rebooting into the locked state
+    [[ $(loginctl show-session self -p LockedHint --value 2>/dev/null) == yes ]] && \
+      dbus-send --system --dest=org.freedesktop.login1 --type=method_call \
+        /org/freedesktop/login1 org.freedesktop.login1.Manager.Reboot boolean:false ) &
+  REBOOT_PID=$!
+}
+cancel_countdown(){ [[ -n $REBOOT_PID ]] && kill "$REBOOT_PID" 2>/dev/null; REBOOT_PID=""; }
+
+# react to lock / unlock
+dbus-monitor --session "type='signal',interface='org.freedesktop.ScreenSaver'" 2>/dev/null | \
+while read -r line; do :; done &
+
+# logind is the reliable source of lock state
+gdbus monitor --system --dest org.freedesktop.login1 2>/dev/null | while read -r line; do
+  case $line in
+    *Lock\ *|*"'Lock'"*) lumin-vault usb lock >/dev/null 2>&1; start_countdown ;;
+    *Unlock\ *|*"'Unlock'"*) cancel_countdown; lumin-vault usb unlock >/dev/null 2>&1 ;;
+  esac
+done
