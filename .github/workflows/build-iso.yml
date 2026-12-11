@@ -50,6 +50,11 @@ jobs:
               bash build.sh
             '
           ls -lh out/
+      - name: What's in the ISO (sizes)
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -q xorriso squashfs-tools >/dev/null 2>&1 || true
+          iso=$(ls out/*.iso | head -1); sudo xorriso -indev "$iso" -find / -type f -size +5M -exec lsdl 2>/dev/null | awk '{printf "%8.1f MB  %s\n", $5/1048576, $NF}' | sort -rn | head -20
 
       - name: Checksums
         run: |
@@ -78,10 +83,12 @@ jobs:
           name: LuminOS ${{ env.EDITION }} — build ${{ github.run_number }} (${{ github.event.repository.updated_at }})
           body: |
             Bootable LuminOS ISO (${{ env.EDITION }} edition), built from this commit by GitHub Actions.
-            If the ISO is larger than 2 GB it comes in parts (GitHub's file limit). Download every part into one folder and join them:
+            **Download `LuminOS-${{ env.EDITION }}-x86_64.iso`, flash it to a USB stick with balenaEtcher or Rufus, and boot from it.**
+            (Only if a build is ever over GitHub's 2 GB file limit does it come in parts. Then join them:
             - Windows: `copy /b LuminOS-${{ env.EDITION }}-x86_64.iso.part00 + LuminOS-${{ env.EDITION }}-x86_64.iso.part01 LuminOS-${{ env.EDITION }}-x86_64.iso`
             - macOS / Linux: `cat LuminOS-${{ env.EDITION }}-x86_64.iso.part* > LuminOS-${{ env.EDITION }}-x86_64.iso`
-            Verify with: `sha256sum -c SHA256SUMS` (the checksum is for the joined ISO).
+            )
+            Verify with: `sha256sum -c SHA256SUMS`.
             Flash it to a USB stick (8 GB+) with balenaEtcher, Rufus (DD mode) or `dd`, then boot from it.
           files: |
             out/*.iso

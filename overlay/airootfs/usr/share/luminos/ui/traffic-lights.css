@@ -1,10 +1,24 @@
-/* LuminOS GTK windows: the same red / yellow / green window buttons as every other window */
-windowcontrols { margin: 0 2px; }
-windowcontrols button { min-width: 12px; min-height: 12px; padding: 0; margin: 0 4px; border-radius: 999px; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.18); }
-windowcontrols button image { opacity: 0; -gtk-icon-size: 8px; color: rgba(0,0,0,0.55); transition: opacity 120ms ease-out; }
-windowcontrols:hover button image { opacity: 1; }
-windowcontrols button.close { background: #ff5f57; }
-windowcontrols button.minimize { background: #febc2e; }
-windowcontrols button.maximize { background: #28c840; }
-windowcontrols button:active { filter: brightness(0.85); }
-window:backdrop windowcontrols button { background: rgba(120,115,140,0.28); }
+/* LuminOS GTK windows: round red / yellow / green window buttons, like every other LuminOS window.
+   Newer libadwaita stretches title-bar buttons to the bar's height, which turned plain backgrounds into
+   pills. So each dot is a fixed 6 px-radius radial gradient centred in the button: it stays a 12 px circle
+   however tall or wide GTK makes the button. */
+windowcontrols { margin: 0 6px; }
+windowcontrols > button {
+  min-width: 20px; min-height: 20px; padding: 0; margin: 0;
+  border: none; box-shadow: none; border-radius: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  transition: filter 120ms ease-out;
+}
+windowcontrols > button.close    { background-image: radial-gradient(circle 6px at center, #ff5f57 92%, rgba(0,0,0,0.18) 96%, transparent 100%); }
+windowcontrols > button.minimize { background-image: radial-gradient(circle 6px at center, #febc2e 92%, rgba(0,0,0,0.14) 96%, transparent 100%); }
+windowcontrols > button.maximize { background-image: radial-gradient(circle 6px at center, #28c840 92%, rgba(0,0,0,0.14) 96%, transparent 100%); }
+windowcontrols > button > image { -gtk-icon-size: 8px; color: transparent; background: none; transition: color 120ms ease-out; }
+windowcontrols:hover > button > image { color: rgba(0, 0, 0, 0.55); }
+windowcontrols > button:hover, windowcontrols > button:active { background-color: transparent; box-shadow: none; }
+windowcontrols > button:active { filter: brightness(0.82); }
+/* unfocused windows: grey dots, like macOS */
+window:backdrop windowcontrols > button.close,
+window:backdrop windowcontrols > button.minimize,
+window:backdrop windowcontrols > button.maximize { background-image: radial-gradient(circle 6px at center, #c9c7d1 92%, transparent 100%); }

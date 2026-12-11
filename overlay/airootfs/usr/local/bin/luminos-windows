@@ -39,6 +39,10 @@ print(a[0] if a else "")')
   [[ -x $APP ]] || { rm -f "$APP.part"; say --sorry "The download didn't finish. Try again."; exit 1; }
 fi
 
+# Podman and FreeRDP aren't on the USB; get them the first time
+if ! command -v podman >/dev/null || { ! command -v xfreerdp3 >/dev/null && ! command -v xfreerdp >/dev/null; }; then
+  pkexec pacman -S --needed --noconfirm podman freerdp || { say --sorry "Couldn't install what Windows Apps needs. Check your internet connection."; exit 1; }
+fi
 # 3. Podman stands in for Docker (WinBoat supports both); make sure its socket is up for this user
 systemctl --user enable --now podman.socket >/dev/null 2>&1 || true
 export DOCKER_HOST=unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock

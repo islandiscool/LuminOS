@@ -14,6 +14,11 @@ if [[ "$LOC" =~ ^[A-Za-z]{2,3}(_[A-Z]{2})?(@[a-z]+)?\.UTF-8$ ]] && grep -q "^#\?
   localectl set-locale "LANG=${LOC}"
 fi
 
+# Chinese, Japanese and Korean fonts aren't on the USB (they're large); fetch them when one of those languages is chosen
+if [[ "$LOC" =~ ^(zh|ja|ko) ]] && ! pacman -Q noto-fonts-cjk >/dev/null 2>&1 && [[ ! -d /run/archiso ]]; then
+  pacman -S --needed --noconfirm noto-fonts-cjk >/dev/null 2>&1 &
+fi
+
 if [[ "$TZ" =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$ && -f "/usr/share/zoneinfo/$TZ" ]]; then
   timedatectl set-timezone "$TZ"
 fi

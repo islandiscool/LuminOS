@@ -28,6 +28,8 @@ rm -f "$PROFILE"/airootfs/etc/systemd/system/systemd-networkd-wait-online.servic
 
 # 3. Lay the LuminOS files on top.
 cp -a "$HERE/overlay/airootfs/." "$PROFILE/airootfs/"
+grep -vxE 'clonezilla|partimage|fsarchiver|cloud-init|archinstall|edk2-shell|irssi|lftp|lynx|mc|nmap|tcpdump|wvdial|xl2tpd|pptpclient|vpnc|ndisc6|darkhttpd|livecd-sounds|grml-zsh-config|tmux|screen|mmc-utils|bcachefs-tools|nilfs-utils|jfsutils|xfsprogs|f2fs-tools|udftools|hyperv|open-vm-tools|virtualbox-guest-utils-nox|qemu-guest-agent|man-pages|man-db|vim' \
+  "$PROFILE/packages.x86_64" > "$PROFILE/packages.trim" && mv "$PROFILE/packages.trim" "$PROFILE/packages.x86_64"
 cat "$HERE/packages.luminos" >> "$PROFILE/packages.x86_64"
 sort -u -o "$PROFILE/packages.x86_64" "$PROFILE/packages.x86_64"
 
@@ -42,7 +44,7 @@ sed -i '/^file_permissions=(/a\  ["/etc/sudoers.d/liveuser"]="0:0:440"\n  ["/usr
   "$PROFILE/profiledef.sh"
 
 # 5. Boot animation: Plymouth in the initramfs + "quiet splash" on every boot entry.
-sed -i 's/\(HOOKS=(.*\bkms\b\)/\1 plymouth/' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
+sed -i 's/ kms / /; s/\(HOOKS=(.*\bmodconf\b\)/\1 plymouth/' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
 grep -rlZ 'archisobasedir=' "$PROFILE/efiboot" "$PROFILE/grub" "$PROFILE/syslinux" 2>/dev/null \
   | xargs -0 -r sed -i '/archisobasedir=/{/accessibility\|splash/!s/$/ quiet splash loglevel=3/}'
 
@@ -86,6 +88,11 @@ if [[ "${WITH_AUR:-1}" == "1" ]]; then
   } || echo "AUR extras failed to build, continuing without them."
 fi
 
+# 5e. Keep the ISO small enough to be one download (GitHub caps files at 2 GiB): skip manuals and help pages,
+#     and firmware that only data-centre hardware uses (server network cards, NVIDIA Hopper/A100/Jetson,
+#     AMD Instinct, Intel QAT). No laptop or desktop needs these.
+sed -i '/^\[options\]/a NoExtract = usr/share/help/* usr/share/doc/* usr/share/man/* usr/share/info/* usr/share/gtk-doc/*\nNoExtract = usr/lib/firmware/mellanox/* usr/lib/firmware/mrvl/prestera/* usr/lib/firmware/qed/* usr/lib/firmware/bnx2x/* usr/lib/firmware/liquidio/* usr/lib/firmware/netronome/* usr/lib/firmware/qat_* usr/lib/firmware/intel/qat/*\nNoExtract = usr/lib/firmware/nvidia/gh100/* usr/lib/firmware/nvidia/ga100/* usr/lib/firmware/nvidia/gb100/* usr/lib/firmware/nvidia/gb102/* usr/lib/firmware/nvidia/tegra*\nNoExtract = usr/lib/firmware/amdgpu/aldebaran* usr/lib/firmware/amdgpu/arcturus* usr/lib/firmware/amdgpu/gc_9_4_3* usr/lib/firmware/amdgpu/gc_9_4_4* usr/lib/firmware/amdgpu/psp_13_0_6* usr/lib/firmware/amdgpu/psp_13_0_14* usr/lib/firmware/amdgpu/sdma_4_4_2* usr/lib/firmware/amdgpu/vcn_4_0_3*' "$PROFILE/pacman.conf"
+
 # 6a. multilib (needed by Wine for Windows apps, and by Steam).
 sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' "$PROFILE/pacman.conf"
 
@@ -125,7 +132,7 @@ WS="$WORK/whitesur"; WSD="$PROFILE/airootfs/usr/share/icons/WhiteSur-purple"
 if git clone --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme.git "$WS" 2>/dev/null; then
   mkdir -p "$WSD/status"
   cp "$WS/src/index.theme" "$WSD/" && sed -i 's/WhiteSur/WhiteSur-purple/g' "$WSD/index.theme"
-  sed -i 's/^Inherits=.*/Inherits=Papirus,breeze,hicolor/' "$WSD/index.theme"
+  sed -i 's/^Inherits=.*/Inherits=breeze,hicolor/' "$WSD/index.theme"
   cp -r "$WS"/src/{actions,animations,apps,categories,devices,emotes,emblems,mimes,places,preferences} "$WSD/"
   cp -r "$WS"/src/status/{16,22,24,32,symbolic} "$WSD/status/"
   cp -r "$WS"/plasma/* "$WSD/" 2>/dev/null || true
@@ -135,8 +142,8 @@ if git clone --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme.git "$
   cp "$WS/COPYING" "$WSD/COPYING"
   echo "   installed WhiteSur-purple icons"
 else
-  echo "   WhiteSur icons unavailable, keeping Papirus"
-  sed -i 's/^Theme=WhiteSur-purple$/Theme=Papirus/' "$PROFILE/airootfs/etc/xdg/kdeglobals"
+  echo "   WhiteSur icons unavailable, keeping Breeze"
+  sed -i 's/^Theme=WhiteSur-purple$/Theme=breeze/' "$PROFILE/airootfs/etc/xdg/kdeglobals"
 fi
 
 # 8c. Plasma style + Qt widget style: WhiteSur KDE (GPL-3.0, by vinceliuice) — rounded, translucent
@@ -163,6 +170,18 @@ if git clone -q --depth 1 https://github.com/vinceliuice/WhiteSur-kde.git "$WSK/
     cp "$WSK/kde/aurorae/main/WhiteSur${c}rc" "$T/WhiteSur${c}rc"
     sed -i "s/WhiteSur/WhiteSur$c/g" "$T/metadata.desktop" "$T/metadata.json"
   done
+  # the dock and menu bar: LuminOS's own frosted-glass panel (blurred desktop behind a translucent pane)
+  PNL=$(mktemp -d); python3 "$HERE/tools/theme/make_panel.py" "$PNL" >/dev/null
+  for v in "WhiteSur:light" "WhiteSur-dark:dark"; do
+    T="$A/plasma/desktoptheme/${v%%:*}"; c=${v##*:}
+    mkdir -p "$T/widgets" "$T/translucent/widgets" "$T/solid/widgets"
+    gzip -9c "$PNL/panel-$c.svg"       > "$T/widgets/panel-background.svgz"
+    gzip -9c "$PNL/panel-$c.svg"       > "$T/translucent/widgets/panel-background.svgz"
+    gzip -9c "$PNL/panel-$c-solid.svg" > "$T/solid/widgets/panel-background.svgz"
+    # KWin blurs what's behind the glass
+    grep -q '^\[BlurBehindEffect\]' "$T/plasmarc" 2>/dev/null || printf '\n[BlurBehindEffect]\nenabled=true\n' >> "$T/plasmarc"
+  done
+  rm -rf "$PNL"
   echo "WhiteSur KDE style added"
 else
   echo "WhiteSur KDE not reachable; keeping Breeze"

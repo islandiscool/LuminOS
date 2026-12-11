@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# rclone and Syncthing aren't on the USB (to keep the download small); they're installed the first time you use them
+need(){ command -v "$1" >/dev/null || pkexec pacman -S --needed --noconfirm "${2:-$1}"; }
 # Lumin Cloud: your files everywhere, on storage you control.
 #   lumin-cloud                 status and help
 #   lumin-cloud sync            open device-to-device sync (Syncthing, no server, end-to-end encrypted)
@@ -14,12 +16,12 @@ case "$cmd" in
     docker ps --format '{{.Names}}' 2>/dev/null | grep -q lumin-cloud && echo "  ✓ Your Nextcloud server is running at http://localhost:8080"
     echo; echo "  lumin-cloud sync | connect NAME | host" ;;
   sync)
-    systemctl --user enable --now syncthing >/dev/null 2>&1 || true
+    need syncthing; systemctl --user enable --now syncthing >/dev/null 2>&1 || true
     xdg-open http://127.0.0.1:8384 ;;
   connect)
     name=${2:?usage: lumin-cloud connect NAME   (e.g. gdrive, dropbox, onedrive)}
     [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "Use letters, numbers, - or _ for the name."; exit 1; }
-    rclone listremotes | grep -qx "$name:" || rclone config create "$name" "$( [[ $name == *drive* && $name != one* ]] && echo drive || echo "${3:-$name}")" || rclone config
+    need rclone; rclone listremotes | grep -qx "$name:" || rclone config create "$name" "$( [[ $name == *drive* && $name != one* ]] && echo drive || echo "${3:-$name}")" || rclone config
     mkdir -p "$HOME/Cloud/$name" "$HOME/.config/systemd/user"
     cat > "$HOME/.config/systemd/user/lumin-cloud-$name.service" <<UNIT
 [Unit]

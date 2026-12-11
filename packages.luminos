@@ -30,7 +30,6 @@ kcalc
 firefox
 
 ## --- Luma Store + per-app permissions ---
-discover
 flatpak
 flatpak-kcm
 packagekit-qt6
@@ -61,10 +60,8 @@ system-config-printer
 ## --- Fonts + icons ---
 inter-font
 noto-fonts
-noto-fonts-cjk
 noto-fonts-emoji
 ttf-jetbrains-mono
-papirus-icon-theme
 
 ## --- Time Machine-style snapshots ---
 btrfs-progs
@@ -72,7 +69,6 @@ snapper
 
 ## --- Developer mode basics ---
 git
-base-devel
 python
 
 ## --- Premium feel: boot animation, splash sound ---
@@ -81,7 +77,6 @@ qt6-multimedia
 qt6-multimedia-ffmpeg
 
 ## --- Live wallpapers + web widgets from any link ---
-qt6-webengine
 kdeplasma-addons
 
 ## --- Browsers ---
@@ -89,8 +84,6 @@ kdeplasma-addons
 ## --- Continuity: phone + other computers (Lumin Continuity) ---
 kdeconnect
 scrcpy
-krdc
-krfb
 
 ## --- Lumin Intelligence: offline AI ---
 ollama
@@ -110,7 +103,6 @@ earlyoom
 thermald
 kcharselect
 kcolorchooser
-keepassxc
 
 ## --- Weekly updates ---
 libnotify
@@ -134,9 +126,6 @@ snap-pac
 ## --- Windows apps: double-click a .exe ---
 
 ## --- Lumin Cloud ---
-syncthing
-rclone
-nextcloud-client
 kio-gdrive
 kaccounts-providers
 fuse3
@@ -157,7 +146,6 @@ rkhunter
 ## --- Why people switch: answered out of the box ---
 # Performance (CachyOS-style): compressed RAM swap, sched-ext CPU schedulers, game mode
 zram-generator
-scx-scheds
 gamemode
 # Media codecs, DVDs, fonts so everything just plays
 gst-plugins-good
@@ -168,9 +156,6 @@ ffmpeg
 libdvdcss
 ttf-liberation
 # Printers and scanners
-hplip
-gutenprint
-foomatic-db
 sane
 skanpage
 # Hardware support
@@ -180,7 +165,6 @@ ntfs-3g
 exfatprogs
 # Apps from anywhere: other distros' packages, Android apps
 distrobox
-podman
 # First-login wizard
 kdialog
 rsync
@@ -188,11 +172,6 @@ rsync
 ## --- Every driver, out of the box (graphics, Wi-Fi, audio, firmware for any PC) ---
 linux-firmware
 linux-firmware-marvell
-linux-firmware-qlogic
-linux-firmware-bnx2x
-linux-firmware-liquidio
-linux-firmware-mellanox
-linux-firmware-nfp
 intel-ucode
 amd-ucode
 mesa
@@ -231,7 +210,6 @@ curl
 bluez-obex
 android-tools
 freerdp
-podman-compose
 tpm2-tss
 tpm2-tools
 
