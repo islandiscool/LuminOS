@@ -106,7 +106,12 @@ class App(Adw.Application):
                 self.js(view, f"window.lumixAnswer({json.dumps(rid)}, {json.dumps(ans)})")
             threading.Thread(target=work, daemon=True).start()
         elif path == "/model":
-            self.pull = subprocess.Popen(["ollama", "pull", self.MODEL], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            # Lumix's local engine is installed the first time it's wanted (one password prompt), then runs on this PC only.
+            cmd = ("command -v ollama >/dev/null && systemctl is-active -q ollama || "
+                   "pkexec sh -c 'pacman -S --needed --noconfirm ollama && systemctl enable --now ollama'; "
+                   "for i in $(seq 30); do curl -fs http://127.0.0.1:11434/api/tags >/dev/null && break; sleep 1; done; "
+                   f"ollama pull {self.MODEL}")
+            self.pull = subprocess.Popen(["sh", "-c", cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             def wait():
                 self.pull.wait(); self.lumix(view, "/status", {})
             threading.Thread(target=wait, daemon=True).start()

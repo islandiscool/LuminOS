@@ -86,7 +86,6 @@ kdeconnect
 scrcpy
 
 ## --- Lumin Intelligence: offline AI ---
-ollama
 python-dbus
 playerctl
 brightnessctl
