@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # luminos-unfold            play the opening animation now (the screen rises out of the dark into focus)
 # luminos-unfold --close    play the closing animation now (it stays dark until you press a key/close it)
+# luminos-unfold --cycle    close, hold dark two seconds, open again (to try it, or to show it off)
 # luminos-unfold --watch    run in the session: close as the PC goes to sleep (lid shut or Sleep),
 #                           open as it wakes (if the screen is locked, it opens right after you unlock)
 # A still of the screen is animated full screen by /usr/share/luminos/unfold/Unfold.qml.
@@ -42,6 +43,7 @@ drop_lock(){ [[ -f $RUN/inhibit.pid ]] && kill "$(cat "$RUN/inhibit.pid")" 2>/de
 
 case ${1:-} in
   --close) play_close; exit ;;
+  --cycle) play_close && { sleep 2; open_from "$RUN/before-sleep.png"; }; exit ;;
   --watch) ;;
   *) play_open; exit ;;
 esac
