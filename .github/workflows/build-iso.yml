@@ -55,7 +55,7 @@ jobs:
         run: |
           cd out
           sudo chown -R "$(id -u):$(id -g)" .
-          for f in *.iso; do mv "$f" "LuminOS-${EDITION}-$(date -u +%Y.%m.%d)-x86_64.iso"; done
+          for f in *.iso; do mv "$f" "LuminOS-${EDITION}-x86_64.iso"; done
           sha256sum *.iso > SHA256SUMS
           cat SHA256SUMS
 
@@ -67,7 +67,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
-          name: LuminOS ${{ env.EDITION }} — build ${{ github.run_number }}
+          name: LuminOS ${{ env.EDITION }} — build ${{ github.run_number }} (${{ github.event.repository.updated_at }})
           body: |
             Bootable LuminOS ISO (${{ env.EDITION }} edition), built from this commit by GitHub Actions.
             Flash it to a USB stick with balenaEtcher, Rufus (DD mode) or `dd`, then boot from it.
