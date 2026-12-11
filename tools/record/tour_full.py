@@ -1,0 +1,40 @@
+# The full tour: boot → setup → desktop → apps → Lumin Unfold. Runs inside tour.py.
+mark("boot: firmware")
+wait(6); shot("menu"); key("ret"); mark("boot: chose LuminOS")
+wait(20); shot("splash")
+ok = until_bright(150, 420, "wait-setup"); mark(f"setup visible={ok}")
+
+# ---------- setup ----------
+wait(5); mark("setup: hello"); wait(5); key("ret"); wait(2.5)
+mark("setup: language"); key("down"); wait(.7); key("down"); wait(.7); key("up"); wait(.7); key("up"); wait(1); shot("s-language"); key("ret"); wait(2.2)
+mark("setup: region"); type_("United St"); wait(1.6); shot("s-region"); key("ret"); wait(2.2)
+mark("setup: keyboard"); type_("Hello, LuminOS"); wait(1.4); shot("s-keyboard"); key("ret"); wait(3.5)
+mark("setup: network"); shot("s-network"); wait(1.5); key("ret"); wait(2.2)
+mark("setup: name"); type_("Alex Rivera"); wait(1.2); click(942, 565); wait(.7); click(1014, 565); wait(.7); click(870, 565); shot("s-name"); key("ret"); wait(2.2)
+mark("setup: look"); click(960, 483); wait(2.2); shot("s-look-dark"); click(795, 483); wait(1.8); click(942, 591); wait(1.2); click(870, 591); wait(1); key("ret"); wait(2.2)
+mark("setup: layout"); shot("s-layout"); wait(2); key("ret"); wait(2.2)
+mark("setup: privacy"); shot("s-privacy"); wait(2.5); key("ret"); wait(2.2)
+mark("setup: finish"); wait(1.5); key("spc"); wait(1.2); shot("s-finish"); key("ret")
+mark("setup: applying"); wait(4); shot("s-done"); wait(8)
+mark("after setup"); shot("after-setup"); wait(4); shot("after-setup2"); key("esc"); wait(1.5); key("esc"); wait(3)
+
+# ---------- desktop ----------
+mark("desktop"); shot("desktop"); move(300, 300, 1.0); wait(1)
+for x in range(600, 1330, 70): move(x, 1050, 0.25)
+wait(1); move(960, 600, 0.8); shot("dock"); wait(2)
+
+mark("app: files"); run("dolphin", 5); shot("files"); wait(3); key("ctrl", "q"); wait(2)
+mark("app: settings"); run("systemsettings", 7); shot("settings"); wait(4); key("ctrl", "q"); wait(2)
+mark("app: store"); run("lumin-webapp open file:///usr/share/luminos/store/index.html", 7); shot("store"); wait(5); key("alt", "f4"); wait(2)
+mark("app: dashboard"); run("lumin-dash", 8); shot("dash"); wait(5); key("ctrl", "q"); wait(2)
+mark("app: lumix"); run("lumix", 6); shot("lumix"); wait(3); type_("turn on dark mode"); key("ret"); wait(6); shot("lumix-answer"); wait(3); key("alt", "f4"); wait(2)
+mark("app: browser"); run("firefox", 10); key("ctrl", "l"); wait(1); type_("github.com/islandiscool/LuminOS"); key("ret"); wait(10); shot("browser"); wait(3); key("ctrl", "q"); wait(3)
+
+mark("terminal"); run("konsole", 4); shot("konsole")
+type_("fastfetch\n"); wait(4); shot("fastfetch")
+type_("free -h; uptime\n"); wait(3); shot("free")
+type_("lumin-darkmode on\n"); wait(5); shot("dark"); type_("lumin-darkmode off\n"); wait(5)
+mark("unfold"); type_("sleep 2; luminos-unfold\n"); wait(1.0); key("meta_l", "d"); wait(5); shot("unfold-after"); key("meta_l", "d"); wait(2)
+type_("luma-guard status\n"); wait(5); shot("guard")
+type_("exit\n"); wait(2)
+mark("outro: desktop"); move(960, 540, 1.2); wait(6); shot("final")

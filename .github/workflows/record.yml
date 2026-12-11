@@ -1,0 +1,67 @@
+name: Record a tour
+# Boots a released ISO in QEMU (KVM, UEFI, 1920x1080) on a virtual X display and records the screen
+# and the guest's sound while tools/record/tour.py drives the live session. The result is a workflow artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: "Release tag with the ISO", required: true }
+      tour: { description: "Tour script (tools/record/tour_<name>.py)", default: "full" }
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      TOUR: ${{ inputs.tour }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 qemu-system-gui ovmf xvfb xdotool ffmpeg python3-pil >/dev/null
+          [ -e /dev/kvm ] && sudo chmod 666 /dev/kvm && echo "KVM available" || echo "No KVM"
+      - name: Get the ISO
+        run: |
+          mkdir iso; gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.iso*' -D iso
+          if ls iso/*.part* >/dev/null 2>&1; then cat iso/*.part* > iso/luminos.iso && rm iso/*.part*; fi
+          ls -l iso
+      - name: Record
+        run: |
+          mkdir -p rec
+          Xvfb :99 -screen 0 1920x1080x24 -nolisten tcp & sleep 2
+          export DISPLAY=:99
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          export REC_T0=$(date +%s.%N)
+          ffmpeg -loglevel error -f x11grab -draw_mouse 1 -video_size 1920x1080 -framerate 30 -i :99 \
+            -c:v libx264 -preset ultrafast -crf 20 -pix_fmt yuv420p rec/screen.mkv </dev/null &
+          FF=$!
+          sleep 1
+          echo "$(python3 -c "import time,os;print(time.time()-float(os.environ['REC_T0']))")" > rec/qemu_start.txt
+          ACCEL=""; [ -w /dev/kvm ] && ACCEL="-enable-kvm -cpu host"
+          qemu-system-x86_64 $ACCEL -machine q35 -m 8192 -smp 4 \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd \
+            -cdrom iso/*.iso -boot d \
+            -device virtio-vga,xres=1920,yres=1080 -display gtk,show-menubar=off,zoom-to-fit=off \
+            -device qemu-xhci -device usb-tablet \
+            -audiodev wav,id=snd0,path=$PWD/rec/guest.wav -device intel-hda -device hda-duplex,audiodev=snd0 \
+            -nic user,model=virtio-net-pci -qmp unix:/tmp/qmp,server,nowait -serial file:rec/serial.log &
+          QEMU=$!
+          OUT=rec python3 tools/record/tour.py || echo "tour failed"
+          sleep 2
+          kill -INT $FF; wait $FF || true
+          kill $QEMU || true; sleep 2
+      - name: Mux and shrink
+        run: |
+          off=$(cat rec/qemu_start.txt)
+          ffmpeg -loglevel error -i rec/screen.mkv -itsoffset "$off" -i rec/guest.wav -map 0:v -map 1:a? \
+            -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart rec/tour.mp4 || \
+          ffmpeg -loglevel error -i rec/screen.mkv -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart rec/tour.mp4
+          rm -f rec/screen.mkv; ls -l rec; du -sh rec
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tour-${{ inputs.tag }}-${{ inputs.tour }}
+          path: rec/
+          retention-days: 7
