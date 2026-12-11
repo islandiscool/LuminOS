@@ -37,6 +37,10 @@ run("About This PC", 6); shot("i-about"); wait(5); key("alt", "f4"); wait(2)
 run("Settings", 6); shot("i-settings"); mark("settings")
 for _ in range(14): key("down"); wait(1.6)
 shot("i-settings-end"); key("alt", "f4"); wait(2)
+# the redesigned LuminOS apps
+run("Lumix", 7); shot("i-lumix"); mark("lumix"); type_("what is the date\n", 9); wait(3); shot("i-lumix-ask"); wait(2); key("alt", "f4"); wait(2)
+run("Dashboard", 7); shot("i-dash"); mark("dashboard"); wait(5); key("alt", "f4"); wait(2)
+run("Lumin Store", 7); shot("i-store"); mark("store"); wait(5); key("alt", "f4"); wait(2)
 # what the driver step did
 run("kate /var/log/luminos-drivers.log", 7); shot("i-driverlog"); wait(3); key("ctrl", "q"); wait(3)
 # the lid animations: close, a moment dark, open (the same code the lid runs; a VM has no lid)
