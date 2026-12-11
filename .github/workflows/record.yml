@@ -46,7 +46,7 @@ jobs:
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd \
             -drive file=disk.qcow2,if=none,id=hd0 -device virtio-blk-pci,drive=hd0,bootindex=1 \
             -drive file=$(ls iso/*.iso),if=none,id=cd0,media=cdrom,readonly=on -device ide-cd,drive=cd0,bootindex=2 \
-            -device virtio-vga,edid=on,xres=1920,yres=1080 -display gtk,show-menubar=off,zoom-to-fit=off \
+            -vga none -device virtio-vga,edid=on,xres=1920,yres=1080 -display gtk,show-menubar=off,zoom-to-fit=off \
             -device qemu-xhci -device usb-tablet \
             -audiodev wav,id=snd0,path=$PWD/rec/guest.wav -device intel-hda -device hda-output,audiodev=snd0 \
             -nic user,model=virtio-net-pci -qmp unix:/tmp/qmp,server,nowait -serial file:rec/serial.log &

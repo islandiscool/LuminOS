@@ -16,7 +16,7 @@ Window {
     property bool test: Qt.application.arguments.indexOf("--test") >= 0
     property string shot: { var a = Qt.application.arguments; for (var i = a.length - 1; i > 0; i--) if (a[i].indexOf("--") !== 0 && a[i].slice(-4) === ".png") return a[i]; return ""; }
 
-    NumberAnimation on p { id: anim; running: false; from: 0; to: 1; duration: 1150; easing.type: Easing.OutCubic
+    NumberAnimation on p { id: anim; running: false; from: 0; to: 1; duration: 1500; easing.type: Easing.OutCubic
         onFinished: closer.start() }
     Timer { id: closer; interval: 60; onTriggered: Qt.quit() }
     Component.onCompleted: if (!test) starter.start()

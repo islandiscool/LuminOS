@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=About This PC
+Exec=luminos-about
+Icon=computer
+Categories=System;

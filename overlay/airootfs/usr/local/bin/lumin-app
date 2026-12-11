@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""lumin-app — open a LuminOS page as its own app window (no tabs, no address bar).
+usage: lumin-app --id <app-id> --title <Title> [--size WxH] <file-or-url>
+Used by Lumin Store, Lumix, the Dashboard and About This PC."""
+import argparse, sys
+p = argparse.ArgumentParser(); p.add_argument("--id", default="lumin-app"); p.add_argument("--title", default="LuminOS")
+p.add_argument("--size", default="1180x760"); p.add_argument("url"); a = p.parse_args()
+import gi
+gi.require_version("Gtk", "4.0"); gi.require_version("WebKit", "6.0"); gi.require_version("Adw", "1")
+from gi.repository import Gtk, WebKit, Adw, GLib
+url = a.url if "://" in a.url else "file://" + a.url
+w_, h_ = (int(x) for x in a.size.split("x"))
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id="org.luminos." + "".join(c for c in a.id if c.isalnum()))
+        GLib.set_prgname(a.id); GLib.set_application_name(a.title)
+    def do_activate(self):
+        if self.get_active_window():
+            self.get_active_window().present(); return
+        win = Adw.ApplicationWindow(application=self, title=a.title); win.set_default_size(w_, h_)
+        view = WebKit.WebView(); s = view.get_settings()
+        s.set_allow_file_access_from_file_urls(True); s.set_allow_universal_access_from_file_urls(True)
+        s.set_enable_developer_extras(False)
+        tv = Adw.ToolbarView(); hb = Adw.HeaderBar(); hb.set_title_widget(Adw.WindowTitle(title=a.title))
+        tv.add_top_bar(hb); tv.set_content(view); win.set_content(tv)
+        view.connect("notify::title", lambda v, _: v.get_title() and win.set_title(v.get_title()))
+        view.load_uri(url); win.present()
+
+sys.exit(App().run([sys.argv[0]]))

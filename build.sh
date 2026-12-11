@@ -149,6 +149,8 @@ if git clone -q --depth 1 https://github.com/vinceliuice/WhiteSur-kde.git "$WSK/
     cp -r "$WSK/kde/plasma/desktoptheme/$v" "$A/plasma/desktoptheme/"
     cp -r "$WSK/kde/plasma/desktoptheme/"{icons,weather} "$A/plasma/desktoptheme/$v/" 2>/dev/null || true
   done
+  # the light style ships a dark colour palette; without it the panels follow the system's light/dark colours
+  rm -f "$A/plasma/desktoptheme/WhiteSur/colors"
   cp -r "$WSK/kde/Kvantum/WhiteSur" "$A/Kvantum/"
   cp "$WSK/kde/LICENSE" "$A/Kvantum/WhiteSur/COPYING-WhiteSur-kde" 2>/dev/null || true
   echo "WhiteSur KDE style added"

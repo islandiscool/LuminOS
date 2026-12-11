@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Dashboard
+Exec=lumin-dash
+Icon=preferences-desktop-icons
+Categories=Utility;

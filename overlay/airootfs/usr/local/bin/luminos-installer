@@ -76,11 +76,16 @@ class Installer(Adw.Application):
         ucm.connect("script-message-received::luminos", self.on_msg)
         self.view = WebKit.WebView(user_content_manager=ucm)
         win.set_content(self.view)
-        real = (pwd.getpwuid(os.getuid()).pw_gecos or "").split(",")[0]
-        if real == "LuminOS Live":
+        real = ""
+        try:   # the name given in LuminOS Setup
+            for line in open(os.path.expanduser("~/.config/luminos/profile.conf")):
+                if line.startswith("name="): real = line.split("=", 1)[1].strip()
+        except OSError:
+            real = (pwd.getpwuid(os.getuid()).pw_gecos or "").split(",")[0]
+        if "live" in real.lower():
             real = ""
         self.view.load_uri("file://" + PAGE + "?realname=" + GLib.uri_escape_string(real, None, True) + ("&togo=1" if TOGO else ""))
-        win.maximize(); win.present()
+        win.fullscreen(); win.present()   # full screen, like setting up a new PC
         self.win = win
 
     def js(self, code):

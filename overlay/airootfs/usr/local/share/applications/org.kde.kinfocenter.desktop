@@ -1,9 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=About This PC
-GenericName=Your computer's details
+Name=System Information
 Exec=kinfocenter
-Icon=computer
-Terminal=false
-StartupNotify=true
-Categories=System;
+Icon=hwinfo
+NoDisplay=true

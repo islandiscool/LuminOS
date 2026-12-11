@@ -11,7 +11,8 @@ case "${1:-}" in
   run)
     shift; exec lumin "$@" ;;   # hand the action to the lumin agent (it confirms anything risky)
 esac
-# open as its own app window if a Chromium/QtWebEngine browser is present
+exec lumin-app --id lumix --title Lumix --size 1100x760 "$APP"
+# (older fallback, unused)
 for b in brave chromium chromium-browser falkon qutebrowser; do
   if command -v "$b" >/dev/null; then
     case "$b" in

@@ -154,6 +154,8 @@ class Setup(Adw.Application):
         self.view = WebKit.WebView(user_content_manager=ucm)
         win.set_content(self.view)
         real = (pwd.getpwuid(os.getuid()).pw_gecos or "").split(",")[0]
+        if "live" in real.lower():   # the live USB's placeholder account name
+            real = ""
         self.view.load_uri("file://" + PAGE + "?realname=" + GLib.uri_escape_string(real, None, True))
         try:  # region table is embedded in the page; read it back for apply()
             src = open(PAGE, encoding="utf-8").read()

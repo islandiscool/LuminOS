@@ -9,7 +9,7 @@ NAME="$(getent passwd "$USER" 2>/dev/null | cut -d: -f5 | cut -d, -f1)"
 FIRST="${NAME%% *}"
 HASH="#name=$(printf %s "$FIRST" | sed 's/ /%20/g')"
 case "${1:-open}" in
-  open) xdg-open "file://$PAGE$HASH" 2>/dev/null || echo "open $PAGE in your browser";;
+  open) exec lumin-app --id lumin-dash --title "Dashboard" --size 1280x800 "file://$PAGE$HASH";;
   path) echo "$PAGE";;
   set-home) echo "Set your browser home/new-tab to: file://$PAGE$HASH";;
   *) echo "usage: lumin-dash {open|path|set-home}";;

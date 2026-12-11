@@ -1,7 +1,8 @@
 [Desktop Entry]
 Name=Lumin Store
 Comment=Install apps — shown with their real icons, never downloaded twice
-Exec=lumin-webapp open file:///usr/share/luminos/store/index.html
+Exec=lumin-app --id lumin-store --title "Lumin Store" /usr/share/luminos/store/index.html
 Icon=system-software-install
 Type=Application
 Categories=System;PackageManager;
+StartupWMClass=lumin-store
