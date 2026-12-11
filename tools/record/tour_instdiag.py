@@ -26,7 +26,7 @@ mark("installed: boot"); wait(150); shot("i-after-boot")
 # text console: sign in and send the boot errors to the serial port
 key("ctrl", "alt", "f3"); wait(4); shot("tty"); type_("alex\n"); wait(2); type_("luminos\n"); wait(4); shot("tty-in")
 def rep(cmd, label):
-    type_(f"( echo ==== {label}; {cmd} ) 2>&1 | sudo -S tee -a /dev/ttyS0 >/dev/null <<< luminos\n", 25); wait(6)
+    type_(f"( echo ==== {label}; {cmd} ) 2>&1 | sudo -n tee -a /dev/ttyS0 >/dev/null\n", 25); wait(6)
 type_("echo luminos | sudo -S true\n"); wait(3)
 rep("systemctl status sddm --no-pager -l | tail -30", "sddm")
 rep("journalctl -b -p warning --no-pager | tail -80", "warnings")
