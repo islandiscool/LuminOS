@@ -7,7 +7,7 @@ on:
       tag: { description: "Release tag with the ISO", required: true }
       tour: { description: "Tour script (tools/record/tour_<name>.py)", default: "full" }
 permissions:
-  contents: read
+  contents: write
 jobs:
   record:
     runs-on: ubuntu-24.04
@@ -60,8 +60,10 @@ jobs:
             -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart rec/tour.mp4 || \
           ffmpeg -loglevel error -i rec/screen.mkv -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart rec/tour.mp4
           rm -f rec/screen.mkv; ls -l rec; du -sh rec
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tour-${{ inputs.tag }}-${{ inputs.tour }}
-          path: rec/
-          retention-days: 7
+      - name: Keep it on a private draft release
+        run: |
+          rel="rec-${TAG}-${TOUR}-${GITHUB_RUN_NUMBER}"
+          tar -cf rec/shots.tar -C rec shots
+          gh release create "$rel" -R "$GITHUB_REPOSITORY" --draft --title "Recording $rel" --notes "Screen recording of $TAG ($TOUR tour). Draft: not public." \
+            rec/tour.mp4 rec/timeline.tsv rec/shots.tar rec/serial.log
+          echo "Draft release: $rel" >> "$GITHUB_STEP_SUMMARY"
