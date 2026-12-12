@@ -21,7 +21,8 @@ dimscreenEnabled=true
 wobblywindowsEnabled=false
 geometry_changeEnabled=true
 blurEnabled=true
-contrastEnabled=true
+# the contrast effect tints a rectangle behind the dock and menu bar (square corners showing past the rounded glass); blur alone is cleaner
+contrastEnabled=false
 magiclampEnabled=true
 squashEnabled=false
 overviewEnabled=true

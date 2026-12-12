@@ -8,35 +8,36 @@ import org.kde.taskmanager as TaskManager
 PlasmoidItem {
     id: root
     preferredRepresentation: compactRepresentation
-    TaskManager.TasksModel {
-        id: tasks
-        filterByScreen: false; filterByVirtualDesktop: true; filterByActivity: true
-        groupMode: TaskManager.TasksModel.GroupDisabled
-    }
-    property string name: "LuminOS"
-    function refresh() {
-        var i = tasks.activeTask, n = ""
-        if (i && i.valid) n = tasks.data(i, TaskManager.AbstractTasksModel.AppName) || tasks.data(i, Qt.DisplayRole) || ""
-        name = n.length ? n : "LuminOS"
-    }
-    Connections { target: tasks
-        function onActiveTaskChanged() { root.refresh() }
-        function onDataChanged() { root.refresh() }
-        function onCountChanged() { root.refresh() } }
-    Component.onCompleted: refresh()
+    Plasmoid.backgroundHints: "NoBackground"
 
     compactRepresentation: Item {
-        Layout.minimumWidth: label.implicitWidth + Kirigami.Units.smallSpacing * 2
-        Layout.preferredWidth: Layout.minimumWidth
+        id: box
+        property string name: "LuminOS"
+        Layout.minimumWidth: label.implicitWidth + 8
+        Layout.preferredWidth: label.implicitWidth + 8
         Layout.fillHeight: true
+        TaskManager.TasksModel {
+            id: tasks
+            filterByVirtualDesktop: true
+            filterByActivity: true
+            onActiveTaskChanged: box.refresh()
+            onDataChanged: box.refresh()
+            onCountChanged: box.refresh()
+        }
+        function refresh() {
+            var i = tasks.activeTask, n = ""
+            if (i && i.valid) n = String(tasks.data(i, TaskManager.AbstractTasksModel.AppName) || tasks.data(i, Qt.DisplayRole) || "")
+            box.name = n.length ? n : "LuminOS"
+        }
+        Component.onCompleted: refresh()
         Text {
             id: label
             anchors.centerIn: parent
-            text: root.name
+            text: box.name
             color: Kirigami.Theme.textColor
-            font.family: "Inter"; font.pixelSize: 13; font.weight: Font.Bold
-            elide: Text.ElideRight
-            renderType: Text.NativeRendering
+            font.family: "Inter"
+            font.pixelSize: 13
+            font.weight: Font.Bold
         }
     }
 }

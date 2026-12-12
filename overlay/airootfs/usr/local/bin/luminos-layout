@@ -9,11 +9,38 @@ set -euo pipefail
 js() { qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1" >/dev/null; }
 clear='for (const p of panels()) p.remove();'
 buttons() { kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft "$1"; kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight "$2"; }
+# The Mac-style menu bar keeps only Wi-Fi, sound, battery and notifications in the status area (no overflow
+# arrow). The tray keeps that list in its own hidden containment, so it is set in the config file while
+# plasmashell is stopped.
+trim_tray() {
+  sleep 2; systemctl --user stop plasma-plasmashell.service 2>/dev/null || kquitapp6 plasmashell 2>/dev/null || true; sleep 1
+  python3 - "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" <<'PY' || true
+import re, sys
+p = sys.argv[1]
+show = "org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.battery,org.kde.plasma.notifications"
+known = show + ",org.kde.plasma.brightness,org.kde.plasma.bluetooth,org.kde.plasma.clipboard,org.kde.plasma.devicenotifier,org.kde.plasma.mediacontroller,org.kde.plasma.keyboardlayout,org.kde.plasma.keyboardindicator,org.kde.plasma.printmanager,org.kde.plasma.manage-inputmethod,org.kde.plasma.cameraindicator,org.kde.plasma.vault,org.kde.kdeconnect,org.kde.plasma.weather,org.kde.kscreen"
+# split into [section] -> lines, keeping order
+secs, order, cur = {}, [], None
+for line in open(p).read().splitlines():
+    m = re.match(r"^\[.*\]$", line)
+    if m: cur = line; order.append(cur); secs[cur] = []
+    elif cur is not None and line.strip(): secs[cur].append(line)
+trays = [h for h in order if re.fullmatch(r"\[Containments\]\[\d+\]", h) and "plugin=org.kde.plasma.private.systemtray" in secs[h]]
+for h in trays:
+    g = h + "[General]"
+    if g not in secs: order.append(g)
+    keep = [l for l in secs.get(g, []) if l.split("=")[0] not in ("extraItems", "knownItems", "shownItems", "hiddenItems", "showAllItems")]
+    secs[g] = keep + ["extraItems=" + show, "knownItems=" + known, "shownItems=" + show, "hiddenItems=", "showAllItems=false"]
+open(p, "w").write("\n\n".join(h + "\n" + "\n".join(secs[h]) for h in order) + "\n")
+PY
+  systemctl --user start plasma-plasmashell.service 2>/dev/null || (kstart plasmashell >/dev/null 2>&1 &)
+}
+
 case "${1:-}" in
   mac)
     js "$clear"
     js "$(cat /usr/share/plasma/look-and-feel/org.luminos.desktop/contents/layouts/org.kde.plasma.desktop-layout.js | sed '/^\/\/ ---- Wallpaper/,/^}/d')"
-    buttons XIA "" ;;
+    buttons XIA "" ; trim_tray ;;
   windows)
     js "$clear var p=new Panel; p.location='bottom'; p.height=Math.round(gridUnit*2.6); p.floating=false;
         var m=p.addWidget('org.kde.plasma.kickoff'); m.currentConfigGroup=['General']; m.writeConfig('icon','/usr/share/pixmaps/luminos-logo.svg');

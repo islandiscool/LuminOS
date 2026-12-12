@@ -23,19 +23,8 @@ top.addWidget("org.luminos.appname");           // the active app's name, bold
 top.addWidget("org.kde.plasma.appmenu");        // its menus
 top.addWidget("org.kde.plasma.panelspacer");
 
-// status icons: only Wi-Fi, sound and battery (everything else lives in Settings), no overflow arrow
-var tray = top.addWidget("org.kde.plasma.systemtray");
-var trayId = tray.readConfig("SystrayContainmentId");
-var items = ["org.kde.plasma.networkmanagement", "org.kde.plasma.volume", "org.kde.plasma.battery"];
-if (trayId) {
-    var st = desktopById(trayId);
-    st.currentConfigGroup = ["General"];
-    st.writeConfig("extraItems", items);
-    st.writeConfig("knownItems", items);
-    st.writeConfig("shownItems", items);
-    st.writeConfig("showAllItems", "false");
-    st.writeConfig("iconSpacing", "2");
-}
+// status icons: Wi-Fi, sound, battery and notifications only; luminos-layout trims the tray to these
+top.addWidget("org.kde.plasma.systemtray");
 top.addWidget("org.luminos.menuclock");          // Fri Dec 12  9:41 AM
 
 // ---- Dock ----
