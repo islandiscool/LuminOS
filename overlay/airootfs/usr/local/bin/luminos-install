@@ -44,7 +44,7 @@ read -rp "Your name: " FULLNAME
 read -rp "Username (lowercase): " USERNAME
 [[ "$USERNAME" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "Use lowercase letters, digits, - or _."
 while :; do
-  read -rsp "Password: " PW1; echo; read -rsp "Password again: " PW2; echo
+  IFS= read -rsp "Password: " PW1; echo; IFS= read -rsp "Password again: " PW2; echo
   [[ -n "$PW1" && "$PW1" == "$PW2" ]] && break; echo "They didn't match, try again."
 done
 read -rp "Computer name [luminos]: " HOST; HOST=${HOST:-luminos}
@@ -149,6 +149,18 @@ fallback_image="/boot/initramfs-linux-fallback.img"
 fallback_options="-S autodetect"
 EOF
 echo "KEYMAP=${KEYMAP_NOW:-us}" > "$MNT/etc/vconsole.conf"
+# Keep the keyboard the password was typed on: the login screen and the disk prompt must read the same keys.
+# (Before this, a non-US layout chosen at install was lost, so the right password looked wrong at sign-in.)
+if [[ -f /etc/X11/xorg.conf.d/00-keyboard.conf ]]; then
+  mkdir -p "$MNT/etc/X11/xorg.conf.d"; cp /etc/X11/xorg.conf.d/00-keyboard.conf "$MNT/etc/X11/xorg.conf.d/00-keyboard.conf"
+  XLAYOUT=$(sed -n 's/.*Option *"XkbLayout" *"\([^"]*\)".*/\1/p' /etc/X11/xorg.conf.d/00-keyboard.conf | head -1)
+  XVARIANT=$(sed -n 's/.*Option *"XkbVariant" *"\([^"]*\)".*/\1/p' /etc/X11/xorg.conf.d/00-keyboard.conf | head -1)
+  if [[ -n $XLAYOUT ]]; then   # SDDM's Wayland greeter reads the sddm user's kxkbrc
+    mkdir -p "$MNT/var/lib/sddm/.config"
+    printf '[Layout]\nLayoutList=%s\nVariantList=%s\nUse=true\n' "$XLAYOUT" "$XVARIANT" > "$MNT/var/lib/sddm/.config/kxkbrc"
+    arch-chroot "$MNT" chown -R sddm:sddm /var/lib/sddm/.config 2>/dev/null || true
+  fi
+fi
 echo "$HOST" > "$MNT/etc/hostname"
 ln -sf "/usr/share/zoneinfo/$TZ_NOW" "$MNT/etc/localtime"
 # package mirrors: the live session's list (filled in by reflector at boot), or a worldwide fallback, so
