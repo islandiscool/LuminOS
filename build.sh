@@ -28,6 +28,15 @@ rm -f "$PROFILE"/airootfs/etc/systemd/system/systemd-networkd-wait-online.servic
 
 # 3. Lay the LuminOS files on top.
 cp -a "$HERE/overlay/airootfs/." "$PROFILE/airootfs/"
+
+# Ad/tracker blocklist: built into the image so blocking works on first boot, offline.
+# The build FAILS if the list is missing or nearly empty, so "protection" can never ship as an empty file.
+BL="$PROFILE/airootfs/usr/share/luminos/blocklist"; mkdir -p "$BL"
+curl -fsSL --retry 3 --max-time 120 https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts -o "$WORK/hosts.src"
+python3 "$HERE/tools/blocklist/make_rules.py" "$WORK/hosts.src" "$BL/rules.json" "$BL/domains.txt"
+mkdir -p "$PROFILE/airootfs/etc/systemd/system/timers.target.wants"
+ln -sf /etc/systemd/system/luminos-blocklist.timer "$PROFILE/airootfs/etc/systemd/system/timers.target.wants/luminos-blocklist.timer"
+test "$(wc -l < "$BL/domains.txt")" -ge 10000
 grep -vxE 'clonezilla|partimage|fsarchiver|cloud-init|archinstall|edk2-shell|irssi|lftp|lynx|mc|nmap|tcpdump|wvdial|xl2tpd|pptpclient|vpnc|ndisc6|darkhttpd|livecd-sounds|grml-zsh-config|tmux|screen|mmc-utils|bcachefs-tools|nilfs-utils|jfsutils|xfsprogs|f2fs-tools|udftools|hyperv|open-vm-tools|virtualbox-guest-utils-nox|qemu-guest-agent|man-pages|man-db|vim' \
   "$PROFILE/packages.x86_64" > "$PROFILE/packages.trim" && mv "$PROFILE/packages.trim" "$PROFILE/packages.x86_64"
 cat "$HERE/packages.luminos" >> "$PROFILE/packages.x86_64"

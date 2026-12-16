@@ -195,6 +195,8 @@ grub-install --target=i386-pc "$DISK" >/dev/null 2>&1 || true
 grub-mkconfig -o /boot/grub/grub.cfg >/dev/null
 systemctl enable fstrim.timer snapper-timeline.timer snapper-cleanup.timer luminos-update.timer >/dev/null 2>&1 || true
 systemctl enable grub-btrfsd >/dev/null 2>&1 || true
+systemctl enable luminos-blocklist.timer >/dev/null 2>&1 || true
+/usr/local/bin/luminos-blocklist-update --seed >/dev/null 2>&1 || true   # blocking works on first boot, offline
 # security: USB device control, and the lock/auto-reboot/duress watcher
 systemctl enable luminos-usbguard-init.service >/dev/null 2>&1 || true
 mkdir -p /etc/luminos; printf 'usb=ask\nautoreboot=8\n' > /etc/luminos/security.conf

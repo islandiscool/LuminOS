@@ -2,6 +2,15 @@
 # Blocks ads, trackers and malware for every app on the system via /etc/hosts.
 # List: StevenBlack unified hosts (adware + malware). Runs weekly; run by hand any time.
 set -euo pipefail
+# --seed: apply the list built into the image (offline). Used once at install and first boot.
+if [[ ${1:-} == --seed ]]; then
+  src=/usr/share/luminos/blocklist/domains.txt; [[ -s $src ]] || { echo "No built-in list."; exit 1; }
+  base=$(sed '/# >>> LuminOS blocklist/,/# <<< LuminOS blocklist/d' /etc/hosts 2>/dev/null || true)
+  [[ -n $base ]] || base=$'127.0.0.1 localhost\n::1 localhost'
+  { echo "$base"; echo "# >>> LuminOS blocklist (built-in list)"; sed 's/^/0.0.0.0 /' "$src"; echo "# <<< LuminOS blocklist"; } > /etc/hosts.new
+  mv /etc/hosts.new /etc/hosts && chmod 644 /etc/hosts
+  echo "Built-in blocklist applied: $(wc -l < "$src") domains."; exit 0
+fi
 URL="https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
 tmp=$(mktemp)
 curl -fsSL --max-time 60 "$URL" -o "$tmp"
@@ -9,5 +18,7 @@ grep -qE '^0\.0\.0\.0 ' "$tmp" || { echo "Download looked wrong; keeping the old
 base=$(sed '/# >>> LuminOS blocklist/,/# <<< LuminOS blocklist/d' /etc/hosts)
 { echo "$base"; echo "# >>> LuminOS blocklist (luminos-blocklist-update)"; grep -E '^0\.0\.0\.0 ' "$tmp" | grep -v ' 0\.0\.0\.0$'; echo "# <<< LuminOS blocklist"; } > /etc/hosts.new
 mv /etc/hosts.new /etc/hosts && chmod 644 /etc/hosts
-rm -f "$tmp"
+mkdir -p /var/lib/luminos/blocklist
+python3 -I /usr/lib/luminos/make_rules.py "$tmp" /var/lib/luminos/blocklist/rules.json && echo "Browser rules refreshed."
 echo "Blocklist updated: $(grep -c '^0\.0\.0\.0 ' /etc/hosts) domains blocked."
+rm -f "$tmp"

@@ -67,13 +67,20 @@ class Privacy:
     auto-injected user stylesheets (including the Apple-style YouTube skin)."""
     def __init__(self, ucm: WebKit.UserContentManager):
         self.ucm = ucm
+        self.blocking = False
         self._load_filters()
         self._load_userstyles()
 
     def _load_filters(self):
-        rules = os.path.join(SHARE, "blocklist", "rules.json")
+        # prefer the weekly-refreshed list, fall back to the one built into the image
+        rules = "/var/lib/luminos/blocklist/rules.json"
         if not os.path.exists(rules):
+            rules = os.path.join(SHARE, "blocklist", "rules.json")
+        if not os.path.exists(rules):
+            sys.stderr.write("[privacy] NO blocklist found: ads and trackers are NOT blocked\n")
+            self.blocking = False
             return
+        self.blocking = True
         store = WebKit.UserContentFilterStore.new(os.path.join(DATADIR, "filters"))
         data = GLib.Bytes.new(open(rules, "rb").read())
         store.save("lumin-block", data, None, self._on_filter_saved)
