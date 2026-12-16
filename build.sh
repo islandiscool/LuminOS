@@ -54,6 +54,10 @@ sed -i '/^file_permissions=(/a\  ["/etc/sudoers.d/liveuser"]="0:0:440"\n  ["/usr
 
 # 5. Boot animation: Plymouth in the initramfs + "quiet splash" on every boot entry.
 sed -i 's/ kms / /; s/ memdisk / /; s/ archiso_pxe_[a-z]*//g; s/\(HOOKS=(.*\bmodconf\b\)/\1 plymouth/' "$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
+# Intel graphics up before Plymouth. Without early KMS the splash draws on the firmware's small framebuffer
+# (this is the likely cause of the "boot screen is too small" report on the ThinkPad L440). i915 only, to keep the ISO under 2 GiB.
+CONF="$PROFILE/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
+if grep -q '^MODULES=' "$CONF"; then sed -i 's/^MODULES=(\(.*\))/MODULES=(\1 i915)/' "$CONF"; else echo 'MODULES=(i915)' >> "$CONF"; fi
 grep -rlZ 'archisobasedir=' "$PROFILE/efiboot" "$PROFILE/grub" "$PROFILE/syslinux" 2>/dev/null \
   | xargs -0 -r sed -i '/archisobasedir=/{/accessibility\|splash/!s/$/ quiet splash loglevel=3/}'
 
