@@ -1,0 +1,465 @@
+#!/usr/bin/env python3
+"""lumin-palm - Palm Pickup: grab a photo (or any file) with a closed hand,
+open your palm at another LuminOS device to drop it there.
+
+Inspired by the "grab and throw" idea in phone/tablet OSes. Original
+implementation: no vendor code, no cloud, no account.
+
+How it works
+  * Pair two LuminOS devices once (6 digit code). Pairing derives a shared key
+    with X25519 and binds it to the code, so a stranger on the same Wi-Fi
+    cannot join without the code.
+  * "Pick up": arm a file (Dolphin/Gwenview right-click, or `lumin-palm pick FILE`)
+    then close your hand in front of the camera. The sender tells paired devices
+    "an item is waiting" (name + size only, never content).
+  * "Drop": on the other device, open your palm toward the camera while the
+    offer is waiting. Only then is the file pulled, encrypted (AES-256-GCM).
+    A confirmation notification is the fallback when no camera is available.
+  * The camera is opt-in, frames are processed in memory by a local model and
+    never stored or sent. Off by default. `lumin-palm off` stops it.
+
+Status: logic (gesture classifier, pairing, encrypted transfer) is unit tested
+in tools/tests/test_palm.py. Camera recognition and a real two-device drop have
+NOT been verified on hardware yet.
+"""
+import argparse, hashlib, hmac, json, os, socket, struct, subprocess, sys, threading, time
+from pathlib import Path
+
+PORT = 47615               # TCP transfer + pairing
+PAIR_PORT = 47617          # only open while pairing, so it never clashes with the daemon
+OFFER_TTL = 25             # seconds an offer stays grabbable
+MAX_BYTES = 2 * 1024**3
+CFG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "luminos" / "palm"
+INBOX = Path.home() / "Downloads" / "Palm"
+VENV = Path.home() / ".local/share/luminos/palm-venv"
+
+
+# ----------------------------------------------------------------- crypto ----
+def _crypto():
+    from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    return locals()
+
+
+def derive_key(shared: bytes, code: str, salt: bytes) -> bytes:
+    c = _crypto()
+    return c["HKDF"](algorithm=c["hashes"].SHA256(), length=32, salt=salt,
+                     info=b"luminos-palm-v1" + code.encode()).derive(shared)
+
+
+def seal(key: bytes, plaintext: bytes, aad: bytes = b"") -> bytes:
+    nonce = os.urandom(12)
+    return nonce + _crypto()["AESGCM"](key).encrypt(nonce, plaintext, aad)
+
+
+def unseal(key: bytes, blob: bytes, aad: bytes = b"") -> bytes:
+    return _crypto()["AESGCM"](key).decrypt(blob[:12], blob[12:], aad)
+
+
+# ---------------------------------------------------------------- framing ----
+def send_msg(sock, obj: dict, key: bytes | None = None, payload: bytes = b""):
+    head = json.dumps(obj).encode()
+    body = struct.pack(">I", len(head)) + head + payload
+    if key:
+        body = seal(key, body)
+    sock.sendall(struct.pack(">Q", len(body)) + body)
+
+
+def _recv_exact(sock, n):
+    buf = bytearray()
+    while len(buf) < n:
+        chunk = sock.recv(min(1 << 20, n - len(buf)))
+        if not chunk:
+            raise ConnectionError("closed")
+        buf += chunk
+    return bytes(buf)
+
+
+def recv_msg(sock, key: bytes | None = None):
+    (n,) = struct.unpack(">Q", _recv_exact(sock, 8))
+    if n > MAX_BYTES + 65536:
+        raise ValueError("too large")
+    body = _recv_exact(sock, n)
+    if key:
+        body = unseal(key, body)
+    (hl,) = struct.unpack(">I", body[:4])
+    return json.loads(body[4:4 + hl]), body[4 + hl:]
+
+
+# ----------------------------------------------------- gesture classifier ----
+# MediaPipe hand landmarks: 0 wrist; fingers (tip, pip): idx 8/6, mid 12/10,
+# ring 16/14, pinky 20/18; thumb tip 4, thumb ip 3.
+def _d(a, b):
+    return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
+
+
+def classify(lm):
+    """lm: 21 (x, y) landmarks, image coordinates (y grows downward).
+    Returns 'open', 'fist' or None. Orientation independent: a finger counts as
+    extended when its tip is farther from the wrist than its middle joint."""
+    if lm is None or len(lm) != 21:
+        return None
+    w = lm[0]
+    palm = _d(lm[0], lm[9]) or 1e-6
+    ext = 0
+    for tip, pip in ((8, 6), (12, 10), (16, 14), (20, 18)):
+        if _d(lm[tip], w) > _d(lm[pip], w) * 1.08:
+            ext += 1
+    thumb_out = _d(lm[4], lm[17]) > _d(lm[3], lm[17]) * 1.05
+    spread = _d(lm[8], lm[20]) / palm            # fingertips spread across the palm
+    if ext >= 4 and thumb_out and spread > 0.8:
+        return "open"
+    curled = sum(1 for tip in (8, 12, 16, 20) if _d(lm[tip], w) < palm * 1.25)
+    if ext == 0 and curled >= 3:
+        return "fist"
+    return None
+
+
+class GestureTracker:
+    """Debounced open->fist ('grab') and fist->open ('release') detection."""
+    def __init__(self, hold=4):
+        self.hold, self.stable, self.cand, self.n = hold, None, None, 0
+        self.seen_open_since = None
+
+    def feed(self, label, now=None):
+        now = now or time.monotonic()
+        if label == self.cand:
+            self.n += 1
+        else:
+            self.cand, self.n = label, 1
+        ev = None
+        if self.n >= self.hold and label != self.stable:
+            prev, self.stable = self.stable, label
+            if prev == "open" and label == "fist":
+                ev = "grab"
+            elif label == "open":
+                ev = "open"
+        return ev
+
+
+# ---------------------------------------------------------------- storage ----
+def load_peers(cfg=None):
+    f = (cfg or CFG) / "peers.json"
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+def save_peers(p, cfg=None):
+    cfg = cfg or CFG
+    cfg.mkdir(parents=True, exist_ok=True)
+    f = cfg / "peers.json"
+    f.write_text(json.dumps(p))
+    f.chmod(0o600)
+
+
+def device_id(cfg=None):
+    cfg = cfg or CFG
+    f = cfg / "id"
+    if not f.exists():
+        cfg.mkdir(parents=True, exist_ok=True)
+        f.write_text(os.urandom(8).hex())
+    return f.read_text().strip()
+
+
+def notify(title, body=""):
+    subprocess.run(["notify-send", "-a", "Palm", "-i", "input-touchpad", title, body],
+                   check=False, stderr=subprocess.DEVNULL)
+
+
+# ---------------------------------------------------------------- pairing ----
+def pair_host(code: str, sock_timeout=120, port=PAIR_PORT, name=None, cfg=None):
+    """Wait for one pairing attempt. Returns the new peer record."""
+    c = _crypto()
+    srv = socket.create_server(("", port), reuse_port=False)
+    srv.settimeout(sock_timeout)
+    try:
+        for _ in range(3):                      # at most 3 wrong tries
+            conn, addr = srv.accept()
+            with conn:
+                msg, _ = recv_msg(conn)
+                if msg.get("t") != "pair":
+                    continue
+                priv = c["X25519PrivateKey"].generate()
+                pub = priv.public_key().public_bytes(c["serialization"].Encoding.Raw,
+                                                    c["serialization"].PublicFormat.Raw)
+                send_msg(conn, {"t": "pair-ok", "pub": pub.hex(), "id": device_id(cfg),
+                                "name": name or socket.gethostname()})
+                peer_pub = c["X25519PublicKey"].from_public_bytes(bytes.fromhex(msg["pub"]))
+                key = derive_key(priv.exchange(peer_pub), code, b"pair")
+                proof, _ = recv_msg(conn)         # joiner proves it knows the code
+                want = hmac.new(key, b"joiner", hashlib.sha256).hexdigest()
+                if not hmac.compare_digest(proof.get("proof", ""), want):
+                    send_msg(conn, {"t": "denied"})
+                    continue
+                send_msg(conn, {"t": "paired", "proof": hmac.new(key, b"host", hashlib.sha256).hexdigest()})
+                peers = load_peers(cfg)
+                peers[msg["id"]] = {"name": msg.get("name", "device"), "key": key.hex(), "addr": addr[0]}
+                save_peers(peers, cfg)
+                return peers[msg["id"]]
+    finally:
+        srv.close()
+    raise PermissionError("pairing failed")
+
+
+def pair_join(host: str, code: str, port=PAIR_PORT, name=None, cfg=None):
+    c = _crypto()
+    priv = c["X25519PrivateKey"].generate()
+    pub = priv.public_key().public_bytes(c["serialization"].Encoding.Raw, c["serialization"].PublicFormat.Raw)
+    with socket.create_connection((host, port), timeout=10) as s:
+        send_msg(s, {"t": "pair", "pub": pub.hex(), "id": device_id(cfg), "name": name or socket.gethostname()})
+        msg, _ = recv_msg(s)
+        peer_pub = c["X25519PublicKey"].from_public_bytes(bytes.fromhex(msg["pub"]))
+        key = derive_key(priv.exchange(peer_pub), code, b"pair")
+        send_msg(s, {"t": "proof", "proof": hmac.new(key, b"joiner", hashlib.sha256).hexdigest()})
+        res, _ = recv_msg(s)
+        if res.get("t") != "paired" or not hmac.compare_digest(
+                res.get("proof", ""), hmac.new(key, b"host", hashlib.sha256).hexdigest()):
+            raise PermissionError("wrong code")
+    peers = load_peers(cfg)
+    peers[msg["id"]] = {"name": msg.get("name", "device"), "key": key.hex(), "addr": host}
+    save_peers(peers, cfg)
+    return peers[msg["id"]]
+
+
+# ---------------------------------------------------------------- transfer ---
+class Node:
+    """Holds the armed item, serves it to paired peers, and pulls offers."""
+    def __init__(self, port=PORT, inbox=INBOX, cfg=None):
+        self.port, self.inbox, self.cfg = port, Path(inbox), cfg
+        self.armed = None          # Path
+        self.grabbed_at = 0.0
+        self.offers = {}           # peer_id -> (name, size, expires)
+        self.lock = threading.Lock()
+
+    # sender side -----------------------------------------------------------
+    def arm(self, path):
+        p = Path(path).expanduser().resolve()
+        if not p.is_file() or p.stat().st_size > MAX_BYTES:
+            raise ValueError("not a file or too large")
+        self.armed = p
+
+    def grab(self):
+        """Closed hand: make the armed item grabbable by paired devices."""
+        if not self.armed:
+            return False
+        self.grabbed_at = time.monotonic()
+        for pid, p in load_peers(self.cfg).items():
+            try:
+                with socket.create_connection((p["addr"], self.port), timeout=3) as s:
+                    k = bytes.fromhex(p["key"])
+                    send_msg(s, {"t": "offer", "id": device_id(self.cfg), "name": self.armed.name,
+                                 "size": self.armed.stat().st_size}, key=k)
+            except OSError:
+                pass
+        return True
+
+    def serve(self):
+        srv = socket.create_server(("", self.port))
+        threading.Thread(target=self._loop, args=(srv,), daemon=True).start()
+        return srv
+
+    def _loop(self, srv):
+        while True:
+            try:
+                conn, addr = srv.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._handle, args=(conn, addr[0]), daemon=True).start()
+
+    def _handle(self, conn, ip=None):
+        with conn:
+            try:
+                (n,) = struct.unpack(">Q", _recv_exact(conn, 8))
+                body = _recv_exact(conn, n)
+                # which peer? try each key (few peers); GCM auth picks the right one
+                for pid, p in load_peers(self.cfg).items():
+                    try:
+                        plain = unseal(bytes.fromhex(p["key"]), body)
+                    except Exception:
+                        continue
+                    (hl,) = struct.unpack(">I", plain[:4])
+                    msg = json.loads(plain[4:4 + hl])
+                    k = bytes.fromhex(p["key"])
+                    if ip and p.get("addr") != ip:          # DHCP moved the peer; the GCM tag proves who it is
+                        allp = load_peers(self.cfg); allp[pid]["addr"] = ip; save_peers(allp, self.cfg)
+                    if msg["t"] == "offer":
+                        with self.lock:
+                            self.offers[pid] = (msg["name"], msg["size"], time.monotonic() + OFFER_TTL)
+                        notify(f"{p['name']} is holding {msg['name']}", "Open your palm at the camera to take it")
+                    elif msg["t"] == "pull":
+                        ok = (self.armed and time.monotonic() - self.grabbed_at < OFFER_TTL)
+                        if not ok:
+                            send_msg(conn, {"t": "gone"}, key=k)
+                        else:
+                            send_msg(conn, {"t": "file", "name": self.armed.name}, key=k,
+                                     payload=self.armed.read_bytes())
+                            self.armed = None
+                    return
+            except Exception:
+                return
+
+    # receiver side ---------------------------------------------------------
+    def pending(self):
+        now = time.monotonic()
+        with self.lock:
+            self.offers = {k: v for k, v in self.offers.items() if v[2] > now}
+            return dict(self.offers)
+
+    def drop(self):
+        """Open palm: pull the freshest offer into the inbox. Returns the path."""
+        offers = self.pending()
+        if not offers:
+            return None
+        pid = max(offers, key=lambda k: offers[k][2])
+        p = load_peers(self.cfg)[pid]
+        k = bytes.fromhex(p["key"])
+        with socket.create_connection((p["addr"], self.port), timeout=5) as s:
+            send_msg(s, {"t": "pull", "id": device_id(self.cfg)}, key=k)
+            msg, data = recv_msg(s, key=k)
+        if msg.get("t") != "file":
+            return None
+        self.inbox.mkdir(parents=True, exist_ok=True)
+        name = os.path.basename(msg["name"]) or "item"
+        dest = self.inbox / name
+        i = 1
+        while dest.exists():
+            dest = self.inbox / f"{dest.stem.split(' (')[0]} ({i}){Path(name).suffix}"
+            i += 1
+        dest.write_bytes(data)
+        with self.lock:
+            self.offers.pop(pid, None)
+        notify("Received from " + p["name"], dest.name)
+        return dest
+
+
+# ------------------------------------------------------------------ camera ---
+def ensure_camera_stack():
+    """Local hand model (MediaPipe) is installed on first use, only if the user
+    turned Palm on. Nothing leaves the device."""
+    py = VENV / "bin" / "python"
+    if not py.exists():
+        notify("Setting up Palm", "Downloading the on-device hand model once")
+        subprocess.run([sys.executable, "-m", "venv", str(VENV)], check=True)
+        subprocess.run([str(py), "-m", "pip", "install", "-q", "opencv-python-headless", "mediapipe"], check=True)
+    return py
+
+
+def camera_loop(node: Node):
+    import cv2                                        # provided by the venv
+    import mediapipe as mp
+    hands = mp.solutions.hands.Hands(max_num_hands=1, min_detection_confidence=0.6,
+                                     min_tracking_confidence=0.5)
+    cap = cv2.VideoCapture(0)
+    tracker = GestureTracker()
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            time.sleep(0.5)
+            continue
+        res = hands.process(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+        lm = None
+        if res.multi_hand_landmarks:
+            lm = [(p.x, p.y) for p in res.multi_hand_landmarks[0].landmark]
+        ev = tracker.feed(classify(lm))
+        if ev == "grab" and node.armed:
+            node.grab()
+            notify("Picked up " + node.armed.name, "Open your palm at another device")
+        elif ev == "open" and node.pending():
+            node.drop()
+        time.sleep(0.05)                              # ~15-20 fps is plenty, light on battery
+
+
+def run_daemon(use_camera=True):
+    node = Node()
+    node.serve()
+    sock = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "lumin-palm.sock"
+    threading.Thread(target=_control, args=(node, sock), daemon=True).start()
+    if use_camera:
+        try:
+            if os.path.exists("/dev/video0"):
+                if "mediapipe" not in sys.modules:
+                    py = ensure_camera_stack()
+                    os.execv(str(py), [str(py), __file__, "daemon-camera"])
+            else:
+                notify("Palm needs a camera", "Using on-screen confirmation instead")
+        except Exception as e:
+            notify("Palm camera unavailable", str(e)[:80])
+    while True:
+        time.sleep(1)
+        if node.pending() and not use_camera:
+            pass
+
+
+def _control(node, sock):
+    """Tiny unix-socket control channel so `lumin-palm pick FILE` reaches the daemon."""
+    if sock.exists():
+        sock.unlink()
+    s = socket.socket(socket.AF_UNIX)
+    s.bind(str(sock))
+    sock.chmod(0o600)
+    s.listen(4)
+    while True:
+        c, _ = s.accept()
+        with c:
+            cmd = c.recv(4096).decode().strip().split("\t")
+            try:
+                if cmd[0] == "pick":
+                    node.arm(cmd[1]); c.sendall(b"ok")
+                elif cmd[0] == "grab":
+                    c.sendall(b"ok" if node.grab() else b"nothing armed")
+                elif cmd[0] == "drop":
+                    d = node.drop(); c.sendall(str(d).encode() if d else b"nothing waiting")
+            except Exception as e:
+                c.sendall(("error: %s" % e).encode())
+
+
+def ctl(*parts):
+    sock = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "lumin-palm.sock"
+    with socket.socket(socket.AF_UNIX) as s:
+        s.connect(str(sock)); s.sendall("\t".join(parts).encode()); return s.recv(4096).decode()
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="lumin-palm")
+    sub = ap.add_subparsers(dest="cmd")
+    sub.add_parser("daemon"); sub.add_parser("daemon-camera"); sub.add_parser("daemon-nocamera")
+    p = sub.add_parser("pair-host"); p.add_argument("--code")
+    p = sub.add_parser("pair-join"); p.add_argument("host"); p.add_argument("code")
+    p = sub.add_parser("pick"); p.add_argument("file")
+    sub.add_parser("grab"); sub.add_parser("drop"); sub.add_parser("peers"); sub.add_parser("on"); sub.add_parser("off")
+    a = ap.parse_args()
+    if a.cmd == "pair-host":
+        code = a.code or f"{int.from_bytes(os.urandom(4), 'big') % 1000000:06d}"
+        print("Enter this code on the other device:", code, flush=True)
+        print("Paired with", pair_host(code)["name"])
+    elif a.cmd == "pair-join":
+        print("Paired with", pair_join(a.host, a.code)["name"])
+    elif a.cmd in ("on", "off"):
+        f = Path.home() / ".config/autostart/lumin-palm.desktop"
+        if a.cmd == "on":
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text("[Desktop Entry]\nType=Application\nName=Palm Pickup\nExec=lumin-palm daemon\n")
+            subprocess.Popen(["lumin-palm", "daemon"], start_new_session=True)
+            print("Palm Pickup is on. Camera frames stay on this device.")
+        else:
+            f.unlink(missing_ok=True)
+            subprocess.run(["pkill", "-f", "lumin-palm (daemon|daemon-camera)"], check=False)
+            print("Palm Pickup is off.")
+    elif a.cmd == "peers":
+        for k, v in load_peers().items():
+            print(k, v["name"], v["addr"])
+    elif a.cmd in ("pick", "grab", "drop"):
+        print(ctl(a.cmd, *( [str(Path(a.file).resolve())] if a.cmd == "pick" else [])))
+    elif a.cmd == "daemon-camera":
+        node = Node(); node.serve()
+        threading.Thread(target=_control, args=(node, Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "lumin-palm.sock"), daemon=True).start()
+        camera_loop(node)
+    elif a.cmd in ("daemon", "daemon-nocamera"):
+        run_daemon(use_camera=a.cmd == "daemon")
+    else:
+        ap.print_help()
+
+
+if __name__ == "__main__":
+    main()

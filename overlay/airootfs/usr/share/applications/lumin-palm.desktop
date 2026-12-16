@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Palm Pickup
+Comment=Grab a file with a closed hand, drop it on another device with an open palm
+Exec=lumin-palm daemon
+Icon=input-touchpad
+NoDisplay=true

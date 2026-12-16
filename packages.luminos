@@ -83,6 +83,7 @@ kdeplasma-addons
 
 ## --- Continuity: phone + other computers (Lumin Continuity) ---
 kdeconnect
+python-cryptography
 scrcpy
 
 ## --- Lumin Intelligence: offline AI ---
