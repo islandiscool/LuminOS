@@ -1,0 +1,12 @@
+[Unit]
+Description=Switch the Wi-Fi radio on if it is soft-blocked
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/luminos-wifi-doctor --fix
+SuccessExitStatus=0 1
+
+[Install]
+WantedBy=multi-user.target

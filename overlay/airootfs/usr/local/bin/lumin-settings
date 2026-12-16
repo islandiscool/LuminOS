@@ -273,6 +273,12 @@ def act(cmd, a):
         return ok("pkexec", "systemctl", "enable" if a.get("on") else "disable", "--now", "luminos-update.timer")
     if cmd == "drivers-install":
         return ok("pkexec", "/usr/local/bin/luminos-drivers", "--install", timeout=7200)
+    if cmd == "wifi-doctor":
+        try:
+            r = subprocess.run(["/usr/local/bin/luminos-wifi-doctor", "--fix"], capture_output=True, text=True, timeout=60)
+            return r.stdout.strip() or "No Wi-Fi problems found."
+        except Exception as e:
+            return f"Could not run the check: {e}"
     if cmd == "sec-usb":
         return ok("lumin-vault", "usb", a.get("mode", "ask"))
     if cmd == "sec-autoreboot":

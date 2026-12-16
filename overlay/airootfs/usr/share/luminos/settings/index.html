@@ -159,9 +159,10 @@ const R={
 async wifi(m){const d=await call("wifi");
   m.innerHTML=head("wifi")+`<div class="group"><div class="row"><div class="t"><b>Wi-Fi</b></div>${tg("wr",d.radio)}</div>
    ${d.wired?`<div class="row"><div class="t"><b>Ethernet</b><small><span class="dot"></span>Connected</small></div></div>`:""}</div>
-   ${!d.hasWifi?`<p class="note">This PC has no Wi-Fi adapter${d.wired?", and it's online with a cable":""}.</p>`:""}
+   ${!d.hasWifi?`<p class="note">This PC has no Wi-Fi adapter${d.wired?", and it's online with a cable":""}.</p><p class="note"><button id="wfd" class="btn">Wi-Fi not showing up? Run a check</button></p><pre class="note" id="wfo" style="white-space:pre-wrap"></pre>`:""}
    ${d.radio&&d.nets.length?`<p class="label">Networks</p><div class="group" id="nets">${d.nets.map((n,i)=>`<div class="row click" data-i="${i}"><div class="t"><b>${esc(n.ssid)}</b>${n.on?'<small><span class="dot"></span>Connected</small>':""}</div>${n.secure?LOCK:""}${sig(n.signal)}</div>`).join("")}</div>`:""}`;
   onTg("wr",async v=>{await call("wifi-radio",{on:v});setTimeout(()=>R.wifi(m),900)});
+  const wfd=$("#wfd");if(wfd)wfd.onclick=async()=>{wfd.disabled=true;$("#wfo").textContent="Checking…";const r=await call("wifi-doctor");$("#wfo").textContent=(typeof r==="string"?r:"Done.");wfd.disabled=false};
   const box=$("#nets");if(box)box.onclick=e=>{const r=e.target.closest(".row");if(!r)return;const n=d.nets[+r.dataset.i];if(n.on)return;
     if(!n.secure){r.querySelector(".t").insertAdjacentHTML("beforeend",'<small>Joining… <span class="spin"></span></small>');call("wifi-join",{ssid:n.ssid}).then(()=>R.wifi(m));return}
     if(r.nextElementSibling&&r.nextElementSibling.classList.contains("pw"))return;

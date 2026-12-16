@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Wi-Fi doctor. Run by Settings ("Wi-Fi isn't showing up?") and once at boot.
+#   luminos-wifi-doctor          print a plain-language diagnosis
+#   luminos-wifi-doctor --fix    also do the safe fixes (unblock radio, start NetworkManager)
+# It only reports what it can see. It never claims a fix worked unless a Wi-Fi device appears.
+set -u
+fix=0; [[ ${1:-} == --fix ]] && fix=1
+say() { printf '%s\n' "$*"; }
+nm_dev() { nmcli -t -f DEVICE,TYPE device 2>/dev/null | awk -F: '$2=="wifi"{print $1}' | head -1; }
+
+if ! systemctl is-active --quiet NetworkManager; then
+  say "NetworkManager is not running."
+  (( fix )) && { systemctl start NetworkManager 2>/dev/null && say "Started NetworkManager." || say "Could not start it (needs administrator)."; sleep 2; }
+fi
+if command -v rfkill >/dev/null && rfkill list wifi 2>/dev/null | grep -q "Soft blocked: yes"; then
+  say "The Wi-Fi radio is switched off in software."
+  (( fix )) && rfkill unblock wifi && say "Switched it on."
+fi
+if rfkill list wifi 2>/dev/null | grep -q "Hard blocked: yes"; then
+  say "The Wi-Fi radio is switched off by a hardware switch or a function key (try Fn + the radio key)."
+fi
+dev=$(nm_dev)
+if [[ -n $dev ]]; then
+  say "Wi-Fi adapter found: $dev. $(nmcli -t -f SSID device wifi list 2>/dev/null | grep -vc '^$') networks in range."
+  exit 0
+fi
+say "No Wi-Fi adapter is available to the system."
+net=$( (lspci -nn 2>/dev/null | grep -i -E 'network|wireless|802\.11'; lsusb 2>/dev/null | grep -i -E 'wireless|wlan|802\.11|wi-?fi') | head -3)
+if [[ -z $net ]]; then
+  say "No Wi-Fi chip is listed by the hardware scan. It may be disabled in the BIOS/UEFI, or this computer has none."
+else
+  say "Wi-Fi chip detected:"; say "$net"
+  fw=$(journalctl -k -b --no-pager 2>/dev/null | grep -i -E 'firmware.*(failed|-2)|failed to load.*(wlan|iwl|brcm|ath|rtw|mt7)|brcmfmac.*firmware' | tail -3)
+  if [[ -n $fw ]]; then say "The driver reported a missing firmware file:"; say "$fw"; say "Connect with Ethernet or a phone (USB tethering) and run: sudo luminos-drivers --install"
+  elif echo "$net" | grep -qi broadcom; then say "Broadcom chips often need a separate driver. Connect with Ethernet or USB tethering, then run: sudo luminos-drivers --install"
+  else say "A driver did not claim the chip. Run: sudo luminos-drivers --install while connected by Ethernet or USB tethering."
+  fi
+fi
+exit 1
