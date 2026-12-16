@@ -197,6 +197,34 @@ body.reveal #done h1{transform:translateY(-10px);opacity:0;transition:transform 
     <div class="opt"><div><b>Lumix assistant</b><span>Runs on this computer. Press Meta + Space.</span></div><i class="sx on" data-k="lumix"></i></div>
   </div></div></section>
 
+<section class="step" data-k="security">
+  <div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg></div>
+  <h1>Protect this computer</h1><p class="sub">Choose how strict LuminOS is when something plugs in or the computer sits unattended.</p>
+  <div class="body"><div class="opts">
+    <div class="opt"><div><b>Ask before any USB device works</b><span>Keyboards, drives and phones wait for your OK. Off means new devices are blocked.</span></div><i class="sx on" data-k="usbask"></i></div>
+    <div class="opt"><div><b>Restart after 8 hours locked</b><span>Returns to the fully encrypted state if the computer is left alone.</span></div><i class="sx on" data-k="autoreboot"></i></div>
+    <div class="opt"><div><b>Encrypted disk</b><span id="encnote">Your password unlocks the disk when the computer starts.</span></div></div>
+  </div></div></section>
+
+<section class="step" data-k="unlock">
+  <div class="ic"><svg viewBox="0 0 24 24"><path d="M6 14c0-7 12-7 12 0M9 16c0-4 6-4 6 0M12 13v6M4.5 9a9 9 0 0115 0"/></svg></div>
+  <h1>Locking and unlocking</h1><p class="sub">Your password always works. These make it quicker without making it weaker.</p>
+  <div class="body"><div class="opts">
+    <div class="opt"><div><b>Lock the screen when idle</b><span>After 5 minutes without use.</span></div><i class="sx on" data-k="autolock"></i></div>
+    <div class="opt"><div><b>Ask for the password after sleep</b><span>Closing the lid locks the computer.</span></div><i class="sx on" data-k="lockresume"></i></div>
+    <div class="opt" id="fprow" hidden><div><b>Fingerprint</b><span>A reader was found on this computer.</span></div><button class="ghost" id="fpbtn">Set up</button></div>
+    <div class="opt" id="nofp"><div><b>Fingerprint and face unlock</b><span>No reader or infrared camera was found on this computer.</span></div></div>
+  </div></div></section>
+
+<section class="step" data-k="access">
+  <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8"/><path d="M5 9l7 1.5L19 9M12 10.5V15l-3 5M12 15l3 5"/></svg></div>
+  <h1>Make it comfortable</h1><p class="sub">Text size and motion. You can change these any time in Settings.</p>
+  <div class="body"><div class="opts">
+    <div class="opt"><div><b>Larger text</b><span>About 20% bigger everywhere.</span></div><i class="sx" data-k="bigtext"></i></div>
+    <div class="opt"><div><b>Larger pointer</b><span>Easier to find on a big or busy screen.</span></div><i class="sx" data-k="bigcursor"></i></div>
+    <div class="opt"><div><b>Reduce motion</b><span>Windows and menus appear without animation.</span></div><i class="sx" data-k="calm"></i></div>
+  </div></div></section>
+
 <section class="step" data-k="finish">
   <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></svg></div>
   <h1>You're almost done</h1><p class="sub">Here's a summary. You can change all of it later.</p>
@@ -276,10 +304,14 @@ $$(".sx").forEach(x=>x.onclick=()=>{x.classList.toggle("on");S[x.dataset.k]=x.cl
 $$(".agree a").forEach(a=>a.onclick=e=>{e.preventDefault();bridge({type:"legal",doc:a.dataset.doc})});
 
 // ---- navigation ----
-const steps=$$(".step");let cur=-1;const N=steps.length+1; // + the hello screen = 10
+Object.assign(S,{usbask:true,autoreboot:true,autolock:true,lockresume:true,bigtext:false,bigcursor:false,calm:false});
+const steps=$$(".step");let cur=-1;const N=steps.length+1; // + the hello screen
+window.caps=c=>{if(c.fingerprint){$("#fprow").hidden=false;$("#nofp").hidden=true}if(c.encrypted===false)$("#encnote").textContent="This disk is not encrypted. Reinstall with encryption on to turn this on."};
+$("#fpbtn").onclick=()=>bridge({type:"fp-enroll"});
+bridge({type:"caps"});
 function summary(){const r=REGIONS.find(x=>x[0]===S.country)||[];
   const rows=[["Language",(LANGS.find(l=>l[0]===S.language)||[])[1]],["Region",r[1]],["Keyboard",(KBS.find(k=>k[0]===S.keyboard)||[0,S.keyboard])[1]],["Network",S.network?"Connected":"Not now"],
-    ["Name",S.name],["Look",S.look[0].toUpperCase()+S.look.slice(1)+(S.lite?", Lite mode":"")],["Layout",{mac:"LuminOS",windows:"Classic",gnome:"Minimal",tiling:"Tiling"}[S.layout]],["Lumix",S.lumix?"On":"Off"]];
+    ["Name",S.name],["Look",S.look[0].toUpperCase()+S.look.slice(1)+(S.lite?", Lite mode":"")],["Layout",{mac:"LuminOS",windows:"Classic",gnome:"Minimal",tiling:"Tiling"}[S.layout]],["USB devices",S.usbask?"Ask first":"Blocked"],["Screen lock",S.autolock?"After 5 minutes":"Off"],["Lumix",S.lumix?"On":"Off"]];
   $("#sum").innerHTML=rows.map(([k,v])=>`<div><span>${k}</span><b>${esc(v||"—")}</b></div>`).join("")}
 function check(){if(cur<0)return;const k=steps[cur].dataset.k;$("#next").disabled=(k==="you"&&!S.name)||(k==="finish"&&!$("#agree").checked)}
 $("#agree").onchange=check;

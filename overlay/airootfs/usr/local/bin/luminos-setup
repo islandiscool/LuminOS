@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LuminOS Setup — the 10-step first-run assistant (hello, language, region, keyboard, network, name, look, layout, privacy, summary).
+"""LuminOS Setup — the 13-step first-run assistant (hello, language, region, keyboard, network, name, look, layout, privacy, security, unlock, comfort, summary).
 
 One full window (GTK4 + WebKitGTK) showing /usr/share/luminos/setup/index.html.
 The page posts the user's choices over a script-message bridge; this program
@@ -72,6 +72,20 @@ def apply(s, regions):
     acc = s.get("accent", "#6d5efc").lstrip("#")
     kw("kdeglobals", "General", "AccentColor", ",".join(str(int(acc[i:i + 2], 16)) for i in (0, 2, 4)))
     run("lumin-glass", "intensity", str(int(s.get("glass", 60))))
+    # security: USB policy and auto-restart go through the same tools Settings uses
+    # (the installer already set ask + 8 hours; only touch them, and ask for admin approval, if the person changed them)
+    if not s.get("usbask", True):
+        run("lumin-vault", "usb", "block")
+    if not s.get("autoreboot", True):
+        run("lumin-vault", "autoreboot", "0")
+    # locking
+    kw("kscreenlockerrc", "Daemon", "Autolock", "true" if s.get("autolock", True) else "false")
+    kw("kscreenlockerrc", "Daemon", "Timeout", "5")
+    kw("kscreenlockerrc", "Daemon", "LockOnResume", "true" if s.get("lockresume", True) else "false")
+    # comfort
+    kw("kcmfonts", "General", "forceFontDPI", "115" if s.get("bigtext") else "96")
+    kw("kcminputrc", "Mouse", "cursorSize", "36" if s.get("bigcursor") else "24")
+    kw("kdeglobals", "KDE", "AnimationDurationFactor", "0" if s.get("calm") else "1")
     # layout (+ lite)
     run("luminos-layout", s.get("layout", "mac"))
     if s.get("lite"):
@@ -221,6 +235,20 @@ class Setup(Adw.Application):
                 time.sleep(1.6)   # let the last ticks be seen
                 js(f"window.applied({'true' if ok else 'false'})")
             threading.Thread(target=work, daemon=True).start()
+        elif t == "caps":
+            def probe():
+                fp = False
+                if shutil.which("lumin-biometric"):
+                    try:
+                        fp = "fingerprint=yes" in subprocess.run(["lumin-biometric", "detect"], capture_output=True, text=True, timeout=15).stdout
+                    except Exception:
+                        pass
+                enc = os.path.exists("/dev/mapper/luminos") or os.path.isdir("/run/archiso")
+                d = {"fingerprint": fp, "encrypted": enc}
+                GLib.idle_add(lambda: self.view.evaluate_javascript(f"window.caps({json.dumps(d)})", -1, None, None, None))
+            threading.Thread(target=probe, daemon=True).start()
+        elif t == "fp-enroll":
+            subprocess.Popen(["konsole", "--hold", "-e", "lumin-biometric", "enroll"])
         elif t == "net-scan":
             def scan():
                 d = net_scan()
