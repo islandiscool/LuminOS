@@ -32,7 +32,15 @@ tray.writeConfig("knownItems", "org.kde.plasma.networkmanagement,org.kde.plasma.
 tray.writeConfig("hiddenItems", "");
 tray.writeConfig("shownItems", "");
 tray.writeConfig("showAllItems", "false");
-top.addWidget("org.luminos.menuclock");          // Fri Dec 12  9:41 AM
+// Stock digital clock (the custom clock plasmoid did not render in build 32): "Thu Dec 17  3:38 PM"
+var clock = top.addWidget("org.kde.plasma.digitalclock");
+clock.currentConfigGroup = ["Appearance"];
+clock.writeConfig("showDate", "true");
+clock.writeConfig("dateDisplayFormat", "BesideTime");
+clock.writeConfig("dateFormat", "custom");
+clock.writeConfig("customDateFormat", "ddd MMM d");
+clock.writeConfig("use24hFormat", "1");
+clock.writeConfig("showSeconds", "Never");
 
 // ---- Dock ----
 var dock = new Panel;

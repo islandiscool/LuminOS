@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# lumin-run: open an app file from another system with the right runner.
+#   .exe .msi .bat   -> Windows app   (luminos-run-windows: Wine, or WinBoat for hard cases)
+#   .apk .xapk       -> Android app   (luminos-android: Waydroid)
+#   .AppImage        -> runs directly
+#   .deb .rpm        -> its own Debian/Fedora container (distrobox), then exported to the menu
+#   .flatpakref .flatpak -> Flatpak
+#   .dmg .app .pkg   -> macOS: cannot run natively (see message)
+#   .ipa             -> iOS: cannot run (see message)
+# Usage: lumin-run FILE      lumin-run --kind FILE (print the runner, run nothing)
+set -uo pipefail
+kind() {
+  local f=${1,,}
+  case "$f" in
+    *.exe|*.msi|*.bat) echo windows;;
+    *.apk|*.xapk|*.apks) echo android;;
+    *.appimage) echo appimage;;
+    *.deb) echo deb;;
+    *.rpm) echo rpm;;
+    *.flatpakref|*.flatpak) echo flatpak;;
+    *.dmg|*.pkg|*.app) echo macos;;
+    *.ipa) echo ios;;
+    *) echo unknown;;
+  esac
+}
+say(){ kdialog --title "Open with LuminOS" --msgbox "$*" 2>/dev/null || echo "$*" >&2; }
+[[ ${1:-} == --kind ]] && { kind "${2:-}"; exit 0; }
+f=${1:-}; [[ -f $f ]] || { echo "usage: lumin-run FILE" >&2; exit 2; }
+case "$(kind "$f")" in
+  windows)  exec luminos-run-windows "$f";;
+  android)  exec luminos-android "$f";;
+  appimage) chmod +x "$f"; exec "$f";;
+  flatpak)  exec flatpak install --user -y "$f";;
+  deb|rpm)
+    img=debian:stable; [[ $f == *.rpm ]] && img=fedora:latest
+    name=lumin-${img%%:*}
+    distrobox list 2>/dev/null | grep -qw "$name" || distrobox create -Y -n "$name" -i "docker.io/library/$img" >/dev/null || { say "Could not create the $img container. Is podman working?"; exit 1; }
+    cp "$f" "$HOME/" 2>/dev/null
+    b=$(basename "$f")
+    if [[ $f == *.rpm ]]; then distrobox enter "$name" -- sudo dnf install -y "$HOME/$b"; else distrobox enter "$name" -- sudo apt-get install -y "$HOME/$b"; fi \
+      && say "Installed in the $name container. Use 'distrobox-export --app NAME' inside it to add it to the menu." || say "Install failed. See the terminal output."
+    ;;
+  macos) say "macOS apps cannot run on LuminOS. They need macOS itself, and Apple's license only allows macOS on Apple hardware. Look for a Linux, web or Windows version of the app instead.";;
+  ios)   say "iPhone and iPad apps cannot run on LuminOS. Apple does not provide a way to run them outside Apple devices. Use the web version, or the Android app through Android Apps.";;
+  *)     say "LuminOS doesn't know how to open this file type.";;
+esac
