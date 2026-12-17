@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Android Apps: run real Android apps (.apk) in their own windows.
+# How: Waydroid (waydro.id) runs a full Android system in a Linux container that shares this computer's kernel,
+# so apps run at native speed (no emulator). It needs a kernel with "binder" support and a Wayland session.
+# Honest limits: apps that need Google Play Services or tight device checks (banking, some games) may not run.
+# Usage: luminos-android            open Android Apps (sets up on first use)
+#        luminos-android FILE.apk   install an APK, then launch it
+#        luminos-android --check    print what is missing, exit 1 if it can't run here (no dialogs)
+set -uo pipefail
+say(){ if [[ ${1:-} == --check ]]; then shift; echo "$*"; else kdialog --title "Android Apps" "$@" 2>/dev/null || echo "$*"; fi; }
+
+check() {
+  problems=()
+  [[ ${XDG_SESSION_TYPE:-wayland} == wayland || -n ${WAYLAND_DISPLAY:-} ]] || problems+=("Android Apps needs a Wayland session. Log out and pick Plasma (Wayland).")
+  if ! grep -qw binder /proc/filesystems 2>/dev/null && ! ls /dev/binderfs /dev/binder 2>/dev/null | grep -q . \
+     && ! modinfo binder_linux >/dev/null 2>&1 && ! zgrep -q 'CONFIG_ANDROID_BINDER_IPC=[ym]' /proc/config.gz 2>/dev/null; then
+    problems+=("This kernel has no Android binder support. Install the 'linux-zen' kernel from Settings > Update and reboot, or the 'binder_linux-dkms' package.")
+  fi
+  mem=$(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo)
+  (( mem >= 3 )) || problems+=("Android needs about 4 GB of memory; this PC has ${mem} GB.")
+  free=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
+  (( free >= 10 )) || problems+=("Android needs about 10 GB of free space; you have ${free} GB.")
+}
+
+if [[ ${1:-} == --check ]]; then
+  check; if ((${#problems[@]})); then printf '%s\n' "${problems[@]}"; exit 1; fi
+  echo "ok: this PC can run Android Apps"; exit 0
+fi
+
+check
+if ((${#problems[@]})); then
+  say --sorry "Android Apps can't run on this PC yet:\n\n$(printf '• %s\n' "${problems[@]}")"; exit 1
+fi
+
+# Install Waydroid the first time (it lives in the AUR, not the main repos)
+if ! command -v waydroid >/dev/null; then
+  kdialog --title "Android Apps" --yesno "Android Apps runs real Android apps in their own windows.\n\nThe first time, LuminOS downloads and builds Waydroid and then downloads Android (about 1.5 GB). It takes 10-20 minutes, once.\n\nSet it up now?" || exit 0
+  if ! pkexec pacman -S --needed --noconfirm waydroid 2>/dev/null; then
+    pkexec pacman -S --needed --noconfirm base-devel git lxc dnsmasq || { say --sorry "Couldn't install the build tools. Check your internet connection."; exit 1; }
+    tmp=$(mktemp -d); git clone --depth 1 https://aur.archlinux.org/waydroid.git "$tmp/waydroid" \
+      && (cd "$tmp/waydroid" && makepkg -si --noconfirm) \
+      || { say --sorry "Couldn't build Waydroid. Check your internet connection and try again."; exit 1; }
+    rm -rf "$tmp"
+  fi
+fi
+if [[ ! -d /var/lib/waydroid/images ]] || ! ls /var/lib/waydroid/images/*.img >/dev/null 2>&1; then
+  pkexec waydroid init -s VANILLA || { say --sorry "Android didn't download. Check your internet connection and try again."; exit 1; }
+fi
+pkexec systemctl enable --now waydroid-container >/dev/null 2>&1 || true
+waydroid session start >/dev/null 2>&1 &
+for _ in $(seq 1 30); do waydroid status 2>/dev/null | grep -q RUNNING && break; sleep 1; done
+
+if [[ ${1:-} == *.apk && -f $1 ]]; then
+  waydroid app install "$1" && notify-send -a "Android Apps" "Installed" "$(basename "$1")" \
+    || { say --sorry "That APK didn't install."; exit 1; }
+fi
+exec waydroid show-full-ui

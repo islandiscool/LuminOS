@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Android Apps
+Comment=Run Android apps and .apk files in their own windows
+Exec=luminos-android %f
+Icon=smartphone
+Terminal=false
+Categories=System;
+MimeType=application/vnd.android.package-archive;
