@@ -23,12 +23,17 @@ top.addWidget("org.luminos.appname");           // the active app's name, bold
 top.addWidget("org.kde.plasma.appmenu");        // its menus
 top.addWidget("org.kde.plasma.panelspacer");
 
+// Battery as its own widget so it can show the percentage, like a Mac ("87%"). Hover shows the time left.
+var batt = top.addWidget("org.kde.plasma.battery");
+batt.currentConfigGroup = ["General"];
+batt.writeConfig("showPercentage", "true");
+
 // status icons: Wi-Fi, sound, battery and notifications only; luminos-layout trims the tray to these
 var tray = top.addWidget("org.kde.plasma.systemtray");
 // A Mac shows only Wi-Fi, sound, battery and notifications. Everything else stays out of the bar.
 tray.currentConfigGroup = ["General"];
-tray.writeConfig("extraItems", "org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.battery,org.kde.plasma.bluetooth,org.kde.plasma.notifications");
-tray.writeConfig("knownItems", "org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.battery,org.kde.plasma.bluetooth,org.kde.plasma.notifications");
+tray.writeConfig("extraItems", "org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.bluetooth,org.kde.plasma.notifications");
+tray.writeConfig("knownItems", "org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.bluetooth,org.kde.plasma.notifications");
 tray.writeConfig("hiddenItems", "");
 tray.writeConfig("shownItems", "");
 tray.writeConfig("showAllItems", "false");
