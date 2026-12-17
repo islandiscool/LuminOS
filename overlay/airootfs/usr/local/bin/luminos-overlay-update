@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""luminos-overlay-update - bring an installed LuminOS up to the newest LuminOS files without reinstalling.
+
+LuminOS' own apps, scripts, themes and settings are not Arch packages, so `pacman -Syu` never updates them.
+This updater downloads the newest "overlay" from the project's GitHub release, checks it, snapshots the disk,
+copies only LuminOS' own files into place, then runs any new migration scripts.
+
+  luminos-overlay-update            update if a newer overlay exists
+  luminos-overlay-update --check    only say whether one exists
+  luminos-overlay-update --tarball FILE [--sha256 HEX]   use a downloaded overlay (used by luminos-upgrade.sh)
+
+Trust: HTTPS from github.com/islandiscool/LuminOS, sha256 from the release manifest, and an Ed25519 signature
+when /usr/share/luminos/update-pubkey.pem exists. Without a signing key the trust root is that GitHub account.
+It never touches accounts, passwords, fstab/crypttab, GRUB, initramfs, PAM, sudoers or /etc/hosts.
+"""
+import hashlib, json, os, re, shutil, subprocess, sys, tarfile, tempfile, urllib.request
+from pathlib import Path
+
+REPO = os.environ.get("LUMINOS_REPO", "islandiscool/LuminOS")
+BASE = f"https://github.com/{REPO}/releases/latest/download"
+ROOT = Path(os.environ.get("LUMINOS_ROOT", "/"))
+VERSION_FILE = "etc/luminos/overlay-version"
+
+ALLOW = ("usr/local/bin/", "usr/local/lib/luminos/", "usr/lib/luminos/", "usr/share/luminos/", "usr/share/plasma/",
+         "usr/share/applications/", "usr/share/kio/", "usr/share/icons/", "usr/share/plymouth/themes/luminos/",
+         "usr/share/sddm/", "usr/share/aurorae/", "usr/share/color-schemes/", "usr/share/wallpapers/", "usr/share/pixmaps/",
+         "usr/share/polkit-1/actions/", "usr/lib/firefox/distribution/", "etc/xdg/", "etc/skel/", "etc/systemd/user/",
+         "etc/systemd/system/", "etc/luminos/overlay-version")
+DENY = re.compile(r"((^|/)(luminos-live-setup|liveuser|livecd-[^/]*|pacman-init|choose-mirror)(\.|$|/))|autologin|archiso|"
+                  r"^etc/(sudoers|shadow|gshadow|passwd|group|fstab|crypttab|hosts|ssh|pam\.d|mkinitcpio|default/grub)|"
+                  r"security\.conf|duress", re.I)
+
+
+def log(*a):
+    print("[luminos-overlay-update]", *a, flush=True)
+
+
+def installed_version():
+    try:
+        return int((ROOT / VERSION_FILE).read_text().strip())
+    except Exception:
+        return 0
+
+
+def fetch(url, dest=None, timeout=60):
+    req = urllib.request.Request(url, headers={"User-Agent": "luminos-overlay-update"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        data = r.read()
+    if dest:
+        Path(dest).write_bytes(data)
+    return data
+
+
+def safe_member(m: tarfile.TarInfo):
+    """Return the install path for a tar member, or None if it must be skipped. Never raises on bad names."""
+    n = m.name.lstrip("./")
+    if not n or n.startswith("/") or ".." in Path(n).parts:
+        return None
+    if not (m.isfile() or m.issym() or m.isdir()):
+        return None                                     # no devices, fifos or hard links
+    if not any(n == p or n.startswith(p) for p in ALLOW) or DENY.search(n):
+        return None
+    if m.issym():
+        t = m.linkname
+        if not (t.startswith(("/etc/systemd/", "/usr/lib/systemd/", "/usr/local/bin/", "/usr/share/luminos/")) or
+                (not t.startswith("/") and ".." not in Path(t).parts)):
+            return None
+    return n
+
+
+def verify(tarball: Path, sha256: str | None, sig: bytes | None):
+    h = hashlib.sha256(tarball.read_bytes()).hexdigest()
+    if sha256 and h != sha256.lower():
+        raise ValueError("checksum does not match; refusing to install")
+    pub = ROOT / "usr/share/luminos/update-pubkey.pem"
+    if pub.exists():
+        if not sig:
+            raise ValueError("this system requires a signed update and none was published")
+        from cryptography.hazmat.primitives.serialization import load_pem_public_key
+        load_pem_public_key(pub.read_bytes()).verify(sig, tarball.read_bytes())   # raises on a bad signature
+    return h
+
+
+def apply(tarball: Path, new_version: int | None = None):
+    """Copy allowed files from the tarball into ROOT. Returns (files_written, skipped)."""
+    written = skipped = 0
+    with tarfile.open(tarball) as tf, tempfile.TemporaryDirectory() as stage:
+        members = []
+        for m in tf.getmembers():
+            n = safe_member(m)
+            if n is None:
+                skipped += 1
+                continue
+            members.append((m, n))
+        for m, n in members:                              # extract only vetted members, into staging
+            m.name = n
+            tf.extract(m, stage, filter="tar")
+        for m, n in members:
+            src, dst = Path(stage) / n, ROOT / n
+            if m.isdir():
+                dst.mkdir(parents=True, exist_ok=True); continue
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dst.with_name(dst.name + ".lumin-new")
+            if m.issym():
+                if tmp.exists() or tmp.is_symlink(): tmp.unlink()
+                os.symlink(m.linkname, tmp)
+            else:
+                shutil.copyfile(src, tmp); os.chmod(tmp, m.mode & 0o7755)
+            os.replace(tmp, dst)                           # atomic per file
+            written += 1
+    return written, skipped
+
+
+def migrations(old: int, new: int):
+    d = ROOT / "usr/share/luminos/migrations"
+    out = []
+    if d.is_dir():
+        for f in sorted(d.glob("[0-9][0-9][0-9]-*.sh")):
+            if old < int(f.name[:3]) <= new:
+                out.append(f)
+    return out
+
+
+def snapshot(desc):
+    if shutil.which("snapper") and subprocess.run(["snapper", "list-configs"], capture_output=True, text=True).stdout.count("root"):
+        subprocess.run(["snapper", "-c", "root", "create", "--type", "single", "--cleanup-algorithm", "number",
+                        "--description", desc], check=False)
+        log("Snapshot taken.")
+
+
+def main(argv):
+    check = "--check" in argv
+    tar = sha = None
+    if "--tarball" in argv:
+        tar = Path(argv[argv.index("--tarball") + 1])
+    if "--sha256" in argv:
+        sha = argv[argv.index("--sha256") + 1]
+    sigfile = Path(argv[argv.index("--sig") + 1]) if "--sig" in argv else None
+    have = installed_version()
+    sig = sigfile.read_bytes() if sigfile and sigfile.exists() else None
+    if tar is None:
+        try:
+            man = json.loads(fetch(f"{BASE}/overlay-manifest.json"))
+        except Exception as e:
+            log("Could not reach the update server:", e); return 2
+        latest = int(man["version"])
+        log(f"installed overlay {have}, latest {latest}")
+        if latest <= have:
+            log("Already up to date."); return 0
+        if check:
+            print(latest); return 10
+        tmp = Path(tempfile.mkdtemp()); tar = tmp / "overlay.tar.gz"
+        fetch(f"{BASE}/{man['file']}", tar, timeout=600); sha = man["sha256"]
+        try: sig = fetch(f"{BASE}/{man['file']}.sig")
+        except Exception: sig = None
+        new = latest
+    else:
+        new = None
+    if os.geteuid() != 0 and ROOT == Path("/"):
+        log("Run as administrator (sudo luminos-overlay-update)."); return 1
+    try:
+        verify(tar, sha, sig)
+    except Exception as e:
+        log("Update rejected:", e); return 3
+    if new is None:
+        with tarfile.open(tar) as tf:
+            new = have + 1
+            for nm in ("etc/luminos/overlay-version", "./etc/luminos/overlay-version"):
+                try: new = int(tf.extractfile(nm).read().decode().strip()); break
+                except Exception: pass
+        if new <= have:
+            log("This overlay is not newer than what is installed."); return 0
+    snapshot(f"Before LuminOS overlay {have} -> {new}")
+    w, s = apply(tar, new)
+    log(f"Updated {w} files ({s} skipped by the safety filter).")
+    for f in migrations(have, new):
+        log("Migration", f.name)
+        r = subprocess.run(["bash", str(f)], capture_output=True, text=True)
+        if r.returncode != 0:
+            log("Migration failed:", f.name, r.stderr[-300:]); return 4      # version NOT advanced, so it retries
+    (ROOT / VERSION_FILE).parent.mkdir(parents=True, exist_ok=True)
+    (ROOT / VERSION_FILE).write_text(f"{new}\n")
+    if ROOT == Path("/"):
+        subprocess.run(["systemctl", "daemon-reload"], check=False)
+        subprocess.run(["update-desktop-database", "/usr/share/applications"], check=False, stderr=subprocess.DEVNULL)
+    log(f"Now on overlay {new}. Log out and back in to see interface changes.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
