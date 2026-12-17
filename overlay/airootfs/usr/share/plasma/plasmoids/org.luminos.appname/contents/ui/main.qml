@@ -8,10 +8,10 @@ import org.kde.taskmanager as TaskManager
 
 PlasmoidItem {
     id: root
-    preferredRepresentation: compactRepresentation
+    preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
 
-    compactRepresentation: Item {
+    fullRepresentation: Item {
         id: box
         property string name: "LuminOS"
         Layout.minimumWidth: label.implicitWidth + 8
