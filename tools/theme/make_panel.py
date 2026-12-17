@@ -74,7 +74,8 @@ def svg(fill, edge, shadow_alpha):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{2*R+E+2*S+E+20}">'
             + frame("", fill, edge, 0, 0)
             + frame("mask-", fill, edge, 2 * R + E + 10, 0, solid=True)
-            + shadow(2 * (2 * R + E + 10), 0, shadow_alpha)
+            # No shadow tiles: they are laid out around a rectangle, so around a rounded dock they drew a dark
+            # rectangular halo with a lighter square inside it (seen in the build 29 recording).
             + hints + "</svg>")
 
 

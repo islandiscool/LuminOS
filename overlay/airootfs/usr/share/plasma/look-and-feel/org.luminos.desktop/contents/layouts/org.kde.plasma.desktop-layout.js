@@ -24,7 +24,14 @@ top.addWidget("org.kde.plasma.appmenu");        // its menus
 top.addWidget("org.kde.plasma.panelspacer");
 
 // status icons: Wi-Fi, sound, battery and notifications only; luminos-layout trims the tray to these
-top.addWidget("org.kde.plasma.systemtray");
+var tray = top.addWidget("org.kde.plasma.systemtray");
+// A Mac shows only Wi-Fi, sound, battery and notifications. Everything else stays out of the bar.
+tray.currentConfigGroup = ["General"];
+tray.writeConfig("extraItems", "org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.battery,org.kde.plasma.bluetooth,org.kde.plasma.notifications");
+tray.writeConfig("knownItems", "org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.battery,org.kde.plasma.bluetooth,org.kde.plasma.notifications");
+tray.writeConfig("hiddenItems", "");
+tray.writeConfig("shownItems", "");
+tray.writeConfig("showAllItems", "false");
 top.addWidget("org.luminos.menuclock");          // Fri Dec 12  9:41 AM
 
 // ---- Dock ----
