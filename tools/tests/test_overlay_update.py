@@ -83,6 +83,24 @@ class T(unittest.TestCase):
         (self.root / "etc/luminos").mkdir(parents=True); (self.root / "etc/luminos/overlay-version").write_text("12\n")
         self.assertEqual(ou.installed_version(), 12)
 
+    def test_preview_and_auto_policy(self):
+        import json
+        ou.BASE = "file://" + str(self.root); ou.STATE = self.root / "state"
+        (self.root / "etc/luminos").mkdir(parents=True); (self.root / "etc/luminos/overlay-version").write_text("3\n")
+        (self.root / "overlay-manifest.json").write_text(json.dumps({"version": 5, "notes": ["Battery %", "Fix"], "size_mb": 1.2}))
+        buf = io.StringIO()
+        import contextlib
+        with contextlib.redirect_stdout(buf):
+            rc = ou.main(["--preview"])
+        pv = json.loads(buf.getvalue())
+        self.assertEqual((rc, pv["installed"], pv["latest"], pv["available"], pv["notes"][0]), (0, 3, 5, True, "Battery %"))
+        self.assertFalse(pv["signed_updates"])
+        self.assertTrue((self.root / "state/update-available.json").exists())
+        # unsigned system + --auto: must NOT install anything, only notify
+        os.environ["PATH"] = "/nonexistent"
+        self.assertEqual(ou.main(["--auto"]), 0)
+        self.assertEqual((self.root / "etc/luminos/overlay-version").read_text().strip(), "3")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

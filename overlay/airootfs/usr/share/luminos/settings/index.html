@@ -240,8 +240,12 @@ async update(m){m.innerHTML=head("update")+`<div class="empty"><span class="spin
   const up=d.pending===0;
   m.innerHTML=head("update")+hero("update",d.pending?`${d.pending} update${d.pending>1?"s":""} available`:up?"LuminOS is up to date":"Check for updates",
    d.last?`Last updated ${new Date(d.last.replace(" ","T")).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}. A snapshot is saved before every update, so you can always go back.`:"A snapshot is saved before every update, so you can always go back.")+
+   (d.overlay&&d.overlay.available?`<p class="label">LuminOS ${d.overlay.latest} · what's new</p><div class="group">${(d.overlay.notes||[]).map(n=>`<div class="row"><div class="t"><b>${esc(n)}</b></div></div>`).join("")}
+    ${d.overlay.preview?`<div class="row"><img src="${esc(d.overlay.preview)}" alt="Preview" style="width:100%;border-radius:10px"></div>`:""}
+    <div class="row"><div class="t"><b>Install this update</b><small>${d.overlay.size_mb?d.overlay.size_mb+" MB. ":""}${esc(d.overlay.untouched)} A snapshot is saved first.</small></div><button class="btn pri" id="ov">Install</button></div></div>`:"")+
    `<div class="group"><div class="row"><div class="t"><b>${d.pending?"Install updates":"Check now"}</b></div><button class="btn pri" id="go">${d.pending?"Update now":"Check now"}</button></div>
    <div class="row"><div class="t"><b>Update automatically</b><small>Once a week, in the background</small></div>${tg("au",d.auto)}</div></div>`;
+  $("#ov")&&($("#ov").onclick=async()=>{$("#ov").disabled=true;$("#ov").innerHTML='<span class="spin"></span>';await call("overlay-install");R.update(m)});
   $("#go").onclick=async()=>{$("#go").disabled=true;$("#go").innerHTML='<span class="spin"></span>';await call("update-now");R.update(m)};
   onTg("au",v=>call("update-auto",{on:v}))},
 async drivers(m){m.innerHTML=head("drivers")+`<div class="empty"><span class="spin"></span></div>`;const d=await call("drivers");const need=d.items.filter(i=>i.missing&&i.missing.length);

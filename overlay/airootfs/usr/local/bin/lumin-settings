@@ -176,7 +176,14 @@ def update():
         pass
     pending = len(sh("checkupdates", timeout=60).splitlines()) if shutil.which("checkupdates") else None
     timer = sh("systemctl", "is-enabled", "luminos-update.timer") == "enabled"
-    return {"last": last, "pending": pending, "auto": timer}
+    # LuminOS's own interface and fix updates: ask the server for a preview (what's new) before installing anything
+    ov = None
+    out = sh("luminos-overlay-update", "--preview", timeout=30)
+    try:
+        ov = json.loads(out) if out.strip().startswith("{") else None
+    except ValueError:
+        ov = None
+    return {"last": last, "pending": pending, "auto": timer, "overlay": ov}
 
 
 def drivers():
@@ -267,6 +274,8 @@ def act(cmd, a):
         conf_set("profile.conf", avatar=int(a.get("i", 0))); return True
     if cmd == "password":
         subprocess.Popen(["kcmshell6", "kcm_users"]); return True
+    if cmd == "overlay-install":
+        return ok("pkexec", "/usr/local/bin/luminos-overlay-update", timeout=1800)
     if cmd == "update-now":
         return ok("pkexec", "/usr/local/bin/luminos-update", timeout=7200)
     if cmd == "update-auto":

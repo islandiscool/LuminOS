@@ -1,0 +1,7 @@
+# What's new, shown to the user before an update is installed. One line each, plain words.
+- Menu bar: battery with percentage, Wi-Fi, sound and the clock, in the order a Mac shows them
+- Open Windows (.exe), Android (.apk), AppImage, Flatpak, .deb and .rpm files with one launcher
+- Ads and trackers: the browser now blocks 48,657 known tracking domains
+- Wi-Fi check in Settings for PCs where Wi-Fi doesn't show up
+- Fixes the repeating admin-password popup and a rejected passcode after install
+- Palm Pickup: grab a file with your palm and drop it on another LuminOS PC

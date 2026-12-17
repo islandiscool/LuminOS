@@ -13,7 +13,20 @@ if [[ -n "${BLOCKLIST_HOSTS:-}" && -s "$BLOCKLIST_HOSTS" ]]; then
 fi
 tar -C "$W" --owner=0 --group=0 -czf "$OUT/luminos-overlay.tar.gz" .
 SHA=$(sha256sum "$OUT/luminos-overlay.tar.gz" | cut -d' ' -f1)
-printf '{"version": %s, "file": "luminos-overlay.tar.gz", "sha256": "%s", "built": "%s"}\n' "$V" "$SHA" "$(date -u +%FT%TZ)" > "$OUT/overlay-manifest.json"
+python3 - "$V" "$SHA" "$OUT" "$HERE" <<'PY'
+import json, os, sys, time
+v, sha, out, here = sys.argv[1:5]
+notes = []
+nf = os.path.join(here, "tools/release/NOTES.txt")
+if os.path.exists(nf):
+    notes = [l.strip().lstrip("-* ").strip() for l in open(nf) if l.strip() and not l.startswith("#")]
+size = round(os.path.getsize(os.path.join(out, "luminos-overlay.tar.gz")) / 1048576, 1)
+m = {"version": int(v), "file": "luminos-overlay.tar.gz", "sha256": sha, "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+     "size_mb": size, "notes": notes}
+if os.environ.get("PREVIEW_URL"):
+    m["preview"] = os.environ["PREVIEW_URL"]
+json.dump(m, open(os.path.join(out, "overlay-manifest.json"), "w"))
+PY
 cp "$HERE/tools/release/luminos-upgrade.sh" "$OUT/luminos-upgrade.sh"
 if [[ -n "${LUMINOS_UPDATE_KEY_PEM:-}" ]]; then
   python3 - "$OUT/luminos-overlay.tar.gz" <<'PY'

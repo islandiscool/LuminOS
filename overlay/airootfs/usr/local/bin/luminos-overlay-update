@@ -17,7 +17,7 @@ import hashlib, json, os, re, shutil, subprocess, sys, tarfile, tempfile, urllib
 from pathlib import Path
 
 REPO = os.environ.get("LUMINOS_REPO", "islandiscool/LuminOS")
-BASE = f"https://github.com/{REPO}/releases/latest/download"
+BASE = os.environ.get("LUMINOS_BASE") or f"https://github.com/{REPO}/releases/latest/download"
 ROOT = Path(os.environ.get("LUMINOS_ROOT", "/"))
 VERSION_FILE = "etc/luminos/overlay-version"
 
@@ -128,8 +128,48 @@ def snapshot(desc):
         log("Snapshot taken.")
 
 
+STATE = Path(os.environ.get("LUMINOS_STATE", str(ROOT / "var/lib/luminos")))
+
+
+def preview(man, have):
+    """What the user sees before anything is installed: version, what's new, and whether it is signed."""
+    d = {"installed": have, "latest": int(man["version"]), "notes": man.get("notes", []),
+         "size_mb": man.get("size_mb"), "built": man.get("built"), "preview": man.get("preview"),
+         "signed_updates": (ROOT / "usr/share/luminos/update-pubkey.pem").exists(),
+         "untouched": "Your files, accounts, passwords and disk encryption are never changed."}
+    d["available"] = d["latest"] > have
+    return d
+
+
 def main(argv):
     check = "--check" in argv
+    if "--preview" in argv or "--auto" in argv:
+        have = installed_version()
+        try:
+            man = json.loads(fetch(f"{BASE}/overlay-manifest.json"))
+        except Exception as e:
+            log("Could not reach the update server:", e); return 2
+        pv = preview(man, have)
+        try:
+            STATE.mkdir(parents=True, exist_ok=True)
+            (STATE / "update-available.json").write_text(json.dumps(pv))
+        except OSError:
+            pass
+        if "--preview" in argv:
+            print(json.dumps(pv)); return 0
+        # --auto: install fixes by itself only when this system verifies signatures; otherwise just tell the user.
+        if not pv["available"]:
+            return 0
+        if not pv["signed_updates"]:
+            log("Update", pv["latest"], "is available. Unsigned updates are not installed automatically.")
+            # best effort: this runs as root from a timer, so the Settings page reads update-available.json too
+            try:
+                subprocess.run(["notify-send", "-a", "LuminOS", "A LuminOS update is ready",
+                                "Open Settings > Software Update to see what's new."], check=False, timeout=10)
+            except (OSError, subprocess.SubprocessError):
+                pass
+            return 0
+        argv = [a for a in argv if a != "--auto"]
     tar = sha = None
     if "--tarball" in argv:
         tar = Path(argv[argv.index("--tarball") + 1])
