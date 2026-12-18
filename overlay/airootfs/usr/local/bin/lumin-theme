@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Omarchy-style one-command theme switch: flips color scheme, wallpaper and accent together.
+set -euo pipefail
+THEMES_DIR=/usr/share/luminos/themes
+if [[ ${1:-} == "--list" || -z ${1:-} ]]; then
+  echo "Usage: lumin-theme NAME   (available: $(ls "$THEMES_DIR" 2>/dev/null | tr '\n' ' '))"
+  exit 0
+fi
+T="$THEMES_DIR/$1"
+[[ -d $T ]] || { echo "No theme named '$1'. Run 'lumin-theme --list'." >&2; exit 1; }
+[[ -f $T/colors ]] && plasma-apply-colorscheme "$T/colors" 2>/dev/null
+[[ -f $T/wallpaper.* ]] && plasma-apply-wallpaperimage "$T"/wallpaper.* 2>/dev/null
+notify-send "LuminOS Theme" "Switched to $1" 2>/dev/null || true

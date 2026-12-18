@@ -1,0 +1,11 @@
+[Default Applications]
+application/vnd.android.package-archive=lumin-run.desktop
+application/x-ms-dos-executable=lumin-run.desktop
+application/vnd.microsoft.portable-executable=lumin-run.desktop
+application/x-msi=lumin-run.desktop
+application/vnd.debian.binary-package=lumin-run.desktop
+application/x-rpm=lumin-run.desktop
+application/vnd.appimage=lumin-run.desktop
+application/x-iso9660-appimage=lumin-run.desktop
+application/x-apple-diskimage=lumin-run.desktop
+application/octet-stream=lumin-run.desktop

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Omarchy-style shortcut cheat sheet: a single borderless overlay listing the bindings, shown on Meta+/.
+set -euo pipefail
+TEXT="LuminOS Keyboard Shortcuts
+
+  Meta                  Overview (all windows)
+  Meta + Space           Open Spotlight search
+  Meta + Return          Open Terminal
+  Meta + I               Open Settings
+  Meta + Q               Close window
+  Meta + F               Fullscreen
+  Meta + Up / Down       Maximize / Minimize
+  Meta + Tab             Switch windows
+  Meta + E               Expose (show all windows, current desktop)
+  Meta + /               This cheat sheet"
+kdialog --title "Shortcuts" --msgbox "$TEXT" 2>/dev/null || notify-send "LuminOS Shortcuts" "$TEXT"

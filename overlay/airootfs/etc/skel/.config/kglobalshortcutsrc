@@ -1,0 +1,21 @@
+[kwin]
+# Omarchy-style big-opinionated bindings on the Meta (Super) key.
+Window Close=Meta+Q,Alt+F4,Close Window
+Window Maximize=Meta+Up,none,Maximize Window
+Window Minimize=Meta+Down,none,Minimize Window
+Window Fullscreen=Meta+F,none,Make Window Fullscreen
+Walk Through Windows=Meta+Tab,Alt+Tab,Walk Through Windows
+Overview=Meta,none,Toggle Overview
+Expose=Meta+E,none,Toggle Present Windows (Current desktop)
+
+[org_kde_plasma_runner_shell]
+_launch=Meta+Space,Alt+Space,Run Command
+
+[services][org.luminos.settings.desktop]
+_launch=Meta+I,none,Open Settings
+
+[services][org.luminos.terminal.desktop]
+_launch=Meta+Return,none,Open Terminal
+
+[services][lumin-run-cheatsheet.desktop]
+_launch=Meta+Slash,none,Show Keyboard Shortcuts

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Service
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+MimeType=application/vnd.android.package-archive;application/x-ms-dos-executable;application/vnd.microsoft.portable-executable;application/x-msi;application/vnd.debian.binary-package;application/x-rpm;application/vnd.appimage;application/x-iso9660-appimage;application/x-apple-diskimage;
+Actions=lumin-run-open
+X-KDE-Priority=TopLevel
+
+[Desktop Action lumin-run-open]
+Name=Open with LuminOS
+Icon=application-x-executable
+Exec=lumin-run %f

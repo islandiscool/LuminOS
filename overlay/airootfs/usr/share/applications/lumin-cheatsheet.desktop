@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Keyboard Shortcuts
+Comment=Show all LuminOS keyboard shortcuts
+Exec=lumin-cheatsheet
+Icon=input-keyboard
+NoDisplay=true
