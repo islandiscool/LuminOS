@@ -26,3 +26,5 @@ LuminOS is Arch Linux + KDE Plasma 6 with its own shell, apps, installer and sec
 | LUM-013 | Menu bar | P1 | Build 32: clock and app name still blank. Clock switched to the stock digital clock, battery added as its own widget with percentage, app-name plasmoid moved to fullRepresentation | FIXED (hypothesis; awaiting build 34 recording) |
 | LUM-014 | Drivers | P2 | `luminos-drivers` crashed when pacman was missing | FIXED, tested with detection output |
 | LUM-015 | App compatibility | P2 | No single way to open app files from other systems | `lumin-run` routes .exe/.apk/.AppImage/.deb/.rpm/.flatpak, says plainly that macOS and iOS apps cannot run. Routing tested; runners not run on hardware |
+
+| LUM-016 | macOS compatibility | P2 | `.dmg/.app/.pkg` now attempt Darling (real open-source Cocoa/Darwin reimplementation, darlinghq.org — legally distinct from Apple's code, same footing as Wine). Every dialog states plainly that GUI support is experimental and most real apps will not run | Code written, syntax-checked. NOT hardware verified: Darling needs to be built from source and has no known working build in this sandbox |

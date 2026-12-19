@@ -47,3 +47,27 @@ epiphany	GNOME Web	flatpak	org.gnome.Epiphany	org.gnome.Epiphany	free
 element	Element	flatpak	im.riot.Riot	im.riot.Riot	free
 onlyoffice	ONLYOFFICE	flatpak	org.onlyoffice.desktopeditors	org.onlyoffice.desktopeditors	free
 calibre	Calibre	flatpak	com.calibre_ebook.calibre	com.calibre_ebook.calibre	free
+gnome-calculator	Calculator	flatpak	org.gnome.Calculator	org.gnome.Calculator	free
+gnome-calendar	Calendar	flatpak	org.gnome.Calendar	org.gnome.Calendar	free
+gnome-maps	Maps	flatpak	org.gnome.Maps	org.gnome.Maps	free
+gnome-weather	Weather	flatpak	org.gnome.Weather	org.gnome.Weather	free
+gnome-boxes	Boxes	flatpak	org.gnome.Boxes	org.gnome.Boxes	free
+gnome-contacts	Contacts	flatpak	org.gnome.Contacts	org.gnome.Contacts	free
+gnome-clocks	Clocks	flatpak	org.gnome.clocks	org.gnome.clocks	free
+loupe	Image Viewer	flatpak	org.gnome.Loupe	org.gnome.Loupe	free
+okular	Okular	flatpak	org.kde.okular	org.kde.okular	free
+kate	Kate	flatpak	org.kde.kate	org.kde.kate	free
+ark	Ark	flatpak	org.kde.ark	org.kde.ark	free
+gwenview	Gwenview	flatpak	org.kde.gwenview	org.kde.gwenview	free
+krusader	Krusader	flatpak	org.kde.krusader	org.kde.krusader	free
+spectacle	Spectacle	flatpak	org.kde.spectacle	org.kde.spectacle	free
+filelight	Filelight	flatpak	org.kde.filelight	org.kde.filelight	free
+kdevelop	KDevelop	flatpak	org.kde.kdevelop	org.kde.kdevelop	free
+ktorrent	KTorrent	flatpak	org.kde.ktorrent	org.kde.ktorrent	free
+qbittorrent	qBittorrent	flatpak	org.qbittorrent.qBittorrent	org.qbittorrent.qBittorrent	free
+picard	MusicBrainz Picard	flatpak	org.musicbrainz.Picard	org.musicbrainz.Picard	free
+torbrowser	Tor Browser Launcher	flatpak	org.torproject.torbrowser-launcher	org.torproject.torbrowser-launcher	free
+flatseal	Flatseal	flatpak	com.github.tchx84.Flatseal	com.github.tchx84.Flatseal	free
+easyeffects	EasyEffects	flatpak	com.github.wwmm.easyeffects	com.github.wwmm.easyeffects	free
+foliate	Foliate	flatpak	com.github.johnfactotum.Foliate	com.github.johnfactotum.Foliate	free
+blanket	Blanket	flatpak	com.rafaelmardojai.Blanket	com.rafaelmardojai.Blanket	free

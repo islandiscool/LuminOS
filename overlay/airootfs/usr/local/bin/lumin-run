@@ -5,7 +5,7 @@
 #   .AppImage        -> runs directly
 #   .deb .rpm        -> its own Debian/Fedora container (distrobox), then exported to the menu
 #   .flatpakref .flatpak -> Flatpak
-#   .dmg .app .pkg   -> macOS: cannot run natively (see message)
+#   .dmg .app .pkg   -> macOS (experimental, via Darling; see luminos-run-macos for the honest limits)
 #   .ipa             -> iOS: cannot run (see message)
 # Usage: lumin-run FILE      lumin-run --kind FILE (print the runner, run nothing)
 set -uo pipefail
@@ -40,7 +40,7 @@ case "$(kind "$f")" in
     if [[ $f == *.rpm ]]; then distrobox enter "$name" -- sudo dnf install -y "$HOME/$b"; else distrobox enter "$name" -- sudo apt-get install -y "$HOME/$b"; fi \
       && say "Installed in the $name container. Use 'distrobox-export --app NAME' inside it to add it to the menu." || say "Install failed. See the terminal output."
     ;;
-  macos) say "macOS apps cannot run on LuminOS. They need macOS itself, and Apple's license only allows macOS on Apple hardware. Look for a Linux, web or Windows version of the app instead.";;
+  macos)  exec luminos-run-macos "$f";;
   ios)   say "iPhone and iPad apps cannot run on LuminOS. Apple does not provide a way to run them outside Apple devices. Use the web version, or the Android app through Android Apps.";;
   *)     say "LuminOS doesn't know how to open this file type.";;
 esac
