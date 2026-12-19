@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # lumin-run: open an app file from another system with the right runner.
-#   .exe .msi .bat   -> Windows app   (luminos-run-windows: Wine, or WinBoat for hard cases)
+#   .exe .msi .bat   -> Windows app   (luminos-run-windows: a real Windows 11, via WinBoat; no Wine)
 #   .apk .xapk       -> Android app   (luminos-android: Waydroid)
 #   .AppImage        -> runs directly
 #   .deb .rpm        -> its own Debian/Fedora container (distrobox), then exported to the menu

@@ -1,36 +1,33 @@
 #!/usr/bin/env bash
-# Opens Windows programs (.exe, .msi, .bat, .lnk) on LuminOS through Wine.
-# Installers add their apps to the LuminOS app menu automatically, like on Windows.
+# Opens a Windows program (.exe, .msi, .bat, .lnk) in a real copy of Windows 11 (WinBoat),
+# not Wine. The file is handed to the Windows VM's shared folder and WinBoat's own RemoteApp
+# integration shows it as its own window and adds it to the LuminOS app menu afterward, the
+# same way WinBoat already does for anything installed inside that Windows.
 set -uo pipefail
 f="${1:?usage: luminos-run-windows <program.exe|setup.msi>}"
-export WINEPREFIX="${WINEPREFIX:-$HOME/.local/share/luminos/windows}"
-export WINEDEBUG=-all WINEDLLOVERRIDES="winemenubuilder.exe=e"
 name=$(basename "$f")
-# Windows app support is installed on first use (keeps the download small).
-if ! command -v wine >/dev/null; then
-  kdialog --title "Windows apps" --yesno "To open $name, LuminOS needs Windows app support (Wine, about 600 MB).\n\nInstall it now?" || exit 1
-  pkexec pacman -S --needed --noconfirm wine wine-mono wine-gecko winetricks || { notify-send -u critical -a "Windows apps" "Couldn't install Windows app support" "Check your internet connection and try again."; exit 1; }
-fi
-# Download-to-trust: every Windows program is scanned and scored before it runs.
+say(){ kdialog --title "Windows Apps" "$@" 2>/dev/null || notify-send -a "Windows Apps" "$@"; }
+
+# Download-to-trust: every Windows program is scanned and scored before it goes anywhere near Windows.
 if command -v lumin-scan >/dev/null; then
   report=$(lumin-scan --json "$f" 2>/dev/null); rc=$?
   risk=$(python3 -c 'import sys,json;print(json.loads(sys.argv[1])["risk"])' "$report" 2>/dev/null || echo "?")
-  if (( rc == 20 )); then notify-send -u critical -a "Luma Guard" -i security-high "Blocked $name" "Risk $risk/100 — moved to quarantine. Open Luma Guard for details."; exit 1; fi
+  if (( rc == 20 )); then say -u critical -i security-high "Blocked $name" "Risk $risk/100 — moved to quarantine. Open Luma Guard for details."; exit 1; fi
   if (( rc == 10 )); then
-    kdialog --title "Luma Guard" --warningcontinuecancel "$name has a risk score of $risk/100.\n\n$(lumin-scan "$f" | sed -n '4,12p')\n\nRun it anyway in a sandbox?" || exit 1
-    SANDBOX=1
+    kdialog --title "Luma Guard" --warningcontinuecancel "$name has a risk score of $risk/100.\n\n$(lumin-scan "$f" | sed -n '4,12p')\n\nOpen it in Windows anyway?" 2>/dev/null || exit 1
   fi
 fi
-if [[ ! -d "$WINEPREFIX/drive_c" ]]; then
-  notify-send -a "Windows apps" -i wine "Setting up Windows app support" "This happens once and takes about a minute."
-  mkdir -p "$WINEPREFIX"
-  wineboot --init >/dev/null 2>&1
-  winetricks -q corefonts vcrun2022 >/dev/null 2>&1 &   # common runtimes, in the background
+
+SHARE=${XDG_DATA_HOME:-$HOME/.local/share}/luminos/winboat-share
+mkdir -p "$SHARE"
+cp -f "$f" "$SHARE/$name"
+
+# luminos-windows (WinBoat) is the only Windows runner here; it sets up Windows the first time
+# this is run, same as opening Windows Apps from the menu. No Wine fallback: a Windows program
+# runs in real Windows or it doesn't run on this PC.
+if ! command -v luminos-windows >/dev/null; then
+  say --sorry "Windows app support isn't installed on this image."
+  exit 1
 fi
-notify-send -a "Windows apps" -i wine "Opening $name" "Running with Windows compatibility (Wine)."
-case "${f,,}" in
-  *.msi) exec wine msiexec /i "$f" ;;
-  *.bat|*.cmd) exec wine cmd /c "$f" ;;
-  *.lnk) exec wine start /unix "$f" ;;
-  *) cd "$(dirname "$f")"; [[ ${SANDBOX:-0} == 1 ]] && command -v firejail >/dev/null && exec firejail --noprofile --private-tmp --nonewprivs --caps.drop=all wine "$f"; exec wine "$f" ;;
-esac
+say -i lumin-windows "Opening $name in Windows" "This file was placed in your Windows share folder (Z:\\ inside Windows). The first time, setting up Windows takes 20–40 minutes; after that it opens like this every time."
+exec luminos-windows --open "$SHARE/$name"

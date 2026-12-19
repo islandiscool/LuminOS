@@ -46,4 +46,15 @@ fi
 # 3. Podman stands in for Docker (WinBoat supports both); make sure its socket is up for this user
 systemctl --user enable --now podman.socket >/dev/null 2>&1 || true
 export DOCKER_HOST=unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock
+
+# --open FILE: a double-clicked .exe/.msi handed in by luminos-run-windows. The file already sits in
+# ~/.local/share/luminos/winboat-share, which WinBoat mounts into the Windows guest as a drive.
+# WinBoat's own window shows it installing/running there, and once it's installed inside Windows,
+# WinBoat's RemoteApp integration (the same mechanism it uses for every other Windows program) puts
+# it in the LuminOS app menu on its own — nothing extra to wire up for "reopen like a normal app".
+# This hand-off has not been run on real hardware: it needs VT-x/AMD-V, which this environment has
+# no way to test.
+if [[ ${1:-} == --open && -n ${2:-} ]]; then
+  exec "$APP" --open-file "$2"
+fi
 exec "$APP" "$@"

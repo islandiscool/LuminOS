@@ -23,3 +23,27 @@ godot	Godot	flatpak	org.godotengine.Godot	org.godotengine.Godot	free
 libreoffice	LibreOffice	flatpak	org.libreoffice.LibreOffice	org.libreoffice.LibreOffice	free
 sublime	Sublime Text	aur	sublime-text-4	sublime_text	$99
 davinci	DaVinci Resolve	aur	davinci-resolve	com.blackmagicdesign.resolve	free
+vlc	VLC	flatpak	org.videolan.VLC	org.videolan.VLC	free
+thunderbird	Thunderbird	flatpak	org.mozilla.Thunderbird	org.mozilla.Thunderbird	free
+inkscape	Inkscape	flatpak	org.inkscape.Inkscape	org.inkscape.Inkscape	free
+audacity	Audacity	flatpak	org.audacityteam.Audacity	org.audacityteam.Audacity	free
+handbrake	HandBrake	flatpak	fr.handbrake.ghb	fr.handbrake.ghb	free
+kdenlive	Kdenlive	flatpak	org.kde.kdenlive	org.kde.kdenlive	free
+shotcut	Shotcut	flatpak	org.shotcut.Shotcut	org.shotcut.Shotcut	free
+bitwarden	Bitwarden	flatpak	com.bitwarden.desktop	com.bitwarden.desktop	free
+protonmail	Proton Mail	flatpak	ch.protonmail.protonmail-bridge	ch.protonmail.protonmail-bridge	free
+transmission	Transmission	flatpak	com.transmissionbt.Transmission	com.transmissionbt.Transmission	free
+flameshot	Flameshot	flatpak	org.flameshot.Flameshot	org.flameshot.Flameshot	free
+joplin	Joplin	flatpak	net.cozic.joplin_desktop	net.cozic.joplin_desktop	free
+standard-notes	Standard Notes	flatpak	org.standardnotes.standardnotes	org.standardnotes.standardnotes	free
+gitkraken	GitKraken	flatpak	com.axosoft.GitKraken	com.axosoft.GitKraken	free
+postman	Postman	flatpak	com.getpostman.Postman	com.getpostman.Postman	free
+dbeaver	DBeaver	flatpak	io.dbeaver.DBeaverCommunity	io.dbeaver.DBeaverCommunity	free
+blockbench	Blockbench	flatpak	com.blockbench.Blockbench	com.blockbench.Blockbench	free
+lutris	Lutris	flatpak	net.lutris.Lutris	net.lutris.Lutris	free
+heroic	Heroic Games Launcher	flatpak	com.heroicgameslauncher.hgl	com.heroicgameslauncher.hgl	free
+retroarch	RetroArch	flatpak	org.libretro.RetroArch	org.libretro.RetroArch	free
+epiphany	GNOME Web	flatpak	org.gnome.Epiphany	org.gnome.Epiphany	free
+element	Element	flatpak	im.riot.Riot	im.riot.Riot	free
+onlyoffice	ONLYOFFICE	flatpak	org.onlyoffice.desktopeditors	org.onlyoffice.desktopeditors	free
+calibre	Calibre	flatpak	com.calibre_ebook.calibre	com.calibre_ebook.calibre	free
